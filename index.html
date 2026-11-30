@@ -285,7 +285,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 224</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 225</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -330,7 +330,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 224</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 225</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -351,7 +351,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 224</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 225</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -16743,7 +16743,9 @@
       "#carte192 .c-signe.ok{background:#0fa94f;color:#fff}",
       "#carte192 .c-tard{flex:none;border:0;background:transparent;color:#c9d0d6;font-weight:600;font-size:15px;padding:12px 8px;cursor:pointer;text-decoration:underline}",
       "#carte192 .c-sceau{color:#5fd98d;font-weight:700}",
-      "@media (max-width:560px){#carte192 .c-pages{flex-direction:column}#carte192 .c-page{flex:none;width:100%;min-width:0}#carte192 .c-reste{flex-basis:100%}#carte192 .c-signe{flex:1 1 auto}}",
+      "#carte192 .c-tourne{flex:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#e9edf0;font-weight:700;font-size:15px;padding:11px 16px;cursor:pointer}",
+      "#carte192 .c-tourne:hover,#carte192 .c-tourne:focus-visible{border-color:#f2b705;outline:none}",
+      "@media (max-width:560px){#carte192 .c-pages{flex-direction:column}#carte192 .c-page{flex:none;width:100%;min-width:0}#carte192 .c-reste{flex-basis:100%}#carte192 .c-signe{flex:1 1 auto}#carte192 .c-pages.ext .c-page.d{order:-1}}",
       "html.carte192 #hud88{visibility:hidden}"].join("\n"); document.head.appendChild(st);
 
     var el = document.createElement("div"); el.id = "carte192"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Carte de travail MA4657078 : inspection et planification");
@@ -16804,17 +16806,56 @@
         [1649, 1690, 1732].forEach(function (y, i) { h += ch("com" + i, 59, y + 1, 1151, y + 39, "Commentaires du travailleur en santé sécurité, ligne " + (i + 1), 90); });
         h += ch("com3", 59, 1774, 535, 1811, "Commentaires, ligne 4", 40) + ch("comIni", 840, 1774, 1151, 1811, "Commentaires : initiales du superviseur", 6); }
       return h; }
-    function fond() { return K.img ? ' style="background-image:url(' + K.img + ')"' : ""; }
-    function dessine() {
-      el.innerHTML = '<div class="c-feuille" tabindex="-1"><button type="button" class="c-x" data-a="ferme" aria-label="Fermer la carte">×</button><div class="c-pages">' +
-        '<div class="c-page g"' + fond() + '>' + (K.img ? inspection() : '<p class="c-attente">Chargement de la carte…</p>') + "</div>" +
-        '<div class="c-page d"' + fond() + '>' + (K.img ? droite() : "") + "</div></div>" +
-        '<div class="c-pied"><p class="c-reste" data-r="reste" aria-live="polite"></p><button type="button" class="c-tard" data-a="ferme">Plus tard</button><button type="button" class="c-signe" data-a="signe">Signer la carte</button></div></div>';
+    // v224 (utilisateur : « pas capable tourner page carte de travail ») : l'exterieur de la carte, page 1 du meme PDF MA4657078 (2023-01-06,
+    // rendue a 220 ppp comme la page 2 : carte_p01.txt). A gauche le dos (DESCRIPTION DU TRAVAIL, RAPPORT JOURNALIER, VERIFICATION DE FIN DE
+    // QUART ; les listes « Types de risques » et « Moyens de controle » sont imprimees, seul « Autres : » s'ecrit), a droite la couverture
+    // (date, quart, foreuse, place, noms, taches #T 1 a 5, situation, conditions, detecteur de gaz, outils, permis, signatures). Tout se remplit,
+    // rien n'est obligatoire pour signer (le jeu ne demande que l'inspection, comme avant). Cles « e... » dans K.ch et K.cb.
+    // Bouton « Tourner la page » au pied de la carte. K.FACE_EXT = false : version 223 (interieur seulement).
+    function dos() { var h = "";
+      h += ch("eFor", 250, 91, 510, 130, "Description du travail : numéro de la foreuse", 12) + ch("ePlace", 740, 91, 1151, 130, "Description du travail : place de travail", 30);
+      [["bq", 400, 500], ["nq", 645, 745], ["hq", 915, 1015]].forEach(function (c) { h += cb("eCal", c[0], c[1], 134, c[2], 174, "Calibre " + c[0].toUpperCase(), "73%").replace(/ : (oui|non)"/, '"'); });
+      var X = [59, 396, 478, 588, 689, 790, 890, 991, 1151], NOMS = ["numéro de trou", "Az", "Dip", "tubage de", "tubage à", "forage de", "forage à", "total"];
+      [[266, 306], [310, 349]].forEach(function (y, r) { for (var i = 0; i < 8; i++) h += ch("eTr" + r + "_" + i, X[i] + 2, y[0], X[i + 1] - 2, y[1], "Trou " + (r + 1) + " : " + NOMS[i], 12); });
+      for (var i = 0; i < 11; i++) h += ch("eRap" + i, 62, 399 + i * 44, 1143, 438 + i * 44, "Rapport journalier, ligne " + (i + 1), 90);
+      h += cb("eFin1", "o", 955, 983, 1045, 1022, "Message pour le quart suivant", "73%") + cb("eFin1", "n", 1049, 983, 1150, 1022, "Message pour le quart suivant", "79%") + ch("eFin1X", 62, 1026, 1150, 1066, "Message pour le quart suivant : explication", 90);
+      h += cb("eFin2", "o", 955, 1072, 1045, 1110, "Place de travail laissée sécuritaire et en bon ordre", "73%") + cb("eFin2", "n", 1049, 1072, 1150, 1110, "Place de travail laissée sécuritaire et en bon ordre", "79%") + ch("eFin2X", 290, 1112, 1150, 1148, "Place de travail : si non, pourquoi", 60);
+      h += cb("eFin3", "o", 955, 1158, 1045, 1189, "Victime d’un incident, accident ou déversement", "73%") + cb("eFin3", "n", 1049, 1158, 1150, 1189, "Victime d’un incident, accident ou déversement", "79%");
+      h += cb("eFin4", "o", 955, 1190, 1045, 1218, "Superviseur avisé", "73%") + cb("eFin4", "n", 1049, 1190, 1150, 1218, "Superviseur avisé", "79%") + ch("eFin4X", 290, 1219, 1150, 1257, "Superviseur avisé : si non, pourquoi", 60);
+      h += ch("eAutres", 850, 1778, 1151, 1811, "Moyens de contrôle : autres", 30);
+      return h; }
+    function couverture() { var h = "";
+      h += ch("eDate", 140, 407, 602, 457, "Date", 20) + cb("eQuart", "j", 760, 407, 900, 457, "Quart de jour", "65%").replace(/ : (oui|non)"/, '"') + cb("eQuart", "n", 760, 461, 900, 512, "Quart de nuit", "65%").replace(/ : (oui|non)"/, '"');
+      h += ch("eNoFor", 280, 461, 602, 512, "No. de la foreuse", 12) + ch("ePlace2", 262, 516, 1151, 567, "Place de travail", 50) + ch("eTrav", 300, 571, 1151, 622, "Nom du travailleur", 40) + ch("eSup", 322, 626, 1151, 677, "Nom du superviseur", 40);
+      [759, 804, 850, 896, 942].forEach(function (y, i) { h += ch("eT" + (i + 1), 127, y, 1151, y + 43, "Tâche à accomplir " + (i + 1), 80); });
+      h += ch("eSit0", 535, 989, 1151, 1031, "Situation actuelle des places de travail", 50); [1035, 1081, 1127].forEach(function (y, i) { h += ch("eSit" + (i + 1), 59, y, 1151, y + 42, "Situation actuelle, ligne " + (i + 2), 90); });
+      h += ch("eCond0", 470, 1173, 1151, 1216, "Conditions spéciales aujourd’hui", 55); [1220, 1266].forEach(function (y, i) { h += ch("eCond" + (i + 1), 59, y, 1151, y + 42, "Conditions spéciales, ligne " + (i + 2), 90); });
+      h += ch("eGaz", 335, 1312, 1151, 1354, "Numéro du détecteur de gaz", 20);
+      h += ch("eOut0", 390, 1358, 1151, 1400, "Outils et matériaux requis", 60); [1404, 1451, 1497].forEach(function (y, i) { h += ch("eOut" + (i + 1), 59, y, 1151, y + 42, "Outils et matériaux, ligne " + (i + 2), 90); });
+      h += ch("ePerm0", 545, 1543, 1151, 1585, "Permis particulier requis, lequel", 50) + ch("ePerm1", 59, 1589, 1151, 1631, "Permis, ligne 2", 90);
+      h += ch("eSigT", 205, 1722, 800, 1762, "Signature du travailleur (couverture)", 30) + ch("eSigTH", 915, 1722, 1155, 1762, "Heure, travailleur (couverture)", 8);
+      h += ch("eSigS", 218, 1780, 800, 1820, "Signature du superviseur (couverture)", 30) + ch("eSigSH", 915, 1780, 1155, 1820, "Heure, superviseur (couverture)", 8);
+      return h; }
+    K.FACE_EXT = true; K.face = "int";
+    function fond(f) { var i = f === "ext" ? K.img1 : K.img; return i ? ' style="background-image:url(' + i + ')"' : ""; }
+    function dessine() { var ext = K.FACE_EXT && K.face === "ext", pret = ext ? K.img1 : K.img;
+      el.innerHTML = '<div class="c-feuille" tabindex="-1"><button type="button" class="c-x" data-a="ferme" aria-label="Fermer la carte">×</button><div class="c-pages' + (ext ? " ext" : "") + '">' +
+        '<div class="c-page g"' + fond(K.face) + ' aria-label="' + (ext ? "Extérieur : description du travail" : "Intérieur : inspection") + '">' + (pret ? (ext ? dos() : inspection()) : '<p class="c-attente">Chargement de la carte…</p>') + "</div>" +
+        '<div class="c-page d"' + fond(K.face) + ' aria-label="' + (ext ? "Extérieur : couverture" : "Intérieur : planification, décision, exécution") + '">' + (pret ? (ext ? couverture() : droite()) : "") + "</div></div>" +
+        '<div class="c-pied"><p class="c-reste" data-r="reste" aria-live="polite"></p>' + (K.FACE_EXT ? '<button type="button" class="c-tourne" data-a="tourne">' + (ext ? "↻ Intérieur (inspection)" : "↻ Tourner la page") + "</button>" : "") +
+        '<button type="button" class="c-tard" data-a="ferme">Plus tard</button><button type="button" class="c-signe" data-a="signe">Signer la carte</button></div></div>';
       majPied(); }
+    function tourne(f) { K.face = f || (K.face === "ext" ? "int" : "ext"); if (K.face === "ext") chargeImage1(); dessine(); var fe = el.querySelector(".c-feuille"); if (fe) { fe.scrollTop = 0; fe.scrollLeft = 0; } }
+    K.tourne = tourne;
+    function chargeImage1() { if (K.img1 || K.chargement1) return; K.chargement1 = true;
+      fetch(K.FICHIER1).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+        .then(function (b) { K.img1 = "data:image/webp;base64," + b.trim(); if (K.ouvert && K.face === "ext") dessine(); })
+        .catch(function (e) { K.chargement1 = false; K.erreur = String(e && e.message || e); var a = el.querySelector(".c-attente"); if (a) a.textContent = "Page introuvable (" + K.erreur + ")."; }); }
+    K.FICHIER1 = "carte_p01.txt";
     // l'image de la page (base 64) n'est chargee qu'a la premiere ouverture
     function chargeImage() { if (K.img || K.chargement) return; K.chargement = true;
       fetch(K.FICHIER).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
-        .then(function (b) { K.img = "data:image/webp;base64," + b.trim(); if (K.ouvert) { var f = el.querySelector(".c-feuille"), s = f ? f.scrollTop : 0; dessine(); var f2 = el.querySelector(".c-feuille"); if (f2) f2.scrollTop = s; } })
+        .then(function (b) { K.img = "data:image/webp;base64," + b.trim(); if (K.ouvert && K.face !== "ext") { var f = el.querySelector(".c-feuille"), s = f ? f.scrollTop : 0; dessine(); var f2 = el.querySelector(".c-feuille"); if (f2) f2.scrollTop = s; } })
         .catch(function (e) { K.chargement = false; K.erreur = String(e && e.message || e); var a = el.querySelector(".c-attente"); if (a) a.textContent = "Carte introuvable (" + K.erreur + ")."; }); }
     K.FICHIER = "carte_p02.txt";
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'); if (!r || !b) return; var m = manque(), t = el.querySelector(".c-tard");
@@ -16823,7 +16864,7 @@
       b.textContent = "Signer la carte"; b.classList.toggle("ok", !m.length); if (t) t.hidden = false; }
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
     function resigner() { if (!K.remplie) return; K.remplie = false; K.heure = ""; var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = ""; }   // carte modifiee : a resigner
-    function signe() { if (K.remplie) { ferme(); return; } var m = manque();
+    function signe() { if (K.remplie) { ferme(); return; } var m = manque(); if (m.length && K.face === "ext") tourne("int");   /* v224 */
       if (m.length) { var c = document.getElementById("c192-" + m[0].id); if (c) { try { c.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash");
           var i = c.nextElementSibling; while (i && !(i.tagName === "INPUT")) { if (i.classList && i.classList.contains("c-rang")) { i = null; break; } i = i.nextElementSibling; } if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
       K.heure = hhmm(); K.remplie = true; K.bilan.signee = K.heure; try { localStorage.setItem("visite-carte-nom", K.nom.trim()); } catch (e) {}
@@ -16837,6 +16878,7 @@
     el.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); ferme(); } else if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
     el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-a],[data-q],[data-cb]") : null; if (!t) { if (e.target === el) ferme(); return; }
       if (t.getAttribute("data-a") === "ferme") { ferme(); return; } if (t.getAttribute("data-a") === "signe") { signe(); return; }
+      if (t.getAttribute("data-a") === "tourne") { tourne(); return; }   // v224
       if (t.getAttribute("data-a") === "guide") { if (K.guideur) K.guideur.va(+t.getAttribute("data-g")); return; }   // v220
       if (t.hasAttribute("data-cb")) { var k = t.getAttribute("data-cb"), w = t.getAttribute("data-v"); K.cb[k] = K.cb[k] === w ? "" : w;   // v220 : un 2e clic efface
         var bb = el.querySelectorAll('[data-cb="' + k + '"]'); for (var j = 0; j < bb.length; j++) bb[j].setAttribute("aria-pressed", bb[j].getAttribute("data-v") === K.cb[k] ? "true" : "false"); return; }
@@ -16849,7 +16891,7 @@
       else if (c) K[c] = v;
       if (K.remplie && manque().length) resigner(); majPied(); });
     document.body.appendChild(el);
-    function ouvre() { if (K.ouvert) return; K.ouvert = true; chargeImage(); dessine(); el.hidden = false; document.documentElement.classList.add("carte192"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1; if (K.guideur && K.guideur.ouverte) K.guideur.ouverte();   /* v220 */
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; K.face = "int"; chargeImage(); dessine(); el.hidden = false; document.documentElement.classList.add("carte192"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1; if (K.guideur && K.guideur.ouverte) K.guideur.ouverte();   /* v220 */
       try { var f = el.querySelector(".c-feuille"); f.scrollTop = 0; f.scrollLeft = 0; f.focus({ preventScroll: true }); } catch (e) {} }
     function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("carte192"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {} }
     K.ouvre = ouvre; K.ferme = ferme;
@@ -21629,7 +21671,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "224-ca1711a1", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "225-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
