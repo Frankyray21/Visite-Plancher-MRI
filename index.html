@@ -285,7 +285,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 225</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 226</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -330,7 +330,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 225</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 226</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -351,7 +351,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 225</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 226</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -2867,7 +2867,8 @@
     if (COLLISIONS) { try { COLLISIONS.image(dt); } catch (e) { if (!COLLISIONS.erreurs++) console.warn("collisions :", e); } }
     if (++compte % 10 === 0) { affX.textContent = fmt(etat.x); affZ.textContent = fmt(Math.abs(etat.z)); }
     var d = dehorsK(); if (d !== dehors) { dehors = d; grilles.forEach(function (g) { g.visible = !d; }); }
-    if (!(window.__vol201 && window.__vol201.actif && window.__vol201.rend(dt))) renderer.render(scene, cam); requestAnimationFrame(boucle);   // v201 : vue a vol d'oiseau (inter_vol_oiseau.js)
+    if (window.__tablette226 && window.__tablette226.ouvert) {}   /* v226 : tablette ouverte, la scene ne se redessine pas (l'app des procedures charge plus vite, pile epargnee) */
+    else if (!(window.__vol201 && window.__vol201.actif && window.__vol201.rend(dt))) renderer.render(scene, cam); requestAnimationFrame(boucle);   // v201 : vue a vol d'oiseau (inter_vol_oiseau.js)
   }
   // ---------------------------------------------------------------- Scene : roche fine, poussiere, son, cles du garde-corps (patch_scene.js)
   // Tout est fabrique dans la page (aucune texture ni aucun son telecharge) et tout se coupe si l'appareil ne suit pas.
@@ -20862,6 +20863,117 @@
     majCam(); if (window.MutationObserver) new MutationObserver(majCam).observe(hd, { attributes: true, subtree: true, attributeFilter: ["aria-pressed", "hidden", "disabled"] });
     setInterval(majCam, 500);
   })();
+  // ---- inter_tablette_procedures_v226.js (version 226, 2026-11-30) : utilisateur : « je veux ajouter une tablette sur le dessus du power pack qui
+  // permet de visionner l'app ; trouve comment relier cette app a ce projet pour qu'il demeure a jour si je fais des changements ».
+  // Tablette robuste (coque de caoutchouc noire, bequille) posee debout sur sa bequille sur le dessus du groupe, derriere la fiche d inspection (cote allee de la boite a lunch, inter_pieces_v185.js), ecran
+  // tourne vers la chaise. Clic : l'app « Procedures de forage » s'ouvre EN DIRECT dans le cadre de la tablette (<iframe> de K.URL, l'adresse publiee
+  // par GitHub Pages du depot Procedures-Forage-MRI). Rien n'est copie : chaque changement pousse sur l'app (et son service worker) apparait ici tout
+  // seul. Repli : bouton « Ouvrir dans un onglet » (meme adresse), et message si l'appareil est hors ligne ou si le cadre ne charge pas.
+  // L'ecran 3D reprend seulement le logo (favicon de l'app) et les rubriques de sa barre (ITH / CUBEX, Diamant, English, Quiz, Suivi).
+  // Toujours enfant du groupe (elle le suit en mode Deplacer). K.ACTIF = false : version 225.
+  (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
+    var K = { ACTIF: true, URL: "https://frankyray21.github.io/Procedures-Forage-MRI/", POSE: [8.29, -1.36], L: 0.185, H: 0.275, E: 0.016, INCLINE: 72, JEU: 0.001,
+      ATTENTE: 12000, etat: "attente", ouvert: false, charge: false, pose: false, bilan: { ouvertures: 0 } };
+    I.tablette = K; try { window.__tablette226 = K; } catch (e) {} I.etat.tablette = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
+    var V3 = THREE.Vector3;
+
+    // ---- ecran 3D : dessine sur canevas (aucune image externe), allume (MeshBasicMaterial)
+    function ecranTexture() { var c = document.createElement("canvas"); c.width = 512; c.height = 760; var x = c.getContext("2d");
+      x.fillStyle = "#020406"; x.fillRect(0, 0, 512, 760);
+      x.fillStyle = "#0a0e17"; x.fillRect(0, 0, 512, 92);
+      // favicon de l'app : tige rouge et trepan
+      x.save(); x.translate(22, 14); x.scale(1, 1); x.fillStyle = "#0a0e17"; x.fillRect(0, 0, 64, 64); x.fillStyle = "#d22325"; x.fillRect(28, 10, 8, 30);
+      x.fillStyle = "#ef5a5c"; x.beginPath(); x.moveTo(24, 40); x.lineTo(40, 40); x.lineTo(36, 54); x.lineTo(28, 54); x.closePath(); x.fill(); x.fillStyle = "#0a0e17"; x.beginPath(); x.arc(32, 24, 4, 0, 7); x.fill(); x.restore();
+      x.fillStyle = "#e9edf0"; x.font = "700 30px Barlow Condensed, Arial Narrow, sans-serif"; x.fillText("Procédures de forage", 98, 48);
+      x.fillStyle = "#8d98a3"; x.font = "500 19px Barlow, Arial, sans-serif"; x.fillText("Machines Roger International", 98, 74);
+      x.fillStyle = "#d22325"; x.fillRect(0, 90, 512, 3);
+      ["ITH / CUBEX", "Diamant", "English", "Quiz", "Suivi"].forEach(function (t, i) { var y = 130 + i * 112;
+        x.fillStyle = "#111823"; x.fillRect(24, y, 464, 92); x.fillStyle = "#d22325"; x.fillRect(24, y, 6, 92);
+        x.fillStyle = "#e9edf0"; x.font = "700 34px Barlow Condensed, Arial Narrow, sans-serif"; x.fillText(t, 52, y + 58);
+        x.strokeStyle = "#5d6872"; x.lineWidth = 4; x.beginPath(); x.moveTo(452, y + 32); x.lineTo(466, y + 46); x.lineTo(452, y + 60); x.stroke(); });
+      var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; }
+
+    // ---- 3D : coque, ecran, bequille ; le repere de la tablette a son origine au bas de l'ecran, l'ecran dans le plan XY, la face en +Z
+    function construit() { var G = mobiles.groupe; if (!G) return false;
+      var g = new THREE.Group(); g.name = "Tablette_procedures_v226";
+      var coque = new THREE.MeshStandardMaterial({ name: "tablette_coque", color: 0x1b1d1f, roughness: 0.82, metalness: 0 });
+      var verre = new THREE.MeshStandardMaterial({ name: "tablette_verre", color: 0x050607, roughness: 0.12, metalness: 0.2 });
+      var L = K.L, H = K.H, E = K.E, b = 0.014;
+      var corps = new THREE.Mesh(new THREE.BoxGeometry(L, H, E), coque); corps.position.set(0, H / 2, -E / 2); corps.castShadow = true; corps.receiveShadow = true; g.add(corps);
+      // coins renforces de la coque robuste
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, E + 0.006), coque); m.position.set(s[0] * (L / 2 - 0.012), H / 2 + s[1] * (H / 2 - 0.012), -E / 2); m.castShadow = true; g.add(m); });
+      var vitre = new THREE.Mesh(new THREE.PlaneGeometry(L - 2 * b, H - 2 * b - 0.012), verre); vitre.position.set(0, H / 2 + 0.003, 0.0006); g.add(vitre);
+      var ecran = new THREE.Mesh(new THREE.PlaneGeometry(L - 2 * b - 0.01, (L - 2 * b - 0.01) * 760 / 512), new THREE.MeshBasicMaterial({ name: "tablette_ecran", map: ecranTexture(), toneMapped: false }));
+      ecran.position.set(0, H / 2 + 0.003, 0.0012); g.add(ecran);
+      // bequille arriere (appui au dos)
+      var a = K.INCLINE * Math.PI / 180, lb = H * 0.62 * Math.sin(a) - E * Math.cos(a), beq = new THREE.Mesh(new THREE.BoxGeometry(L * 0.5, lb, 0.006), coque);
+      beq.geometry.translate(0, -lb / 2, 0); beq.position.set(0, H * 0.62, -E - 0.003); beq.rotation.x = Math.PI / 2 - a;   /* la bequille descend a la verticale jusqu'au dessus du groupe */ beq.castShadow = true; g.add(beq);
+      // pose : rayon vers le bas pour trouver le dessus du groupe (comme inter_pochettes_dessus_v220.js)
+      G.o.updateMatrixWorld(true); var rc = new THREE.Raycaster(), ys = [];
+      [[0, 0], [-0.08, -0.09], [0.08, -0.09], [-0.08, 0.09], [0.08, 0.09]].forEach(function (d) { rc.set(new V3(K.POSE[0] + d[0], 3, K.POSE[1] + d[1]), new V3(0, -1, 0)); rc.far = 4;
+        var h = rc.intersectObject(G.o, true).filter(function (h) { return h.object.visible && !(h.object.material && h.object.material.transparent); })[0]; if (h) ys.push(h.point.y); });
+      var y = ys.length ? Math.max.apply(null, ys) : 1.43; K.bilan.rayons = ys.map(function (v) { return +v.toFixed(3); });
+      // l'ecran regarde vers la chaise (-x), penche vers l'arriere de (90 - INCLINE) degres : appuye sur la bequille
+      g.rotation.order = "YXZ"; g.rotation.y = -Math.PI / 2; g.rotation.x = -(Math.PI / 2 - a);
+      g.position.set(K.POSE[0], y + K.JEU, K.POSE[1]); scene.add(g); g.updateMatrixWorld(true);
+      var bb = new THREE.Box3().setFromObject(g); g.position.y += y + K.JEU - bb.min.y; g.updateMatrixWorld(true); G.o.attach(g);
+      K.g = g; K.bilan.pose = [K.POSE[0], +(y + K.JEU).toFixed(3), K.POSE[1]]; K.pose = true; K.etat = "pret"; return true; }
+
+    // ---- ecran 2D : l'app en direct dans le cadre d'une tablette
+    var st = document.createElement("style"); st.textContent = [
+      "#tab226{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:rgba(8,10,12,.62)}",
+      "#tab226[hidden]{display:none}",
+      "#tab226 .t-coque{position:relative;display:flex;flex-direction:column;width:min(600px,100%);height:min(900px,100%);box-sizing:border-box;padding:10px 12px 14px;border-radius:26px;background:#1b1d1f;box-shadow:0 0 0 2px #2b2e31 inset,0 18px 50px rgba(0,0,0,.6)}",
+      "#tab226 .t-barre{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 4px 8px;color:#e9edf0;font:600 14px/1.1 var(--f-titre);letter-spacing:.06em;text-transform:uppercase}",
+      "#tab226 .t-barre span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      "#tab226 .t-barre i{display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#3ec46d;box-shadow:0 0 6px #3ec46d;vertical-align:1px}",
+      "#tab226 .t-barre i.hors{background:#f2b705;box-shadow:0 0 6px #f2b705}",
+      "#tab226 button,#tab226 a.t-b{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid rgba(255,255,255,.22);border-radius:18px;background:rgba(255,255,255,.06);color:#e9edf0;font:600 13px/1 var(--f-titre);letter-spacing:.05em;text-transform:uppercase;text-decoration:none;cursor:pointer;min-width:0;min-height:0;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}",
+      "#tab226 em{font-style:normal}#tab226 .t-lent{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:14px;color:#8d98a3}#tab226 .t-lent[hidden]{display:none}",
+      "#tab226 .t-x{width:36px;padding:0;justify-content:center;font-size:20px}",
+      "#tab226 svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}",
+      "#tab226 .t-ecran{position:relative;flex:1;min-height:0;border-radius:10px;overflow:hidden;background:#020406}",
+      "#tab226 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#020406}",
+      "#tab226 .t-msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#c9d0d6;font:500 15px/1.35 var(--f-texte);background:#020406}",
+      "#tab226 .t-msg[hidden]{display:none}#tab226 .t-msg b{color:#e9edf0;font:700 20px/1.1 var(--f-titre);letter-spacing:.04em;text-transform:uppercase}",
+      "#tab226 .t-tourne{width:34px;height:34px;border-radius:50%;border:3px solid #2b2e31;border-top-color:#d22325;animation:tab226 1s linear infinite}",
+      "@keyframes tab226{to{transform:rotate(360deg)}}",
+      "@media (max-width:520px){#tab226{padding:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom))}#tab226 .t-coque{padding:8px 8px 10px;border-radius:20px}#tab226 .t-ouvre em{display:none}}"
+    ].join("\n"); document.head.appendChild(st);
+    var FLECHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+    var el = document.createElement("div"); el.id = "tab226"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Tablette : procédures de forage");
+    el.innerHTML = '<div class="t-coque"><div class="t-barre"><span><i></i>Procédures MRI · en direct</span>' +
+      '<a class="t-b t-ouvre" href="' + K.URL + '" target="_blank" rel="noopener">' + FLECHE + '<em>Onglet</em></a>' +
+      '<button type="button" class="t-x" aria-label="Fermer la tablette">✕</button></div>' +
+      '<div class="t-ecran"><div class="t-msg t-charge"><div class="t-tourne"></div><span>Chargement de l’app des procédures…</span><span class="t-lent" hidden>C’est long ? <a class="t-b" href="' + K.URL + '" target="_blank" rel="noopener">' + FLECHE + 'Ouvrir dans un onglet</a></span></div>' +
+      '<div class="t-msg t-erreur" hidden><b>App non disponible ici</b><span class="t-pourquoi"></span><a class="t-b" href="' + K.URL + '" target="_blank" rel="noopener">' + FLECHE + 'Ouvrir dans un onglet</a></div></div></div>';
+    document.body.appendChild(el);
+    var ecr = el.querySelector(".t-ecran"), mCharge = el.querySelector(".t-charge"), mErr = el.querySelector(".t-erreur"), pourquoi = el.querySelector(".t-pourquoi"), voyant = el.querySelector(".t-barre i"), lent = el.querySelector(".t-lent"), cadre = null, minuterie = 0;
+    function erreur(t) { mCharge.hidden = true; mErr.hidden = false; pourquoi.textContent = t; voyant.classList.add("hors"); K.bilan.erreur = t; }
+    function charge() { if (cadre) return; mErr.hidden = true; mCharge.hidden = false; lent.hidden = true; voyant.classList.remove("hors");
+      if (navigator.onLine === false) { erreur("L’appareil est hors ligne. L’app se charge en direct la première fois ; ensuite elle se garde dans son propre cache."); return; }
+      cadre = document.createElement("iframe"); cadre.title = "Procédures de forage — Machines Roger International"; cadre.allow = "fullscreen; clipboard-write; autoplay";
+      cadre.referrerPolicy = "no-referrer"; cadre.addEventListener("load", function () { K.charge = true; clearTimeout(minuterie); mCharge.hidden = true; K.bilan.chargee = Math.round(performance.now()); });
+      // reseau lent : le chargement continue, on offre l'onglet en attendant
+      minuterie = setTimeout(function () { if (!K.charge) { lent.hidden = false; K.bilan.lent = true; } }, K.ATTENTE);
+      cadre.src = K.URL; ecr.insertBefore(cadre, ecr.firstChild); }
+    // les touches tenues au moment d'ouvrir ne doivent pas faire marcher le joueur (le relachement se fait dans le cadre, hors de la page)
+    function lacheTouches() { ["KeyW", "KeyA", "KeyS", "KeyD", "KeyZ", "KeyQ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight", "Space"].forEach(function (c) { try { window.dispatchEvent(new KeyboardEvent("keyup", { code: c })); } catch (e) {} }); }
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; lacheTouches(); el.hidden = false; document.documentElement.classList.add("tab226"); K.bilan.ouvertures++; charge();
+      try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} }
+    function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("tab226");
+      if (!K.charge && cadre) { clearTimeout(minuterie); cadre.remove(); cadre = null; }   // pas encore chargee : on reessaiera a la prochaine ouverture ; chargee : elle reste (on retrouve la meme page)
+      try { window.focus(); } catch (e) {} }
+    K.ouvre = ouvre; K.ferme = ferme;
+    el.querySelector(".t-x").addEventListener("click", ferme);
+    el.addEventListener("click", function (e) { if (e.target === el) ferme(); });
+    window.addEventListener("keydown", function (e) { if (e.key === "Escape" && K.ouvert) ferme(); });
+
+    I.prepare(function () { if (!K.pose && !construit()) return false; var g = K.g; I.etat.tablette = "pret";
+      I.zone({ o: g, prio: 1, b: new THREE.Box3(new V3(-K.L / 2 - 0.01, -0.01, -0.03), new V3(K.L / 2 + 0.01, K.H + 0.01, 0.02)), actif: function () { return I.vu(g) && !K.ouvert; },
+        texte: function () { return ["Clique pour voir les procédures : Tablette", "Touche pour voir les procédures : Tablette"]; }, agit: ouvre });
+      return true; });
+  })();
   // ---- inter_zz_hud.js (versions 88 a 90, session principale). Utilisateur : « Doit ressembler a un vrai jeux video surtout pour les pieces interactive
   // du jeux ameliore comment presenter », « Rend encore plus comme un jeux video », « Dit pas e ouvrir... sera sur cell ou ordi avec sorie ou tablette »,
   // « Inspire toi de jeux deja connu et bien cote », « fait plusieurts style ».
@@ -21671,7 +21783,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "225-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "226-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
