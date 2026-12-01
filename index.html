@@ -285,7 +285,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 227</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 228</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -330,7 +330,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 227</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 228</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -351,7 +351,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 227</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 228</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -17545,10 +17545,35 @@
     // graisseur cache par la foreuse fixe (de l'autre cote du mat, sous le traineau) : pas de repere ; un graisseur verifie toutes les 6 images (environ 9 ms par rayon sous SwiftShader), pistolet en main
     // seulement (rayon de l'oeil au graisseur contre les mailles de la foreuse). La STM articulee n'est pas testee (rayons sur la pose de repos des os).
     var caches = [], kCache = 0, kImg = 0, rcC = new THREE.Raycaster(), vC1 = new V3(), vC2 = new V3();
+    // v228 (utilisateur : « lorsque je prends graisse gun tout devient saccade, je ne suis pas capable circuler ») : le rayon testait chaque fois les
+    // 120 000 triangles de la foreuse (mailles fusionnees par matiere : la sphere englobante de chaque maille ne trie presque rien), environ 7 ms sur
+    // un ordi rapide et 30 a 40 ms sur un telephone, une image sur six : saccade et deplacement ralenti. Les MEMES triangles sont maintenant ranges
+    // en morceaux de K.MORCEAU m (index seulement, positions partagees, jamais dessines) : le rayon ne teste que les morceaux qu'il traverse.
+    // Meme resultat (memes triangles, meme matiere, meme cote), aucune maille ni texture changee. Les morceaux se preparent une maille par image.
+    K.MORCEAU = 0.25;
+    var morceaux = [], aRanger = null, rangeFini = false, tmpH = [];
+    function range(m) { var g = m.geometry, P = g && g.attributes && g.attributes.position;
+      if (!P || m.isSkinnedMesh || Array.isArray(m.material) || g.morphAttributes && g.morphAttributes.position) { morceaux.push({ m: m, p: null }); return; }
+      var Ix = g.index, n = Ix ? Ix.count : P.count, w = m.getWorldScale(new V3()), e = K.MORCEAU / Math.max(1e-6, (Math.abs(w.x) + Math.abs(w.y) + Math.abs(w.z)) / 3), cases = {}, cles = [], a = new V3(), c = new V3();
+      for (var t = 0; t + 2 < n; t += 3) { c.set(0, 0, 0); for (var k = 0; k < 3; k++) c.add(a.fromBufferAttribute(P, Ix ? Ix.getX(t + k) : t + k));
+        var cle = Math.floor(c.x / 3 / e) + "," + Math.floor(c.y / 3 / e) + "," + Math.floor(c.z / 3 / e); if (!cases[cle]) { cases[cle] = []; cles.push(cle); } cases[cle].push(t); }
+      cles.forEach(function (cle) { var L = cases[cle], idx = new Uint32Array(L.length * 3), bb = new THREE.Box3();
+        for (var i = 0; i < L.length; i++) for (var k = 0; k < 3; k++) { var j = Ix ? Ix.getX(L[i] + k) : L[i] + k; idx[i * 3 + k] = j; bb.expandByPoint(a.fromBufferAttribute(P, j)); }
+        // boite et sphere des seuls sommets du morceau (computeBoundingBox/Sphere de three prendraient tous les sommets de la maille : aucun tri)
+        var gg = new THREE.BufferGeometry(); gg.setAttribute("position", P); gg.setIndex(new THREE.BufferAttribute(idx, 1)); gg.boundingBox = bb; gg.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
+        var q = new THREE.Mesh(gg, m.material); q.matrixAutoUpdate = false; q.name = "Morceau_rayon_" + (m.name || "maille"); morceaux.push({ m: m, p: q }); }); }
+    function rangeUn() { if (rangeFini || typeof foreuse === "undefined" || !foreuse || !caches.length) return;
+      if (!aRanger) { aRanger = []; foreuse.traverse(function (m) { if (m.isMesh) aRanger.push(m); }); }
+      var m = aRanger.shift(); if (m) { try { range(m); } catch (e) { morceaux.push({ m: m, p: null }); erreur("morceaux", e); } } if (!aRanger.length) { rangeFini = true; K.morceaux = morceaux.length; } }
+    K.rerange = function () { morceaux = []; aRanger = null; rangeFini = false; K.morceaux = 0; };   // essais seulement (taille des morceaux)
     K.cache = function (o) { o.getWorldPosition(vC1); vC2.subVectors(vC1, cam.position); var L = vC2.length(); rcC.set(cam.position, vC2.divideScalar(L)); rcC.far = L - 0.07;
-      var h = rcC.intersectObject(foreuse, true).filter(function (x) { return x.object.isMesh && chaineVue(x.object); })[0]; o.userData.cache = !!h; return !!h; };
+      if (!rangeFini) { var h = rcC.intersectObject(foreuse, true).filter(function (x) { return x.object.isMesh && chaineVue(x.object); })[0]; o.userData.cache = !!h; return !!h; }
+      var vu = null, mv = null, touche = false;
+      for (var i = 0; i < morceaux.length && !touche; i++) { var q = morceaux[i]; if (q.m !== mv) { mv = q.m; vu = chaineVue(mv) && mv.layers.test(rcC.layers); } if (!vu) continue;
+        tmpH.length = 0; if (q.p) { q.p.matrixWorld.copy(mv.matrixWorld); q.p.raycast(rcC, tmpH); } else mv.raycast(rcC, tmpH); if (tmpH.length) touche = true; }
+      tmpH.length = 0; o.userData.cache = touche; return touche; };
     function anime() { var I = window.__inter71; if (!I || !I.anime) { setTimeout(anime, 1000); return; }
-      I.anime(function () { if (!enMainPermis() || !caches.length || (kImg++ % 6)) return; try { K.cache(caches[kCache++ % caches.length]); } catch (e) {} }); }
+      I.anime(function () { if (!rangeFini) rangeUn(); if (!enMainPermis() || !caches.length || (kImg++ % 6)) return; try { K.cache(caches[kCache++ % caches.length]); } catch (e) {} }); }
     anime();
     // foreuse fixe (STM a -30 degres) : repere de l'os a -30 en monde, ramene dans le repere de la foreuse
     var fixeFait = false;
@@ -21804,7 +21829,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "227-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "228-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
