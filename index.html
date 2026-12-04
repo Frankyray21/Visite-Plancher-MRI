@@ -285,7 +285,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 233</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 234</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -330,7 +330,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 233</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 234</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -351,7 +351,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 233</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 234</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -11730,7 +11730,7 @@
   // La tige de 3 m avec swivel (meme racine) ne bouge pas. (coffre_liste) Avec le mode examen (inter_examen.js, EXAMEN.ACTIF) : la cle sort du plan de
   // la tige puis vient devant le visiteur (zoom, rotation), « Fermer » la raccroche ; sinon le geste d'avant. Pivot cree au premier clic seulement (page identique tant qu'on ne touche a rien).
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
-    var K = { ACTIF: true, LEVE: 0.35, AVANCE: 0.20, T: 1.2,   // levee (m), sortie hors du plan de la tige (m), duree (s)
+    var K = { ACTIF: true, INVITE: false /* v234, François : « retire ces icônes s'il n'a pas de réel action ou utilité » (prendre puis rien) : plus d'icône ni d'invite, l'objet reste en place */, LEVE: 0.35, AVANCE: 0.20, T: 1.2,   // levee (m), sortie hors du plan de la tige (m), duree (s)
       NOM: "Clé à tuyau de 36 po (réf. 31035)", TAILLE: "31 po fermée, 19 lb, tuyau jusqu'à 5 po",
       e: 0, veut: false, bouge: false, pivot: null, c: null, lacet: 0, dx: 0, dz: 0 };
     I.cle = K; I.etat.cle = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
@@ -11754,9 +11754,9 @@
         K.bouge = true; var u = I.adouci(Math.min(1, K.e * 2)), h = I.adouci(Math.max(0, K.e * 2 - 1));
         K.pivot.position.set(c.x, c.y + K.LEVE * h, c.z + (K.dz < 0 ? -1 : 1) * K.AVANCE * u); K.pivot.quaternion.setFromAxisAngle(AXE, K.lacet * h); I.collisions(r, false); });
       var visible = function () { return I.vu(r); };
-      I.zone({ o: cle.parent, prio: 1, b: new THREE.Box3(bb.min.clone().addScalar(-0.02), bb.max.clone().addScalar(0.02)), actif: function () { return visible() && !K.veut; },
+      if (K.INVITE) I.zone({ o: cle.parent, prio: 1, b: new THREE.Box3(bb.min.clone().addScalar(-0.02), bb.max.clone().addScalar(0.02)), actif: function () { return visible() && !K.veut; },
         texte: function () { return ["Clique pour décrocher la clé à tuyau", "Touche la clé pour la décrocher"]; }, agit: bascule });
-      I.zone({ o: cle, prio: 1, b: new THREE.Box3(bb.min.clone().addScalar(-0.03), bb.max.clone().addScalar(0.03)), actif: function () { return visible() && K.veut; },
+      if (K.INVITE) I.zone({ o: cle, prio: 1, b: new THREE.Box3(bb.min.clone().addScalar(-0.03), bb.max.clone().addScalar(0.03)), actif: function () { return visible() && K.veut; },
         texte: function () { return [K.NOM + " — clique pour la raccrocher", K.NOM + " — touche-la pour la raccrocher"]; }, agit: bascule });
       I.basculeCle = bascule; I.etat.cle = "pret"; return true; });
   })();
@@ -11773,7 +11773,7 @@
   // Un clic sur une cle : mode examen commun (inter_examen.js) ; elle sort de sa case par le haut (ou de son clou vers le visiteur).
   // K.ACTIF = false : rien. Sans souris : I.clesMixtes.examine("3/4"). Etat : I.etat.clesMixtes.
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
-    var K = { ACTIF: true, EXAMEN: true, f: "cles_mixtes.txt", n: 1262880, RUGOSITE: 2.6, METAL: 0.55, TEINTE: 1.3, ENVOI_TEXTURES: true, cles: {}, groupe: null, lance: false, textures: 0 };
+    var K = { ACTIF: true, INVITE: false /* v234, François : « retire ces icônes s'il n'a pas de réel action ou utilité » (prendre puis rien) : plus d'icône ni d'invite, l'objet reste en place */, EXAMEN: true, f: "cles_mixtes.txt", n: 1262880, RUGOSITE: 2.6, METAL: 0.55, TEINTE: 1.3, ENVOI_TEXTURES: true, cles: {}, groupe: null, lance: false, textures: 0 };
     I.clesMixtes = K; I.etat.clesMixtes = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
     var q = new THREE.Quaternion();
     I.prepare(function () { var mt = mobiles.table; if (!mt || !mt.o) return false; if (K.lance) return true; K.lance = true; I.etat.clesMixtes = "charge";
@@ -11790,7 +11790,7 @@
             var s = u.accroche === "clou" ? new THREE.Vector3(0, 0.002, 0.05) : new THREE.Vector3(0, 0.5 * L + 0.02, 0.02);
             return I.examine(e.pivot, e.fiche, { racine: r, sortie: s.applyQuaternion(r.getWorldQuaternion(q)) }); };
           K.cles[po] = e;
-          I.zone({ o: g, prio: 1, marque: u.accroche === "clou" ? "" : "trousse de cles mixtes" /* un seul repere pour les quatorze cles de la trousse (inter_zz_hud.js) */, b: new THREE.Box3(bb.min.clone().addScalar(-0.003), bb.max.clone().addScalar(0.003)), actif: function () { return I.vu(r); },
+          if (K.INVITE) I.zone({ o: g, prio: 1, marque: u.accroche === "clou" ? "" : "trousse de cles mixtes" /* un seul repere pour les quatorze cles de la trousse (inter_zz_hud.js) */, b: new THREE.Box3(bb.min.clone().addScalar(-0.003), bb.max.clone().addScalar(0.003)), actif: function () { return I.vu(r); },
             texte: function () { return ["Clique pour prendre la clé mixte de " + po + " po", "Touche la clé de " + po + " po pour la prendre"]; }, agit: e.examine }); });
         K.examine = function (po) { return K.cles[po] ? K.cles[po].examine() : false; };
         I.etat.clesMixtes = "pret"; }).catch(function (x) { I.etat.clesMixtes = "echec : " + String(x && x.message || x); });
@@ -11813,7 +11813,7 @@
   // Un clic sur une cle : mode examen commun (inter_examen.js), elle se souleve du crochet et vient devant le visiteur ; « Fermer » la raccroche.
   // K.ACTIF = false : rien. Sans souris : I.clesRack.examine(24 | 18 | 14). Etat : I.etat.clesRack.
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
-    var K = { ACTIF: true, EXAMEN: true, f: "cles_rack.txt", n: 454744, LEVE: 0.018, SORTIE: 0.02, cles: {}, groupe: null, matiere: "", lance: false };
+    var K = { ACTIF: true, INVITE: false /* v234, François : « retire ces icônes s'il n'a pas de réel action ou utilité » (prendre puis rien) : plus d'icône ni d'invite, l'objet reste en place */, EXAMEN: true, f: "cles_rack.txt", n: 454744, LEVE: 0.018, SORTIE: 0.02, cles: {}, groupe: null, matiere: "", lance: false };
     I.clesRack = K; I.etat.clesRack = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
     var q = new THREE.Quaternion();
     I.prepare(function () { var mr = mobiles.rackOutils, ms = mobiles.support; if (!mr || !mr.o || !ms || !ms.o) return false; if (K.lance) return true; K.lance = true; I.etat.clesRack = "charge";
@@ -11830,7 +11830,7 @@
           e.examine = function () { if (!(K.EXAMEN && I.examen && I.examen.ACTIF && I.examine)) { I.message(e.fiche, 4500); return false; } sort(); r.updateMatrixWorld(true);
             return I.examine(e.pivot, e.fiche, { racine: r, sortie: new THREE.Vector3(0, K.LEVE, K.SORTIE).applyQuaternion(r.getWorldQuaternion(q)) }); };
           K.cles[po] = e;
-          I.zone({ o: g, prio: 1, b: new THREE.Box3(bb.min.clone().addScalar(-0.012), bb.max.clone().addScalar(0.012)), actif: function () { return I.vu(r); },
+          if (K.INVITE) I.zone({ o: g, prio: 1, b: new THREE.Box3(bb.min.clone().addScalar(-0.012), bb.max.clone().addScalar(0.012)), actif: function () { return I.vu(r); },
             texte: function () { return ["Clique pour décrocher la clé à tuyau de " + po + " po", "Touche la clé de " + po + " po pour la décrocher"]; }, agit: e.examine }); });
         K.examine = function (po) { return K.cles[po] ? K.cles[po].examine() : false; };
         I.etat.clesRack = "pret"; }).catch(function (x) { I.etat.clesRack = "echec : " + String(x && x.message || x); });
@@ -15153,7 +15153,7 @@
   // outil qui sert a frapper les bouts de carotte coinces dans le ressort a carotte (core spring) du tube carottier ».
   // Seuls les enfants de la racine passent dans un pivot (cree au premier clic) : la racine ne bouge pas, le lien avec la table (lienKnocker) reste intact.
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
-    var K = { ACTIF: true, LEVE: 0.25, AVANCE: 0.15, T: 1.1,
+    var K = { ACTIF: true, INVITE: false /* v234, François : « retire ces icônes s'il n'a pas de réel action ou utilité » (prendre puis rien) : plus d'icône ni d'invite, l'objet reste en place */, LEVE: 0.25, AVANCE: 0.15, T: 1.1,
       NOM: "Core knocker NQ 15222420", USAGE: "sert à frapper les bouts de carotte coincés dans le ressort à carotte du tube carottier",
       e: 0, veut: false, bouge: false, pivot: null, c: null, lacet: 0, dx: 0, dz: 0 };
     I.knocker = K; I.etat.knocker = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
@@ -15175,9 +15175,9 @@
         // il monte d'abord (hors des boites), puis avance et tourne ; au retour, l'inverse
         K.bouge = true; var h = I.adouci(Math.min(1, K.e * 2)), u = I.adouci(Math.max(0, K.e * 2 - 1));
         K.pivot.position.set(c.x + K.dx * K.AVANCE * u, c.y + K.LEVE * h, c.z + K.dz * K.AVANCE * u); K.pivot.quaternion.setFromAxisAngle(AXE, K.lacet * u); r.updateMatrixWorld(true); I.collisions(r, false); });
-      var zone = I.zone({ o: r, prio: 1, b: bb.clone().expandByScalar(0.02), actif: function () { return I.vu(r) && !K.veut; },
+      if (K.INVITE) I.zone({ o: r, prio: 1, b: bb.clone().expandByScalar(0.02), actif: function () { return I.vu(r) && !K.veut; },
         texte: function () { return ["Clique pour prendre le core knocker", "Touche le core knocker pour le prendre"]; }, agit: bascule });
-      I.zone({ o: r, prio: 1, b: new THREE.Box3(), actif: function () { if (!(I.vu(r) && K.veut && K.pivot)) return false; this.b.copy(bb).translate(v2.subVectors(K.pivot.position, c)).expandByScalar(0.06); return true; },
+      if (K.INVITE) I.zone({ o: r, prio: 1, b: new THREE.Box3(), actif: function () { if (!(I.vu(r) && K.veut && K.pivot)) return false; this.b.copy(bb).translate(v2.subVectors(K.pivot.position, c)).expandByScalar(0.06); return true; },
         texte: function () { return [K.NOM + " — clique pour le reposer", K.NOM + " — touche-le pour le reposer"]; }, agit: bascule });
       I.basculeKnocker = bascule; I.etat.knocker = "pret"; return true; });
   })();
@@ -16230,7 +16230,7 @@
   //   et la cloture (K.BARRE.x). Dans son propre groupe du chantier (visible a l'etape des equipements).
   // Un clic sur la pince a sertir ou la pince-monseigneur : mode examen commun. K.ACTIF = false : rien. Etat : I.etat.outils121, I.outils121.
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
-    var K = { ACTIF: true, ETUI: true, SERTIR: true, BARRE_ACTIF: true, AZIMUT: 50 /* 38 au premier essai : la main droite passait a 5 mm de la boite de l'etui pendant la marche */, JEU_CEINTURE: 0.004,
+    var K = { ACTIF: true, INVITE: false /* v234, François : « retire ces icônes s'il n'a pas de réel action ou utilité » (prendre puis rien) : plus d'icône ni d'invite, l'objet reste en place */, ETUI: true, SERTIR: true, BARRE_ACTIF: true, AZIMUT: 50 /* 38 au premier essai : la main droite passait a 5 mm de la boite de l'etui pendant la marche */, JEU_CEINTURE: 0.004,
       F: { etui: ["etui_avec_cle.txt", 710136], sertir: ["pince_a_sertir.txt", 352496], barre: ["pince_monseigneur.txt", 44600] },
       SERTIR_POSE: { t: [-0.3725, 0.2918, 0.069], q: [0, 0, -0.70711, 0.70711] },                     // repere du rack (pose_sertir_un_tube.js, tube 1)
       BARRE: { x: 4.52, z: 2.28, y: 0.2295, L: 1.524, r: 0.0111, pointe: [-0.762, 0.0143, 0], jeu: 0.003 },   // monde : pointe sur le plancher
@@ -16242,7 +16242,7 @@
     function examinable(o, racine, fiche, texte, sortie) { var pivot = null, par = o.parent; par.updateMatrixWorld(true); var bb = new THREE.Box3().setFromObject(o).applyMatrix4(new M4().copy(par.matrixWorld).invert()), c = bb.getCenter(new V3());   /* un modele a plusieurs matieres arrive en groupe de mailles : boite de l'ensemble, dans le repere du parent */
       function sort() { if (pivot) return; pivot = new THREE.Group(); pivot.name = o.name + "_pivot"; pivot.position.copy(c); par.add(pivot); o.position.sub(c); pivot.add(o); }
       function agit() { if (!(I.examen && I.examen.ACTIF && I.examine)) { I.message(fiche, 4500); return false; } sort(); racine.updateMatrixWorld(true); return I.examine(pivot, fiche, { racine: racine, sortie: sortie.clone().applyQuaternion(par.getWorldQuaternion(q)) }); }
-      I.zone({ o: par, prio: 1, b: new THREE.Box3(bb.min.clone().addScalar(-0.01), bb.max.clone().addScalar(0.01)), actif: function () { return I.vu(racine); }, texte: function () { return texte; }, agit: agit }); return agit; }
+      if (K.INVITE) I.zone({ o: par, prio: 1, b: new THREE.Box3(bb.min.clone().addScalar(-0.01), bb.max.clone().addScalar(0.01)), actif: function () { return I.vu(racine); }, texte: function () { return texte; }, agit: agit }); return agit; }
     // ---------------------------------------------------------------- pince a sertir dans le rack
     var lance = { sertir: false, barre: false, etui: false }, gabarit = null, locale = null, poses = [];
     I.prepare(function () { var mr = mobiles.rackOutils; if (!K.SERTIR) return true; if (!mr || !mr.o) return false; if (lance.sertir) return true; lance.sertir = true;
@@ -18202,7 +18202,7 @@
   // Un clic : le couvercle monte de 30 cm, tenu par sa poignee (cote −X du modele), et s'incline (le cote oppose a la poignee descend) ; un second clic le repose.
   // Interieur vide, tel que le modele.
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
-    var K = { ACTIF: true, LEVE: 0.30, INCLINE: 30, T: 1.0, Y_COUVERCLE: 0.5,
+    var K = { ACTIF: true, INVITE: false /* v234, François : « retire ces icônes s'il n'a pas de réel action ou utilité » (prendre puis rien) : plus d'icône ni d'invite, l'objet reste en place */, LEVE: 0.30, INCLINE: 30, T: 1.0, Y_COUVERCLE: 0.5,
       e: 0, veut: false, bouge: false, pivot: null, triangles: 0, poignee: null };
     I.poubelle = K; I.etat.poubelle = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
     var AXE = new THREE.Vector3(0, 0, 1);
@@ -18239,9 +18239,9 @@
         if (K.e === s) { if (K.bouge) { K.bouge = false; r.updateMatrixWorld(true); I.collisions(r, true); } return; }
         K.bouge = true; poseCouvercle(K.e); r.updateMatrixWorld(true); I.collisions(r, false); });
       var bb = G.boundingBox;
-      I.zone({ o: ms.parent, b: new THREE.Box3(bb.min.clone().addScalar(-0.02), bb.max.clone().addScalar(0.02)), actif: function () { return I.vu(r) && !K.veut; },
+      if (K.INVITE) I.zone({ o: ms.parent, b: new THREE.Box3(bb.min.clone().addScalar(-0.02), bb.max.clone().addScalar(0.02)), actif: function () { return I.vu(r) && !K.veut; },
         texte: function () { return ["Clique pour lever le couvercle de la poubelle", "Touche la poubelle pour lever le couvercle"]; }, agit: bascule });
-      I.zone({ o: ms.parent, prio: 1, b: new THREE.Box3(new THREE.Vector3(bb.min.x - 0.05, 0.5, bb.min.z - 0.05), new THREE.Vector3(bb.max.x + 0.05, bb.max.y + K.LEVE + 0.05, bb.max.z + 0.05)), actif: function () { return I.vu(r) && K.veut; },
+      if (K.INVITE) I.zone({ o: ms.parent, prio: 1, b: new THREE.Box3(new THREE.Vector3(bb.min.x - 0.05, 0.5, bb.min.z - 0.05), new THREE.Vector3(bb.max.x + 0.05, bb.max.y + K.LEVE + 0.05, bb.max.z + 0.05)), actif: function () { return I.vu(r) && K.veut; },
         texte: function () { return ["Clique pour reposer le couvercle", "Touche la poubelle pour reposer le couvercle"]; }, agit: bascule });
       I.basculePoubelle = bascule; I.etat.poubelle = "pret"; return true; });
   })();
@@ -19639,7 +19639,7 @@
   // (0,197 m de large) garde son centre sur le plateau (bord a z 0,44 m). Ce qui se passe vraiment a la table : question a l'utilisateur.
   // La boite de devant n'est sortie de la maille commune (memes sommets, deuxieme liste de triangles) qu'au premier clic.
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
-    var K = { ACTIF: true, COURSE: 0.08, T: 0.7, e: 0, veut: false, bouge: false, maille: null, triangles: 0 };
+    var K = { ACTIF: true, INVITE: false /* v234, François : « retire ces icônes s'il n'a pas de réel action ou utilité » (prendre puis rien) : plus d'icône ni d'invite, l'objet reste en place */, COURSE: 0.08, T: 0.7, e: 0, veut: false, bouge: false, maille: null, triangles: 0 };
     I.table = K; I.etat.table = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
     I.prepare(function () { var m = mobiles.table, T = window.__table63; if (!m || !m.o || !T) return false; if (T.etat && T.etat !== "pret") { if (T.etat === "attente" || !T.etat) return false; I.etat.table = "table : " + T.etat; return true; }
       var r = m.o, g = r.getObjectByName("Table_carottes"), b = g && g.getObjectByName("Table_carottes_boite_v63"); if (!g || !b || !T.boites) return false;
@@ -19655,7 +19655,7 @@
       I.anime(function (dt) { if (!K.maille) return; var s = K.e; K.e = K.veut ? Math.min(1, K.e + dt / K.T) : Math.max(0, K.e - dt / K.T);
         if (K.e === s) { if (K.bouge) { K.bouge = false; r.updateMatrixWorld(true); I.collisions(r, true); } return; }
         K.bouge = true; K.maille.position.z = b.position.z + K.COURSE * I.adouci(K.e); I.collisions(r, false); });
-      I.zone({ o: g, prio: 1, b: new THREE.Box3(new THREE.Vector3(T.boite.x[0], 0.81, z0), new THREE.Vector3(T.boite.x[1], 0.89, dev.z[1] + K.COURSE)), actif: function () { return I.vu(r); },
+      if (K.INVITE) I.zone({ o: g, prio: 1, b: new THREE.Box3(new THREE.Vector3(T.boite.x[0], 0.81, z0), new THREE.Vector3(T.boite.x[1], 0.89, dev.z[1] + K.COURSE)), actif: function () { return I.vu(r); },
         texte: function () { return K.veut ? ["Clique pour repousser la boîte à carottes", "Touche la boîte pour la repousser"] : ["Clique pour tirer la boîte à carottes", "Touche la boîte pour la tirer"]; }, agit: bascule });
       I.basculeTable = bascule; I.etat.table = "pret"; return true; });
   })();
@@ -21909,7 +21909,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "233-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "234-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
