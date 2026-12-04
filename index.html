@@ -289,7 +289,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 238</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 239</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -334,7 +334,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 238</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 239</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -355,7 +355,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 238</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 239</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -17620,7 +17620,11 @@
         I.zone({ o: pist, prio: 1, marque: "pistolet à graisse", b: bb, actif: function () { return etape >= K.ETAPE && !K.branche && (K.enMain ? chaineVue(pist.parent) : chaineVue(pist)); },
           texte: function () { return K.enMain ? REPOSE : PREND; }, agit: function () { if (K.enMain) K.repose(); else K.prend(); } });
         tenu = pist.clone(true); tenu.name = "Pistolet_graisse_en_main"; tenu.position.set(0, 0, 0); tenu.rotation.set(0, 0, 0); tenu.scale.copy(pist.getWorldScale(new V3()));
-        tenu.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); tenu.visible = false; scene.add(tenu);
+        tenu.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); tenu.visible = false;
+        // v239 : hors du module des collisions (userData.lumContact : collisions.js saute ces racines, comme pour les autres objets poses sur la scene par un module).
+        // Tenu devant la camera, le pistolet y comptait comme un obstacle qui bouge : ecran tenu debout (K.MAIN_DEBOUT) et regard vers le bas, ses boites touchaient
+        // le visiteur, que le filet poussait alors tout seul (0,5 a 2 m en 2 s) ; un toucher sur une epingle tombait a cote. A chaque arret il etait aussi rasterise de nouveau.
+        tenu.userData.lumContact = true; scene.add(tenu);
         // le pistolet couche sur le coffre : son axe (x du modele pieces-3d, vers la tete) pointe devant le visiteur, la tete en avant, un peu vers le bas
         K.poseMain = function () { vP.set(cam.aspect < 1 ? K.MAIN_DEBOUT : K.MAIN[0], K.MAIN[1], K.MAIN[2]).applyQuaternion(cam.quaternion).add(cam.position); tenu.position.copy(vP); tenu.quaternion.copy(cam.quaternion).multiply(qR); };
         try { K.levier = separeLevier(tenu); } catch (e) { erreur("levier", e); }
@@ -17636,7 +17640,7 @@
     // direction du dernier troncon de la rallonge 62028 = DL ; levier : triangles du maillage zingue au-dessus de y = 0,045, tournes autour de A (52, 62 mm).
     var TIP = new V3(0.2205, -0.0264, 0), DL = new V3(0.9795, -0.2013, 0), YL = new V3(0.2013, 0.9795, 0), PIV = new V3(0.052, 0.062, 0);
     var mLt = new M4().makeBasis(DL, YL, new V3(0, 0, 1)).transpose(), mW = new M4(), qB = new THREE.Quaternion(), vB = new V3(), vW = new V3(), vY = new V3(), vZ = new V3(), vH = new V3(), HAUT = new V3(0, 1, 0);
-    K.COUP_S = 0.75; K.LEVIER_AMP = 0.45; K.TRANSITION_S = 0.45; K.LACHE_M = 2.6;
+    K.COUP_S = 0.75; K.LEVIER_AMP = 0.45; K.TRANSITION_S = 0.45; K.LACHE_M = 3.3;   // v239 : K.LACHE_M se mesure au sol depuis le visiteur, 0,5 m de plus que I.PORTEE (2,8 m). Avant : 2,6 m de l'oeil, moins que la portee ; un graisseur offert par le viseur entre 2,3 et 2,8 m se branchait puis lachait dans la meme image, sans rien dire
     function sousGeo(g, tri) { var r = new THREE.BufferGeometry(); Object.keys(g.attributes).forEach(function (nm) { var a = g.attributes[nm], k = a.itemSize, out = new Float32Array(tri.length * 3 * k);
         tri.forEach(function (t, i) { for (var j = 0; j < 3 * k; j++) out[i * 3 * k + j] = a.array[t * 3 * k + j]; }); r.setAttribute(nm, new THREE.BufferAttribute(out, k)); }); r.computeBoundingSphere(); return r; }
     function separeLevier(T) { var mz = null; T.traverse(function (o) { if (o.isMesh && /zingue/.test(o.name)) mz = o; }); if (!mz) return null;
@@ -17672,7 +17676,7 @@
     function lisse(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
     function pompe() { var now = performance.now(), S = K.sortie, lev = 0;
       vH.copy(tenu.position); qM.copy(tenu.quaternion); vM.copy(vH);
-      if (B) { if (!chaineVue(B.o) || (etat && etat.haut)) { K.debrancher(true); return; } B.o.getWorldPosition(vG); if (vG.distanceTo(cam.position) > K.LACHE_M) { K.debrancher(); return; }
+      if (B) { if (!chaineVue(B.o) || (etat && etat.haut)) { K.debrancher(true); return; } B.o.getWorldPosition(vG); if (Math.hypot(vG.x - etat.x, vG.z - etat.z) > K.LACHE_M) { K.debrancher(); return; }
         poseBranchee(vG); var u = lisse((now - B.t0) / (K.TRANSITION_S * 1000)); tenu.position.lerpVectors(vM, vB, u); tenu.quaternion.copy(qM).slerp(qB, u);
         if (B.coup >= 0) { var c = (now - B.coup) / (K.COUP_S * 1000); if (c >= 1) { B.coup = -1; B.n++; B.sort = now; maj(); } else lev = Math.sin(Math.PI * c); } }
       else if (S && now - S.fin < K.TRANSITION_S * 1000) { S.o.getWorldPosition(vG); poseBranchee(vG); var w = lisse(1 - (now - S.fin) / (K.TRANSITION_S * 1000)); tenu.position.lerpVectors(vM, vB, w); tenu.quaternion.copy(qM).slerp(qB, w); }
@@ -17719,7 +17723,7 @@
       var tDoux = tex(false), tVise = tex(true), M = { attente: mat(0xffa22e, tDoux), vise: mat(0xffc15a, tVise), ok: mat(0x2fbf5b, tDoux), trop: mat(0xf08a00, tDoux) };
       var vus = [], t0 = performance.now();
       K.halos = vus;
-      function halo(z) { var s = z.halo; if (!s) { s = z.halo = new THREE.Sprite(M.attente); s.name = "Halo_" + (z.marque || "graisseur"); s.renderOrder = 5; s.visible = false; scene.add(s); vus.push(s); } return s; }
+      function halo(z) { var s = z.halo; if (!s) { s = z.halo = new THREE.Sprite(M.attente); s.name = "Halo_" + (z.marque || "graisseur"); s.renderOrder = 5; s.visible = false; s.userData.lumContact = true   /* v239 : hors du module des collisions, qui suivait chaque halo comme un objet qui bouge (il respire) */; scene.add(s); vus.push(s); } return s; }
       I.anime(function () { var on = K.HALO && K.enMain && !K.branche && !(typeof etat !== "undefined" && etat && etat.haut), now = performance.now();
         if (!on) { for (var i = 0; i < vus.length; i++) if (vus[i].visible) vus[i].visible = false; return; }
         var p = 0.5 + 0.5 * Math.sin((now - t0) / 1000 * Math.PI * 1.25), cible = I.cible;   // respire : 1,6 s par cycle
@@ -17728,6 +17732,74 @@
           if (!a) { if (s.visible) s.visible = false; continue; }
           var f = z.o.userData.fait, vise = cible === z, m = vise ? M.vise : f === "ok" ? M.ok : f === "trop" ? M.trop : M.attente; if (s.material !== m) s.material = m;
           z.o.getWorldPosition(s.position); var e = vise ? K.HALO_VISE_M * (0.92 + 0.08 * p) : f ? K.HALO_M * 0.7 : K.HALO_M * (0.85 + 0.15 * p); s.scale.set(e, e, 1); s.visible = true; } });
+    })();
+    // ---- v239 : pistolet en main, seuls les graisseurs repondent. Utilisateur (3 dec.) : « et lorsqu'on a le graisse gun rend impossible de
+    // selectionner d'autre element ex angle foreuse » ; (4 dec.) « j'etais sur la tablette, sur l'ordi ca marche mieux », puis le choix « Oui,
+    // seulement les graisseurs ». Au doigt, le viseur du centre de l'ecran gardait « angle de forage » vise (zone de tout le flanc de la foreuse) :
+    // son cadre retirait les epingles des graisseurs qu'il contenait, son invite (un bouton pose sur le flanc) avalait les touchers voisins, et un
+    // toucher a cote d'une epingle ouvrait l'ecran de l'angle.
+    // Pistolet en main (a partir de l'etape K.ETAPE), les autres zones sont coupees par une enveloppe de leur « actif » (meme principe que
+    // inter_demontage_v19.js, rien a restaurer ; une seule enveloppe par zone, sinon les deux modules s'enveloppent l'un l'autre sans fin).
+    // Restent : les graisseurs, la place du pistolet sur le rack, et la porte de la cage tant qu'elle est fermee (le message de prise demande de
+    // l'ouvrir et le pointage note un graissage porte fermee ; ouverte, elle ne se referme pas pistolet en main). Sans graisseur dans la scene
+    // (foreuse DR1500-U), rien n'est coupe. Les boutons de l'ecran (RANGER, rangee du haut, fiche de pompage) ne sont pas des zones : rien n'y change.
+    // Un toucher bref que le coeur n'a pas pris est juge d'apres ce qui etait sous le doigt A L'APPUI, une entree par doigt (pendant l'appui le
+    // regard tourne sous le doigt, socle : 0,0052 rad par px sans zone morte, et l'epingle n'est plus sous le doigt au lever ; un pouce qui se pose
+    // sur la manette effacait le toucher en cours du coeur). Sur une epingle a portee, ou sur la fiche du graisseur vise (« Touche : brancher »,
+    // K.MARGE_FICHE px de tolerance autour du texte), il branche ce graisseur ; sur l'epingle d'un graisseur hors de portee, K.MSG_LOIN ; sur une
+    // piece coupee, K.MSG_EXCLUSIF, au plus une fois par K.REDIT_S secondes. Ces deux messages n'ecrasent ni le message de prise (7 s) ni un autre
+    // message encore a l'ecran (ex. « Trop peu de graisse… ») ; ils s'effacent des qu'un graisseur est branche.
+    // La fiche de pompage peut s'ouvrir sous le doigt : le clic de synthese du toucher qui vient de brancher n'y passe pas (il tombait sur
+    // « Debrancher »). Avec ce bloc, K.LACHE_M (plus haut) se mesure au sol comme la portee du coeur.
+    // K.EXCLUSIF = false : version 238 (sauf K.LACHE_M).
+    K.EXCLUSIF = true; K.coupees = 0; K.refus = 0; K.MARGE_FICHE = 16; K.REDIT_S = 30;
+    K.MSG_EXCLUSIF = "Pistolet à graisse en main : seuls les graisseurs répondent. Pour autre chose, appuie sur RANGER.";
+    K.MSG_LOIN = "Approche-toi du graisseur pour brancher le pistolet.";
+    (function exclusif() { var I = window.__inter71; if (!I || !I.anime || !I.zones || !I.viseEcran || !I.actionne) { setTimeout(exclusif, 1000); return; }
+      var vues = -1, tenait = false, branchait = false, tPrise = -1e9, tDit = -1e9, tLoin = -1e9, suspendu = false, pE = new V3(), bulle = null;
+      function porteCage(z) { var n = z.o && z.o.name; return !z.marque && (n === "SM_Porte_Battant" || n === "SM_Porte_Cadre"); }
+      function coupee(z) { if (!K.EXCLUSIF || suspendu || !zones.length || !enMainPermis()) return false; return porteCage(z) ? !(I.cage && I.cage.veut === false) : true; }
+      // l'ancien « actif » est toujours appele d'abord (certains tiennent un etat a jour, ex. le plancher sale), puis la coupe s'applique
+      function enveloppe(z) { if (!z || z.__grExcl || zones.indexOf(z) >= 0 || (pist && z.o === pist)) return; var a = z.actif;
+        var f = function () { return (typeof a === "function" ? a.apply(this, arguments) : (a === undefined || a === null ? true : !!a)) && !coupee(z); }; z.__grExcl = f; z.actif = f; K.coupees++; }
+      function passe() { var Z = I.zones; for (var i = 0; i < Z.length; i++) enveloppe(Z[i]); vues = Z.length; }
+      I.anime(function () { if (I.zones.length !== vues) passe(); if (K.enMain !== tenait) { tenait = K.enMain; if (tenait) { passe(); tPrise = performance.now(); tDit = -1e9; } }
+        var br = !!K.branche; if (br !== branchait) { branchait = br; if (br && aMoi(affiche())) I.message("", 1); } });
+      // messages du bloc : jamais par-dessus le message de prise ni par-dessus un autre message encore affiche (#inter-aide ne porte que les messages)
+      function affiche() { bulle = bulle || document.getElementById("inter-aide"); return bulle && !bulle.hidden ? bulle.textContent : ""; }
+      function aMoi(x) { return x === K.MSG_EXCLUSIF || x === K.MSG_LOIN; }
+      function libre(t) { if (t - tPrise < 7000) return false; var x = affiche(); return !x || aMoi(x); }
+      function ditLoin(t) { if (t - tLoin > 3000 && libre(t)) { tLoin = t; I.message(K.MSG_LOIN, 3000); } }
+      function ditCoupe(t) { if (t - tDit > K.REDIT_S * 1000 && libre(t)) { tDit = t; K.refus++; I.message(K.MSG_EXCLUSIF, 6000); } }
+      function dans(el, x, y, m) { if (!el) return false; var r = el.getBoundingClientRect(); return r.width > 0 && x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m; }
+      // epingle d'un graisseur actif sous le doigt (meme disque que le coeur : rayonEcran, decalEcran) mais a plus de I.PORTEE du visiteur
+      function tropLoin(nx, ny, r, doigt) { for (var i = 0; i < zones.length; i++) { var z = zones[i], ok = false; try { ok = z.actif(); } catch (e) {} if (!ok || !z.rayonEcran) continue;
+          z.o.getWorldPosition(pE); if (Math.hypot(pE.x - etat.x, pE.z - etat.z) <= I.PORTEE) continue; pE.project(cam); if (pE.z >= 1) continue;
+          if (Math.hypot((pE.x - nx) * r.width / 2, (pE.y - ny) * r.height / 2 + (z.decalEcran || 0)) <= z.rayonEcran[doigt ? 1 : 0]) return true; } return false; }
+      // ce qui est sous le doigt a l'appui : g = graisseur a brancher (epingle a portee, ou fiche du graisseur vise), loin = epingle hors de portee,
+      // coupe = piece coupee (visee refaite sans la coupe). Une autre zone permise (rack, porte fermee) : rien a expliquer, le coeur s'en charge
+      function sousLeDoigt(e) { var r = canvas.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width * 2 - 1, ny = -((e.clientY - r.top) / r.height * 2 - 1), o = { g: null, loin: false, coupe: false }, z = null, m = K.MARGE_FICHE || 0;
+        try { z = I.viseEcran(nx, ny); } catch (err) {}
+        if (z) { if (zones.indexOf(z) >= 0) o.g = z; return o; }
+        var c = I.cible, inv = document.querySelector("#hud88 .invite.fiche.vu.ouvert");
+        if (c && zones.indexOf(c) >= 0 && inv && (dans(inv.querySelector("span"), e.clientX, e.clientY, m) || dans(inv.querySelector("kbd"), e.clientX, e.clientY, m))) { o.g = c; return o; }
+        if (tropLoin(nx, ny, r, e.pointerType === "touch")) { o.loin = true; return o; }
+        suspendu = true; try { o.coupe = !!I.viseEcran(nx, ny); } catch (err) {} suspendu = false;
+        return o; }
+      // le point vise du coeur (ou la main du visiteur se porte) est remis sur le graisseur, au centre de son epingle
+      function vers(g) { try { g.o.getWorldPosition(pE).project(cam); I.viseEcran(pE.x, pE.y + 2 * (g.decalEcran || 0) / (canvas.clientHeight || innerHeight)); } catch (err) {} }
+      // toucher ou clic bref (memes bornes que le coeur : 8 px, 500 ms) que le coeur n'a pas pris (I.actions inchange : son ecouteur passe avant)
+      var bas = {};
+      canvas.addEventListener("pointerdown", function (e) { var t = performance.now(), k; for (k in bas) if (t - bas[k].t > 5000) delete bas[k];
+        bas[e.pointerId] = { x: e.clientX, y: e.clientY, t: t, n: I.actions, s: K.EXCLUSIF && zones.length && enMainPermis() && !K.branche ? sousLeDoigt(e) : null }; });
+      canvas.addEventListener("pointercancel", function (e) { delete bas[e.pointerId]; });
+      canvas.addEventListener("pointerup", function (e) { var b = bas[e.pointerId], t = performance.now(); delete bas[e.pointerId];
+        if (!b || !b.s || I.actions !== b.n || !K.EXCLUSIF || !enMainPermis() || K.branche || (typeof modeDeplacer !== "undefined" && modeDeplacer)) return;
+        if (Math.hypot(e.clientX - b.x, e.clientY - b.y) > 8 || t - b.t > 500) return;
+        if (b.s.g) { vers(b.s.g); I.actionne(b.s.g); return; }
+        if (b.s.loin) ditLoin(t); else if (b.s.coupe) ditCoupe(t); });
+      // clic de synthese du toucher qui vient de brancher : pas pour la fiche de pompage, ouverte entre-temps sous le doigt
+      document.addEventListener("click", function (e) { var b = K.branche; if (K.EXCLUSIF && b && performance.now() - b.t0 < K.TRANSITION_S * 1000 && e.target && e.target.closest && e.target.closest("#graisse194")) { e.stopPropagation(); e.preventDefault(); } }, true);
     })();
     setTimeout(function () { essaiePistolet(); essaieFixe(); }, 2500);
   })();
@@ -22020,7 +22092,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "238-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "239-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
