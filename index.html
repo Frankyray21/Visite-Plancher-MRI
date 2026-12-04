@@ -289,7 +289,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 240</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 241</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -334,7 +334,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 240</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 241</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -355,7 +355,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 240</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 241</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -13311,9 +13311,9 @@
         mG.compose(vG.set(GP[n * 3], GP[n * 3 + 1], GP[n * 3 + 2]), qG, sG); gouttes.setMatrixAt(n, mG); }
       gouttes.count = ng; gouttes.instanceMatrix.needsUpdate = true; }
     // ---------------------------------------------------------------- le jet
-    var matJ = matEau(0), jetT = new TubeDyn(44, 10, matJ, "Eau_jet"), matH = matEau(3), haloT = new TubeDyn(44, 12, matH, "Eau_jet_halo"), JRH = new Float32Array(45), hist = [], HN = 90;   // historique du bec : [t, px, py, pz, dx, dy, dz]
+    var jetG = null, matJ = matEau(0), jetT = new TubeDyn(44, 10, matJ, "Eau_jet"), matH = matEau(3), haloT = new TubeDyn(44, 12, matH, "Eau_jet_halo"), JRH = new Float32Array(45), hist = [], HN = 90;   // historique du bec : [t, px, py, pz, dx, dy, dz]
     for (var hk = 0; hk < HN; hk++) hist.push([-1, 0, 0, 0, 0, -1, 0]); var hI = 0;
-    var J = { on: false, t0: 0, tStop: -9, fin: 0, vise: new V3(), visee: false, impact: new V3(), touche: false, appui: false, tauHit: 0 };
+    var J = { on: false, t0: 0, tStop: -9, fin: 0, vise: new V3(), visee: false, impact: new V3(), touche: false, appui: false, tauHit: 0, bec: new V3(), becOk: false };
     var JP3 = new Float32Array(45 * 3), JT3 = new Float32Array(45 * 3), JR = new Float32Array(45), JU = new Float32Array(45), JS = new Float32Array(45);
     function histoire(t, out) { if (t < J.t0) t = J.t0; var best = null, k, n; for (n = 0; n < HN; n++) { k = (hI - 1 - n + HN * 2) % HN; var e = hist[k]; if (e[0] < 0) break; if (e[0] <= t) { var nx = hist[(k + 1) % HN]; if (n > 0 && nx[0] > e[0]) { var f = (t - e[0]) / (nx[0] - e[0]); for (var c = 1; c < 7; c++) out[c] = e[c] + (nx[c] - e[c]) * f; } else for (c = 1; c < 7; c++) out[c] = e[c]; return true; } best = e; }
       if (best) { for (c = 1; c < 7; c++) out[c] = best[c]; return true; } return false; }
@@ -13414,6 +13414,7 @@
       if (B && B.enMain && B.bec && J.visee) { if (!B.dirVoulue) B.dirVoulue = new V3(); visee(B.bec, J.vise, K.V_JET, B.dirVoulue); }
       var vivant = J.on || t - J.tStop < 0.7; jetT.m.visible = vivant && B && B.enMain; haloT.m.visible = jetT.m.visible; if (!jetT.m.visible) { J.touche = false; plancher.U.uEauImpact.value.z = Math.max(0, plancher.U.uEauImpact.value.z - dt * 3); return; }
       // historique du bec et de la direction de la lance (une parcelle garde ce qu'avait la lance a sa sortie)
+      J.bec.copy(B.bec); J.becOk = true; jetG.position.set(0, 0, 0);   /* v241 : bec du trace (voir Eau_jet_groupe) */
       var e = hist[hI]; e[0] = t; e[1] = B.bec.x; e[2] = B.bec.y; e[3] = B.bec.z; e[4] = B.dirLance.x; e[5] = B.dirLance.y; e[6] = B.dirLance.z; hI = (hI + 1) % HN;
       var tete = J.on || J.tStop > J.t0 ? Math.min(t - J.t0, 0.6) : 0, queue = J.on ? 0 : t - J.tStop, n = jetT.nl, v = K.V_JET, tauHit = 0.6, hit = false, hx = 0, hy = 0, hz = 0;
       // trouve l'impact (pas fins)
@@ -13634,7 +13635,11 @@
     // ---------------------------------------------------------------- preparation
     var pret = { sol: false, bac: false, jet: false, vanne: false, compil: false };
     I.prepare(function () { if (!pret.sol) pret.sol = patchSol(); return pret.sol; });
-    I.prepare(function () { if (pret.jet) return true; if (!I.boyau || !I.boyau.tenu || !I.boyau.poseEnMain) return false; scene.add(jetT.m); scene.add(haloT.m); scene.add(gouttes); jetT.m.visible = false; pret.jet = true;
+    I.prepare(function () { if (pret.jet) return true; if (!I.boyau || !I.boyau.tenu || !I.boyau.poseEnMain) return false;
+      // v241 : la lance est posee juste avant le dessin (inter_boyau), le trace du jet une image plus tot (I.anime) : le jet et son halo sont dans un groupe
+      // decale, au dessin, du chemin fait par le bec depuis le trace, pour rester colles a la lance. Groupe marque lumContact : hors du module des collisions.
+      jetG = new THREE.Group(); jetG.name = "Eau_jet_groupe"; jetG.userData.lumContact = true; jetG.add(jetT.m); jetG.add(haloT.m); scene.add(jetG);
+      (window.__avantRendu = window.__avantRendu || []).push(function () { var B = I.boyau; if (jetT.m.visible && B && B.enMain && B.bec && J.becOk) jetG.position.subVectors(B.bec, J.bec); else if (jetG.position.x || jetG.position.y || jetG.position.z) jetG.position.set(0, 0, 0); }); scene.add(gouttes); jetT.m.visible = false; pret.jet = true;
       taches.forEach(function (T) { scene.add(T.d); scene.add(T.f); scene.add(T.r1.m); scene.add(T.r2.m); }); filets.forEach(function (Fi) { scene.add(Fi.t.m); });
       I.anime(function (dt) { dt = Math.min(dt || 0.016, 0.05); jetPas(dt, tAnime); tachesPas(dt); filetsPas(dt); if (ng) gouttesPas(dt); else if (gouttes.count) gouttes.count = 0; }); return true; });
     I.prepare(function () { if (pret.bac) return true; var T = typeof equipements !== "undefined" && equipements.tubeEau && equipements.tubeEau.o; if (!T || !T.getObjectByName("Eau_tube")) return false; if (!construitBac(T)) return false; pret.bac = true; K.bacPret = true; return true; });
@@ -20513,7 +20518,11 @@
       var NB = 30, RB = 10, gB = new THREE.BufferGeometry(), pB = new Float32Array((NB + 1) * (RB + 1) * 3), nB = new Float32Array(pB.length), uB = new Float32Array((NB + 1) * (RB + 1) * 2), iB = [];
       for (var a = 0; a <= NB; a++) for (var b = 0; b <= RB; b++) { uB[(a * (RB + 1) + b) * 2] = a / NB * 4; uB[(a * (RB + 1) + b) * 2 + 1] = b / RB; if (a < NB && b < RB) { var q0 = a * (RB + 1) + b; iB.push(q0, q0 + RB + 1, q0 + 1, q0 + 1, q0 + RB + 1, q0 + RB + 2); } }
       gB.setAttribute("position", new THREE.BufferAttribute(pB, 3)); gB.setAttribute("normal", new THREE.BufferAttribute(nB, 3)); gB.setAttribute("uv", new THREE.BufferAttribute(uB, 2)); gB.setIndex(iB);
-      var bm = new THREE.Mesh(gB, M.boyau); bm.name = "Boyau_en_main_tuyau"; tenu.add(bm); tenu.visible = false; scene.add(tenu); K.tenu = tenu;
+      var bm = new THREE.Mesh(gB, M.boyau); bm.name = "Boyau_en_main_tuyau"; tenu.add(bm); tenu.visible = false;
+      // v241 : hors du module des collisions (userData.lumContact : collisions.js saute ces racines). La racine ne bouge jamais, seuls la lance et les sommets
+      // du tuyau suivent la camera : le module rasterisait le boyau une seule fois, a la premiere prise, et y laissait un mur invisible d environ 1,4 m tant
+      // qu on tenait le boyau (4 places de prise sur 9 barraient le seul escalier du plancher). Meme cause que le pistolet a graisse (v239).
+      tenu.userData.lumContact = true; scene.add(tenu); K.tenu = tenu;
       tenu.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
       var vPos = new THREE.Vector3(), vDir = new THREE.Vector3(), vT = new THREE.Vector3(), vA = new THREE.Vector3(), vB2 = new THREE.Vector3(), vC = new THREE.Vector3(), vD = new THREE.Vector3(), vE = new THREE.Vector3(), Y_ = new THREE.Vector3(0, -1, 0), qL = new THREE.Quaternion();
       var courbeB = new THREE.CatmullRomCurve3([vA, vB2, vC, vD, vE], false, "centripetal"), Nrm = new THREE.Vector3(), Bin = new THREE.Vector3(), Tg = new THREE.Vector3(), Pt = new THREE.Vector3(), Haut = new THREE.Vector3(0, 1, 0);
@@ -20533,7 +20542,9 @@
         if (!(K.dirVoulue && K.dirVoulue.lengthSq() > 0.5)) K.dirDefaut(vT); else vT.copy(K.dirVoulue);
         if (K.dirLance.lengthSq() < 0.5) K.dirLance.copy(vT); else { var f = 1 - Math.exp(-(dt || 0.016) * 9); K.dirLance.lerp(vT, f).normalize(); }
         Lm.position.copy(vPos); Lm.quaternion.copy(qL.setFromUnitVectors(Y_, K.dirLance)); Lm.updateMatrixWorld(true); Lm.localToWorld(K.bec.copy(K.BEC_LOCAL)); tuyauEnMain(); };
-      I.anime(function (dt) { var vu = K.enMain && etape >= K.ETAPE_BOYAU && !(etat && etat.haut); if (tenu.visible !== vu) tenu.visible = vu; if (!vu) return; K.poseEnMain(dt); });
+      // v241 : pose du boyau tenu juste avant le dessin de l image (window.__avantRendu, boucle principale), plus dans I.anime qui passe APRES le dessin :
+      // la lance etait dessinee avec la camera de l image d avant (meme retard d une image que le pistolet, corrige en v231).
+      (window.__avantRendu = window.__avantRendu || []).push(function (dt) { var vu = K.enMain && etape >= K.ETAPE_BOYAU && !(etat && etat.haut); if (tenu.visible !== vu) tenu.visible = vu; if (!vu) return; K.poseEnMain(dt); });
       function etatBoyau() { var U = gb.userData; U.bout.visible = !K.enMain; for (var k = 0; k < U.boucles.length; k++) U.boucles[k].m.visible = !K.enMain || k < U.n - 3; I.etat.tuyauterie = K.enMain ? "boyau en main" : "pret"; }
       K.prend = function () { if (K.enMain) return false; K.enMain = true; K.prises++; etatBoyau(); if (!(I.eau && I.eau.jetPret)) I.message("Boyau d'arrosage en main : vise le plancher sale pour le laver.", 4500);   /* v139d : avec l eau, pas de message (il recouvrait l invite) : le bouton ARROSER et l invite suffisent */ return true; };
       K.raccroche = function (muet) { if (!K.enMain) return false; K.enMain = false; etatBoyau(); if (!muet) I.message("Boyau d'arrosage raccroché.", 2500); return true; };
@@ -22096,7 +22107,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "240-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "241-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
