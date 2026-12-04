@@ -17622,8 +17622,9 @@
         tenu = pist.clone(true); tenu.name = "Pistolet_graisse_en_main"; tenu.position.set(0, 0, 0); tenu.rotation.set(0, 0, 0); tenu.scale.copy(pist.getWorldScale(new V3()));
         tenu.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); tenu.visible = false;
         // v239 : hors du module des collisions (userData.lumContact : collisions.js saute ces racines, comme pour les autres objets poses sur la scene par un module).
-        // Tenu devant la camera, le pistolet y comptait comme un obstacle qui bouge : ecran tenu debout (K.MAIN_DEBOUT) et regard vers le bas, ses boites touchaient
-        // le visiteur, que le filet poussait alors tout seul (0,5 a 2 m en 2 s) ; un toucher sur une epingle tombait a cote. A chaque arret il etait aussi rasterise de nouveau.
+        // Tenu devant la camera, le pistolet y comptait comme un obstacle qui bouge, colle au visiteur. Quand ses boites le touchaient (ecran tenu debout, K.MAIN_DEBOUT,
+        // et regard vers le bas ; sans le corps a la premiere personne, aussi regard droit devant, ou ecran couche et regard tres bas), le filet poussait le visiteur tout seul
+        // (0,5 a 2 m en 2 s) et un toucher sur une epingle tombait a cote. Ecran couche, il deviait la marche de cote (0,05 a 0,35 m sur moins de 2 m, d'autant plus que le regard descend).
         tenu.userData.lumContact = true; scene.add(tenu);
         // le pistolet couche sur le coffre : son axe (x du modele pieces-3d, vers la tete) pointe devant le visiteur, la tete en avant, un peu vers le bas
         K.poseMain = function () { vP.set(cam.aspect < 1 ? K.MAIN_DEBOUT : K.MAIN[0], K.MAIN[1], K.MAIN[2]).applyQuaternion(cam.quaternion).add(cam.position); tenu.position.copy(vP); tenu.quaternion.copy(cam.quaternion).multiply(qR); };
@@ -17723,7 +17724,7 @@
       var tDoux = tex(false), tVise = tex(true), M = { attente: mat(0xffa22e, tDoux), vise: mat(0xffc15a, tVise), ok: mat(0x2fbf5b, tDoux), trop: mat(0xf08a00, tDoux) };
       var vus = [], t0 = performance.now();
       K.halos = vus;
-      function halo(z) { var s = z.halo; if (!s) { s = z.halo = new THREE.Sprite(M.attente); s.name = "Halo_" + (z.marque || "graisseur"); s.renderOrder = 5; s.visible = false; s.userData.lumContact = true   /* v239 : hors du module des collisions, qui suivait chaque halo comme un objet qui bouge (il respire) */; scene.add(s); vus.push(s); } return s; }
+      function halo(z) { var s = z.halo; if (!s) { s = z.halo = new THREE.Sprite(M.attente); s.name = "Halo_" + (z.marque || "graisseur"); s.renderOrder = 5; s.visible = false; s.userData.lumContact = true   /* v239 : hors du module des collisions, qui surveillait chaque halo pour rien (un Sprite n'y fait pas obstacle) et le notait « bouge » tant qu'il respire */; scene.add(s); vus.push(s); } return s; }
       I.anime(function () { var on = K.HALO && K.enMain && !K.branche && !(typeof etat !== "undefined" && etat && etat.haut), now = performance.now();
         if (!on) { for (var i = 0; i < vus.length; i++) if (vus[i].visible) vus[i].visible = false; return; }
         var p = 0.5 + 0.5 * Math.sin((now - t0) / 1000 * Math.PI * 1.25), cible = I.cible;   // respire : 1,6 s par cycle
