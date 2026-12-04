@@ -285,7 +285,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 236</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 237</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -330,7 +330,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 236</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 237</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -351,7 +351,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 236</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 237</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -5603,7 +5603,7 @@
     var MOB = {}, MOBN = null;   // signature des objets deplacables a la derniere carte (objets glisses entre deux cartes : boite orientee) ; MOBN : en nombres (tour 4)
     function exclus() { var E = new Set(); [avatar && avatar.groupe, pion, levage && levage.modele, planche && planche.m, POSTE && POSTE.op, scene.getObjectByName("Suite_galerie")].forEach(function (o) { if (o) E.add(o); });
       grilles.forEach(function (g) { if (!/Front/.test(nomChaine(g))) E.add(g); }); return E; }
-    function maillageObstacle(o) { if (!o.isMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return false; if (/^(Galerie|Suite)_(Roc_[0-9]+|Sol|sNA_[0-9]+)$/.test(o.name)) return false;
+    function maillageObstacle(o) { if (!o.isMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return false; if (o.userData && o.userData.sansCollision && o.isInstancedMesh) return false; /* v237 : filets des tiges, dans la tige */ if (/^(Galerie|Suite)_(Roc_[0-9]+|Sol|sNA_[0-9]+)$/.test(o.name)) return false;
       var m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && (m.visible === false || (m.transparent && m.opacity < 0.01))) return false;
       if (m && m.isMeshBasicMaterial && nbTri(o) <= 8) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); var bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); if (bb.max.y - bb.min.y < 0.03 && bb.max.y < 0.3) return false; } /* ombres de contact plaquees au sol */ return true; }
     function sigMatrice(E) { return [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14].map(function (i) { return Math.round(E[i] * 1000); }).join(","); }
@@ -18431,13 +18431,75 @@
       for (i = 0; i < P.count; i++) A[3 * i + 2] = c.z0[3 * i + 2] + c.dz[c.lien[i]];
       P.needsUpdate = true; c.me.geometry.computeBoundingBox(); c.me.geometry.computeBoundingSphere(); }
 
+
+    // ---- (version 237, 2026-12-04) filets aux bouts des tiges. Utilisateur, avec une capture du rack et de la tige au sol : « ajoute les thread au tige ».
+    // Tiges NQ (Boart Longyear, catalogue Coring Rods and Casing : filet Q conique, 3 filets au pouce = pas de 8,5 mm, bout male de 44,45 mm, Ø 69,9 / 60,3 mm) :
+    // un bout male (pin) et un bout femelle (box) par tige. Le meme catalogue demande, au rack, une base de bois ou de caoutchouc « pour proteger les bouts
+    // males » : le bout male est en bas, au plancher, le bout femelle en haut, contre la paroi. Comme la tige au sol (tige_swivel_v67).
+    // Dans la page, sans nouvel export : le bas de chaque tige recule de PIN_L (le tube s'arrete a l'epaulement) et un bout male tourne (face, chanfrein,
+    // 5 filets, epaulement) prend sa place ; en haut, la paroi interieure descend de BOX_L et un taraudage (filets interieurs) ouvre le bout femelle.
+    // Deux mailles instanciees (une instance par tige, dans l'ordre de rangement) : le nombre affiche suit le bandeau (regle). Hors collisions (dans la tige).
+    // FIL.ACTIF = false : tiges lisses comme avant.
+    var FIL = { ACTIF: true, PIN_L: 0.058, BOX_L: 0.050, SEG: 14, PORTEE: 4.5, TEINTE: 0x24262a, pins: null, boites: null, prefixe: null, tiges: 0, cotes: 0, erreur: null };
+    K.filets = FIL;
+    function profilPin() { var R = 0.03495, RI = 0.03015, pr = [[RI, FIL.PIN_L], [RI, 0], [0.0309, 0], [0.0314, 0.003]], y;   // [r, y] : y = 0 a la face du bout male, vers le corps
+      for (y = 0.0055; y < 0.040; y += 0.0085) pr.push([0.0327, y + 0.002], [0.0327, y + 0.0032], [0.0310, y + 0.0062]);
+      pr.push([0.0318, 0.049], [R - 0.0004, 0.054], [R, FIL.PIN_L]); return pr; }
+    function profilBox() { var RI = 0.03015, k = FIL.cotes >= 6 ? Math.cos(Math.PI / FIL.cotes) - 0.004 : 0.97, RA = RI * k, CR = RA - 0.0016, pr = [[RI, 0], [RA, 0.0008]], y;                                                    // [r, y] : y = 0 a la face du haut, vers l'interieur de la tige ; filets
+      for (y = 0.003; y < 0.044; y += 0.0085) pr.push([RA, y], [CR, y + 0.003], [CR, y + 0.0042], [RA, y + 0.0072]);   // juste en dedans des faces de la paroi interieure du modele
+      pr.push([RA, 0.046], [RI, FIL.BOX_L]); return pr; }                                                                    // (un peu plus etroit que le vrai taraudage : invisible, aucune retouche du haut du tube)
+    function tour(pr) { return new THREE.LatheGeometry(pr.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), FIL.SEG); }
+    function prepareFilets() { if (!FIL.ACTIF || !tiges.length) return; var cap = K.RANGEES * K.COLONNES, slots = new Array(cap), Y = new THREE.Vector3(0, 1, 0), t0 = performance.now();
+      rack.updateMatrixWorld(true); inv.copy(rack.matrixWorld).invert();
+      // chaque tige = un morceau d'un seul tenant (sommets confondus) de la maille de sa matiere : le tri par case du bandeau range des triangles longs
+      // a la case voisine pres des points de contact, donc on ne s'en sert pas ici ; la case de chaque tige vient de son pied (tigeDe)
+      tiges.forEach(function (t) { var me = t.me, G = me.geometry, P = G.attributes.position, ix = G.index, N = P.count, par = new Int32Array(N), cles = {}, i, k;
+        var M = new THREE.Matrix4().multiplyMatrices(inv, me.matrixWorld), Mi = M.clone().invert(), a0 = new THREE.Vector3(0, 1, 0);   // les tiges sont presque debout : le haut et le bas se separent par la hauteur
+        function f(x) { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; }
+        for (i = 0; i < N; i++) { par[i] = i; k = P.getX(i).toFixed(4) + "," + P.getY(i).toFixed(4) + "," + P.getZ(i).toFixed(4); if (cles[k] === undefined) cles[k] = i; else par[f(i)] = f(cles[k]); }
+        for (i = 0; i < ix.array.length; i += 3) { var r0 = f(ix.array[i]); par[f(ix.array[i + 1])] = r0; par[f(ix.array[i + 2])] = f(r0); }   // tout le tableau (meme les triangles hors compte)
+        var G2 = {}; for (i = 0; i < N; i++) { var r = f(i); (G2[r] || (G2[r] = [])).push(i); }
+        Object.keys(G2).forEach(function (r) { var L = G2[r], pts = [], c = new THREE.Vector3();
+          L.forEach(function (k2) { var p = new THREE.Vector3().fromBufferAttribute(P, k2).applyMatrix4(M); pts.push(p); c.add(p); }); c.divideScalar(L.length);
+          // axe de la tige : du centre de l'anneau du bas (sommets les plus bas) au centre de celui du haut ; chaque anneau est symetrique
+          var hb = new THREE.Vector3(), hh = new THREE.Vector3(), n1 = 0, n2 = 0; pts.forEach(function (p) { if (v.subVectors(p, c).dot(a0) < 0) { hb.add(p); n1++; } else { hh.add(p); n2++; } });
+          var a1 = hh.divideScalar(n2 || 1).sub(hb.divideScalar(n1 || 1)).normalize(), t1 = 9, t2 = -9;                // premiere estimation (moities haute et basse)
+          pts.forEach(function (p) { var u = v.subVectors(p, c).dot(a1); if (u < t1) t1 = u; if (u > t2) t2 = u; });
+          if (t2 - t1 < 2.5) return;                                                                                   // pas une tige (morceau court)
+          var cb = new THREE.Vector3(), ct = new THREE.Vector3(), nb = 0, nh = 0;
+          pts.forEach(function (p) { var u = v.subVectors(p, c).dot(a1); if (u < t1 + 0.004) { cb.add(p); nb++; } else if (u > t2 - 0.004) { ct.add(p); nh++; } });
+          cb.divideScalar(nb || 1); ct.divideScalar(nh || 1); var a = new THREE.Vector3().subVectors(ct, cb), Lg = a.length(); a.normalize();
+          var s = tigeDe(cb.x, cb.z + cb.y * K.TAN); if (s < 0) { FIL.erreur = "case de tige"; return; }   // la paroi interieure peut etre un morceau a part : meme case
+          if (!FIL.cotes) { var cl = {}; pts.forEach(function (p) { var u = v.subVectors(p, cb).dot(a); if (u > Lg - 0.003 && v.addScaledVector(a, -u).length() < 0.0318) cl[p.x.toFixed(4) + "," + p.y.toFixed(4) + "," + p.z.toFixed(4)] = 1; });
+            FIL.cotes = Object.keys(cl).length; }                                                                     // sommets de l'anneau interieur du haut (le taraudage reste en dedans de ses faces)
+          L.forEach(function (k2, j) { var p = pts[j], u = v.subVectors(p, cb).dot(a), rad = v.addScaledVector(a, -u).length();
+            if (u < 0.003) p.addScaledVector(a, FIL.PIN_L);                                                               // bas : le tube s'arrete a l'epaulement du bout male
+            else if (u > Lg - 0.003 && rad < 0.0318) p.addScaledVector(a, -FIL.BOX_L);                                    // haut : la paroi interieure descend sous le taraudage (l'anneau du haut devient l'entree evasee)
+            else return; p.applyMatrix4(Mi); P.setXYZ(k2, p.x, p.y, p.z); });
+          if (!slots[s]) slots[s] = { B: cb, T: ct, a: a }; });
+        P.needsUpdate = true; });
+      var liste = [], pre = new Int32Array(cap + 1), s2; for (s2 = 0; s2 < cap; s2++) { pre[s2 + 1] = pre[s2] + (slots[s2] ? 1 : 0); if (slots[s2]) liste.push(slots[s2]); }
+      if (!liste.length) return;
+      var mat = new THREE.MeshStandardMaterial({ color: FIL.TEINTE, metalness: 0.35, roughness: 0.5, side: THREE.DoubleSide }); mat.name = "tige_filets_v237";   // acier sombre, comme la tige au sol (sa teinte 0x3c3e41 par sa texture claire)
+      var gp = tour(profilPin()), gb = tour(profilBox()), bb = new THREE.Box3(), q = new THREE.Quaternion(), un = new THREE.Vector3(1, 1, 1), Mx = new THREE.Matrix4();
+      var ip = new THREE.InstancedMesh(gp, mat, liste.length), ib = new THREE.InstancedMesh(gb, mat, liste.length);
+      liste.forEach(function (e, j) { ip.setMatrixAt(j, Mx.compose(e.B, q.setFromUnitVectors(Y, e.a), un)); ib.setMatrixAt(j, Mx.compose(e.T, q.setFromUnitVectors(Y, v.copy(e.a).negate()), un)); bb.expandByPoint(e.B); bb.expandByPoint(e.T); });
+      bb.expandByScalar(0.08); [[ip, "Tiges_bouts_males_v237"], [ib, "Tiges_bouts_femelles_v237"]].forEach(function (x) { var o = x[0]; o.name = x[1]; o.instanceMatrix.needsUpdate = true;
+        o.geometry.boundingBox = bb.clone(); o.geometry.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());   // la boite de tout le paquet (sinon l'instance au centre du rack decide seule du decoupage)
+        o.castShadow = false; o.receiveShadow = true; o.raycast = function () {}; o.userData.sansCollision = true; rack.add(o); });
+      FIL.triangles = (gp.index.count + gb.index.count) / 3; FIL.pins = ip; FIL.boites = ib; FIL.prefixe = pre; FIL.tiges = liste.length; FIL.ms = +(performance.now() - t0).toFixed(1); majFilets(K.n || cap); }
+    // perf : environ 1 000 triangles par tige (bout male + bout femelle) ; dessines seulement a moins de PORTEE du rack (plus loin, un filet fait moins d'un pixel)
+    var centreFil = new THREE.Vector3(), vuFil = true;
+    function majFilets(n) { if (!FIL.prefixe) return; var c = FIL.prefixe[Math.max(0, Math.min(FIL.prefixe.length - 1, n))]; FIL.pins.count = FIL.boites.count = c; FIL.pins.visible = FIL.boites.visible = c > 0 && vuFil; }
+    I.anime(function () { if (!FIL.pins || typeof cam === "undefined") return; FIL.pins.geometry.boundingSphere.center && centreFil.copy(FIL.pins.geometry.boundingSphere.center).applyMatrix4(rack.matrixWorld);
+      var pres = cam.getWorldPosition(v).distanceTo(centreFil) < FIL.PORTEE + FIL.pins.geometry.boundingSphere.radius; if (pres !== vuFil) { vuFil = pres; majFilets(K.n); } });
     // ---- nombre de tiges
     var tCol = 0;
     function regle(n) { if (!tiges.length) return false; n = Math.max(0, Math.min(K.capacite, Math.round(+n || 0))); if (n === K.n) return true; K.n = n;
       tiges.forEach(function (t) { var G = t.me.geometry, ix = G.index; ix.count = 3 * t.cum[n]; var b = t.pre[n];
         if (b) G.boundingBox = b.clone(); else G.boundingBox = new THREE.Box3(new THREE.Vector3(-0.005, 0, 0.1), new THREE.Vector3(0.005, 0.01, 0.11));   // aucune tige de cette matiere : petite boite au pied, sans triangle
         G.boundingSphere = G.boundingBox.getBoundingSphere(G.boundingSphere || new THREE.Sphere()); });
-      poseChaine(n); majBandeau(true); tCol = 0.4; I.etat.rackTiges = "pret (" + n + " tiges)"; return true; }
+      poseChaine(n); majFilets(n); majBandeau(true); tCol = 0.4; I.etat.rackTiges = "pret (" + n + " tiges)"; return true; }
     function finChangement() { try { rack.updateMatrixWorld(true); var m = mobiles.rack; if (m && m.boite && m.boite.b && !(typeof modeDeplacer !== "undefined" && modeDeplacer)) m.boite.b.setFromObject(rack); I.collisions(rack, false); I.collisions(rack, true); K.collisions = (K.collisions || 0) + 1; } catch (e) { K.erreurs++; } }
 
     // ---- bandeau (style F : carte claire, texte sombre, pointe vers le rack ; boutons ronds sombres au doigt ; aucune lettre de clavier)
@@ -18510,7 +18572,8 @@
         aFaire = [];
         if (K.RALLONGE) aFaire.push(function () { K.retire = retireRallonges(); });
         if (K.COMPTE) { Object.keys(mailles).filter(function (n) { return /^rod/.test(n); }).forEach(function (n) { aFaire.push(function () { if (K.echec) return; var t = trieTiges(mailles[n]); if (!t) { K.echec = "tige non reconnue (" + n + ")"; return; } tiges.push(t); }); });
-          aFaire.push(function () { if (!K.echec && mailles.blue) chaine = prepareChaine(mailles.blue); }); }
+          aFaire.push(function () { if (!K.echec && mailles.blue) chaine = prepareChaine(mailles.blue); });
+          aFaire.push(function () { if (!K.echec) prepareFilets(); }); }
         aFaire.push(function () { finChangement(); }); return false; }
       if (aFaire.length) { var t0 = performance.now(); try { aFaire.shift()(); } catch (e) { K.erreurs++; K.erreur = String(e && e.message || e).slice(0, 200); } pas = Math.max(pas, performance.now() - t0); K.pasMax = +pas.toFixed(1); if (aFaire.length) return false; }
       if (!K.COMPTE || K.echec || !tiges.length) { I.etat.rackTiges = K.echec ? "compte coupe : " + K.echec : "pret (rallonges)"; K.etat = "sans compte"; return true; }
@@ -21953,7 +22016,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "236-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "237-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
