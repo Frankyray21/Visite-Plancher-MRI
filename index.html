@@ -285,7 +285,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 235</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 236</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -330,7 +330,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 235</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 236</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -351,7 +351,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 235</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 236</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -20973,7 +20973,7 @@
   })();
   // ---- inter_tablette_procedures_v226.js (version 226, 2026-11-30) : utilisateur : « je veux ajouter une tablette sur le dessus du power pack qui
   // permet de visionner l'app ; trouve comment relier cette app a ce projet pour qu'il demeure a jour si je fais des changements ».
-  // Tablette robuste (coque de caoutchouc noire, bequille) posee debout sur sa bequille sur le dessus du groupe, derriere la fiche d inspection (cote allee de la boite a lunch, inter_pieces_v185.js), ecran
+  // Tablette robuste posee sur le dessus du groupe (v236 : couchee a plat, voir plus bas), au-dela de la fiche d inspection (cote allee de la boite a lunch, inter_pieces_v185.js), ecran
   // tourne vers la chaise. Clic : l'app « Procedures de forage » s'ouvre EN DIRECT dans le cadre de la tablette (<iframe> de K.URL, l'adresse publiee
   // par GitHub Pages du depot Procedures-Forage-MRI). Rien n'est copie : chaque changement pousse sur l'app (et son service worker) apparait ici tout
   // seul. Repli : bouton « Ouvrir dans un onglet » (meme adresse), et message si l'appareil est hors ligne ou si le cadre ne charge pas.
@@ -20981,50 +20981,89 @@
   // L'ecran 3D reprend seulement le logo (favicon de l'app) et les rubriques de sa barre (ITH / CUBEX, Diamant, English, Quiz, Suivi).
   // Toujours enfant du groupe (elle le suit en mode Deplacer). K.ACTIF = false : version 225.
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
-    var K = { ACTIF: true, URL: "https://frankyray21.github.io/Procedures-Forage-MRI/", POSE: [8.29, -1.36], L: 0.185, H: 0.275, E: 0.016, INCLINE: 72, JEU: 0.001,
+    var K = { ACTIF: true, URL: "https://frankyray21.github.io/Procedures-Forage-MRI/", POSE: [8.40, -1.36], L: 0.19, H: 0.275, E: 0.022, LACET: 0, JEU: 0.001,
       ATTENTE: 12000, etat: "attente", ouvert: false, charge: false, pose: false, bilan: { ouvertures: 0 } };
     I.tablette = K; try { window.__tablette226 = K; } catch (e) {} I.etat.tablette = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
     var V3 = THREE.Vector3;
 
+    // ---- v236 (2026-12-04) utilisateur : « augmente le réalisme de la tablette ça ressemble trop à un cadre, dépose-la couchée et ajoute indice
+    // que c'est une tablette pour accès procédure ». Tablette durcie de chantier COUCHEE A PLAT sur le dessus du groupe, ecran vers le haut :
+    // coque de caoutchouc noire a coins arrondis, coins pare-chocs orange releves, vitre noire brillante, camera avant, boutons sur la tranche,
+    // cache de prise, etiquette de ruban jaune « PROCÉDURES MRI » collee sous l'ecran (l'indice) ; l'ecran montre l'accueil de l'app avec la
+    // barre d'etat d'une vraie tablette (heure, wifi, pile). Le haut de l'ecran est vers +x : il se lit a l'endroit depuis la chaise.
     // ---- ecran 3D : dessine sur canevas (aucune image externe), allume (MeshBasicMaterial)
-    function ecranTexture() { var c = document.createElement("canvas"); c.width = 512; c.height = 760; var x = c.getContext("2d");
-      x.fillStyle = "#020406"; x.fillRect(0, 0, 512, 760);
-      x.fillStyle = "#0a0e17"; x.fillRect(0, 0, 512, 92);
-      // favicon de l'app : tige rouge et trepan
-      x.save(); x.translate(22, 14); x.scale(1, 1); x.fillStyle = "#0a0e17"; x.fillRect(0, 0, 64, 64); x.fillStyle = "#d22325"; x.fillRect(28, 10, 8, 30);
-      x.fillStyle = "#ef5a5c"; x.beginPath(); x.moveTo(24, 40); x.lineTo(40, 40); x.lineTo(36, 54); x.lineTo(28, 54); x.closePath(); x.fill(); x.fillStyle = "#0a0e17"; x.beginPath(); x.arc(32, 24, 4, 0, 7); x.fill(); x.restore();
-      x.fillStyle = "#e9edf0"; x.font = "700 30px Barlow Condensed, Arial Narrow, sans-serif"; x.fillText("Procédures de forage", 98, 48);
-      x.fillStyle = "#8d98a3"; x.font = "500 19px Barlow, Arial, sans-serif"; x.fillText("Machines Roger International", 98, 74);
-      x.fillStyle = "#d22325"; x.fillRect(0, 90, 512, 3);
-      ["ITH / CUBEX", "Diamant", "English", "Quiz", "Suivi"].forEach(function (t, i) { var y = 130 + i * 112;
-        x.fillStyle = "#111823"; x.fillRect(24, y, 464, 92); x.fillStyle = "#d22325"; x.fillRect(24, y, 6, 92);
-        x.fillStyle = "#e9edf0"; x.font = "700 34px Barlow Condensed, Arial Narrow, sans-serif"; x.fillText(t, 52, y + 58);
-        x.strokeStyle = "#5d6872"; x.lineWidth = 4; x.beginPath(); x.moveTo(452, y + 32); x.lineTo(466, y + 46); x.lineTo(452, y + 60); x.stroke(); });
+    function ecranTexture() { var W = 640, Hc = 862, c = document.createElement("canvas"); c.width = W; c.height = Hc; var x = c.getContext("2d");
+      function rr(x0, y0, w, h, r) { x.beginPath(); x.moveTo(x0 + r, y0); x.arcTo(x0 + w, y0, x0 + w, y0 + h, r); x.arcTo(x0 + w, y0 + h, x0, y0 + h, r); x.arcTo(x0, y0 + h, x0, y0, r); x.arcTo(x0, y0, x0 + w, y0, r); x.closePath(); }
+      x.fillStyle = "#07090b"; x.fillRect(0, 0, W, Hc); rr(0, 0, W, Hc, 22); x.fillStyle = "#03060a"; x.fill(); x.save(); rr(0, 0, W, Hc, 22); x.clip();
+      // barre d'etat de la tablette
+      x.fillStyle = "#c9d0d6"; x.font = "600 22px Barlow, Arial, sans-serif"; x.fillText("07:12", 22, 29);
+      x.strokeStyle = "#c9d0d6"; x.lineWidth = 3; x.lineCap = "round"; [10, 17, 24].forEach(function (r) { x.beginPath(); x.arc(520, 32, r, -2.36, -0.79); x.stroke(); });
+      x.strokeRect(548, 14, 40, 20); x.fillRect(589, 20, 4, 8); x.fillStyle = "#3ec46d"; x.fillRect(551, 17, 28, 14); x.fillStyle = "#c9d0d6"; x.font = "600 20px Barlow, Arial, sans-serif"; x.fillText("84 %", 478, 29 + 0);
+      // en-tete de l'app (favicon : tige rouge et trepan) ; « Procédures » en gros : on sait ce que la tablette donne avant de la toucher
+      x.fillStyle = "#0a0e17"; x.fillRect(0, 44, W, 148);
+      x.save(); x.translate(24, 70); x.scale(1.45, 1.45); x.fillStyle = "#151c28"; rr(0, 0, 64, 64, 12); x.fill(); x.fillStyle = "#d22325"; x.fillRect(28, 8, 8, 32);
+      x.fillStyle = "#ef5a5c"; x.beginPath(); x.moveTo(24, 40); x.lineTo(40, 40); x.lineTo(36, 55); x.lineTo(28, 55); x.closePath(); x.fill(); x.fillStyle = "#151c28"; x.beginPath(); x.arc(32, 24, 4, 0, 7); x.fill(); x.restore();
+      x.fillStyle = "#ffffff"; x.font = "700 52px Barlow Condensed, Arial Narrow, sans-serif"; x.fillText("PROCÉDURES", 132, 118);
+      x.fillStyle = "#e9edf0"; x.font = "600 30px Barlow Condensed, Arial Narrow, sans-serif"; x.fillText("de forage", 134, 150);
+      x.fillStyle = "#8d98a3"; x.font = "500 20px Barlow, Arial, sans-serif"; x.fillText("Machines Roger International", 134, 178);
+      x.fillStyle = "#d22325"; x.fillRect(0, 190, W, 4);
+      ["ITH / CUBEX", "Diamant", "English", "Quiz", "Suivi"].forEach(function (t, i) { var y = 222 + i * 118;
+        x.fillStyle = "#111823"; rr(26, y, W - 52, 100, 10); x.fill(); x.fillStyle = "#d22325"; x.fillRect(26, y + 10, 7, 80);
+        x.fillStyle = "#e9edf0"; x.font = "700 40px Barlow Condensed, Arial Narrow, sans-serif"; x.fillText(t, 58, y + 64);
+        x.strokeStyle = "#5d6872"; x.lineWidth = 5; x.beginPath(); x.moveTo(W - 80, y + 34); x.lineTo(W - 62, y + 50); x.lineTo(W - 80, y + 66); x.stroke(); });
+      // barre de geste en bas de l'ecran
+      x.fillStyle = "rgba(233,237,240,.55)"; rr(W / 2 - 70, Hc - 22, 140, 7, 3.5); x.fill(); x.restore();
+      var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; }
+    // etiquette de ruban jaune (etiqueteuse) collee sur le bas de la vitre : livre ouvert + « PROCÉDURES MRI »
+    function etiquetteTexture() { var c = document.createElement("canvas"); c.width = 512; c.height = 80; var x = c.getContext("2d");
+      x.fillStyle = "#f0c419"; x.fillRect(0, 0, 512, 80); x.fillStyle = "rgba(0,0,0,.08)"; x.fillRect(0, 70, 512, 10);
+      x.strokeStyle = "#16181a"; x.lineWidth = 5; x.lineJoin = "round"; x.beginPath(); x.moveTo(60, 22); x.quadraticCurveTo(44, 14, 22, 18); x.lineTo(22, 60); x.quadraticCurveTo(44, 56, 60, 64); x.quadraticCurveTo(76, 56, 98, 60); x.lineTo(98, 18); x.quadraticCurveTo(76, 14, 60, 22); x.lineTo(60, 64); x.stroke();
+      x.fillStyle = "#16181a"; x.font = "800 50px Barlow Condensed, Arial Narrow, sans-serif"; x.textBaseline = "middle"; var tw = x.measureText("PROCÉDURES MRI").width, k = Math.min(1, 372 / tw);
+      x.save(); x.translate(120, 43); x.scale(k, 1); x.fillText("PROCÉDURES MRI", 0, 0); x.restore();
       var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; }
 
-    // ---- 3D : coque, ecran, bequille ; le repere de la tablette a son origine au bas de l'ecran, l'ecran dans le plan XY, la face en +Z
+    // ---- 3D : tablette couchee. Groupe interieur « t » : X = largeur, Y = longueur (haut de l'ecran), Z = epaisseur (ecran vers +Z), origine au centre du dessous ;
+    // t est tourne pour que Z monte, Y aille vers +x du monde et X vers +z.
+    function arrondi(w, h, r) { var s = new THREE.Shape(), x0 = -w / 2, y0 = -h / 2; s.moveTo(x0 + r, y0); s.lineTo(x0 + w - r, y0); s.absarc(x0 + w - r, y0 + r, r, -Math.PI / 2, 0, false);
+      s.lineTo(x0 + w, y0 + h - r); s.absarc(x0 + w - r, y0 + h - r, r, 0, Math.PI / 2, false); s.lineTo(x0 + r, y0 + h); s.absarc(x0 + r, y0 + h - r, r, Math.PI / 2, Math.PI, false);
+      s.lineTo(x0, y0 + r); s.absarc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5, false); return s; }
+    function lin(h) { return new THREE.Color(h).convertSRGBToLinear(); }   // couleurs du dessin (sRGB) -> rendu lineaire, comme les autres pieces
     function construit() { var G = mobiles.groupe; if (!G) return false;
       var g = new THREE.Group(); g.name = "Tablette_procedures_v226";
-      var coque = new THREE.MeshStandardMaterial({ name: "tablette_coque", color: 0x1b1d1f, roughness: 0.82, metalness: 0 });
-      var verre = new THREE.MeshStandardMaterial({ name: "tablette_verre", color: 0x050607, roughness: 0.12, metalness: 0.2 });
-      var L = K.L, H = K.H, E = K.E, b = 0.014;
-      var corps = new THREE.Mesh(new THREE.BoxGeometry(L, H, E), coque); corps.position.set(0, H / 2, -E / 2); corps.castShadow = true; corps.receiveShadow = true; g.add(corps);
-      // coins renforces de la coque robuste
-      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, E + 0.006), coque); m.position.set(s[0] * (L / 2 - 0.012), H / 2 + s[1] * (H / 2 - 0.012), -E / 2); m.castShadow = true; g.add(m); });
-      var vitre = new THREE.Mesh(new THREE.PlaneGeometry(L - 2 * b, H - 2 * b - 0.012), verre); vitre.position.set(0, H / 2 + 0.003, 0.0006); g.add(vitre);
-      var ecran = new THREE.Mesh(new THREE.PlaneGeometry(L - 2 * b - 0.01, (L - 2 * b - 0.01) * 760 / 512), new THREE.MeshBasicMaterial({ name: "tablette_ecran", map: ecranTexture(), toneMapped: false }));
-      ecran.position.set(0, H / 2 + 0.003, 0.0012); g.add(ecran);
-      // bequille arriere (appui au dos)
-      var a = K.INCLINE * Math.PI / 180, lb = H * 0.62 * Math.sin(a) - E * Math.cos(a), beq = new THREE.Mesh(new THREE.BoxGeometry(L * 0.5, lb, 0.006), coque);
-      beq.geometry.translate(0, -lb / 2, 0); beq.position.set(0, H * 0.62, -E - 0.003); beq.rotation.x = Math.PI / 2 - a;   /* la bequille descend a la verticale jusqu'au dessus du groupe */ beq.castShadow = true; g.add(beq);
+      var t = new THREE.Group(); t.matrix.set(0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1); t.matrix.decompose(t.position, t.quaternion, t.scale); g.add(t);
+      var coque = new THREE.MeshStandardMaterial({ name: "tablette_coque", color: lin(0x141618), roughness: 0.86, metalness: 0 });
+      var orange = new THREE.MeshStandardMaterial({ name: "tablette_pare_chocs", color: lin(0xd8571a), roughness: 0.72, metalness: 0 });
+      var verre = new THREE.MeshStandardMaterial({ name: "tablette_verre", color: lin(0x050607), roughness: 0.1, metalness: 0.35 });
+      var gris = new THREE.MeshStandardMaterial({ name: "tablette_boutons", color: lin(0x26292c), roughness: 0.6, metalness: 0.2 });
+      var W = K.L, Lg = K.H, E = K.E, R = 0.022, bv = 0.004;
+      function ombre(m) { m.castShadow = true; m.receiveShadow = true; return m; }
+      // coque : bord arrondi (biseau) tout le tour
+      var gc = new THREE.ExtrudeGeometry(arrondi(W - 2 * bv, Lg - 2 * bv, R - bv), { depth: E - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 3, curveSegments: 8 });
+      gc.translate(0, 0, bv); t.add(ombre(new THREE.Mesh(gc, coque)));
+      // coins pare-chocs : bande en L arrondie qui depasse la coque de 3 mm et la vitre de 3 mm
+      var Rc = R + 0.003, bande = 0.010, jambe = 0.055, sc = new THREE.Shape(); sc.moveTo(jambe, 0); sc.lineTo(Rc, 0); sc.absarc(Rc, Rc, Rc, -Math.PI / 2, -Math.PI, true); sc.lineTo(0, jambe); sc.lineTo(bande, jambe);
+      sc.lineTo(bande, Rc); sc.absarc(Rc, Rc, Rc - bande, Math.PI, Math.PI * 1.5, false); sc.lineTo(jambe, bande); sc.lineTo(jambe, 0);
+      var gp = new THREE.ExtrudeGeometry(sc, { depth: E + 0.002, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 8 }); gp.translate(0, 0, 0.0015);
+      [[-1, -1, 0], [1, -1, 0.5], [1, 1, 1], [-1, 1, 1.5]].forEach(function (c) { var m = ombre(new THREE.Mesh(gp, orange)); m.position.set(c[0] * (W / 2 + 0.003), c[1] * (Lg / 2 + 0.003), 0); m.rotation.z = c[2] * Math.PI; t.add(m); });
+      // vitre noire (le tour de l'ecran) et ecran allume
+      var zv = E + 0.0004, vitre = new THREE.Mesh(new THREE.ShapeGeometry(arrondi(W - 0.016, Lg - 0.016, R - 0.008), 8), verre); vitre.position.z = zv; vitre.receiveShadow = true; t.add(vitre);
+      var sw = W - 0.034, sh = sw * 862 / 640, yb = -Lg / 2 + 0.036, ecran = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ name: "tablette_ecran", map: ecranTexture(), toneMapped: false }));
+      ecran.position.set(0, yb + sh / 2, zv + 0.0004); t.add(ecran);
+      // camera avant (au-dessus de l'ecran) et capteur de lumiere
+      var cam1 = new THREE.Mesh(new THREE.CircleGeometry(0.0028, 16), new THREE.MeshStandardMaterial({ color: lin(0x0e1622), roughness: 0.05, metalness: 0.6 })); cam1.position.set(0, yb + sh + (Lg / 2 - 0.008 - yb - sh) / 2, zv + 0.0003); t.add(cam1);
+      var cap = new THREE.Mesh(new THREE.CircleGeometry(0.0013, 10), gris); cap.position.set(0.012, cam1.position.y, zv + 0.0003); t.add(cap);
+      // etiquette « PROCÉDURES MRI » (ruban jaune) sous l'ecran : l'indice que la tablette donne les procedures
+      var le = 0.095, he = le * 80 / 512, eti = new THREE.Mesh(new THREE.PlaneGeometry(le, he), new THREE.MeshStandardMaterial({ name: "tablette_etiquette", map: etiquetteTexture(), roughness: 0.45, metalness: 0 }));
+      eti.position.set(0, (yb + (-Lg / 2 + 0.008)) / 2, zv + 0.0006); eti.rotation.z = 0.012; eti.receiveShadow = true; t.add(eti);
+      // boutons sur la tranche (+X : marche/arret, volume) et cache de prise USB-C en caoutchouc (bas, -Y)
+      [[0.04, 0.016], [0.075, 0.026]].forEach(function (bt) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.004, bt[1], 0.005), gris); m.position.set(W / 2 + 0.001, bt[0], E / 2); t.add(m); });
+      var cache = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.004, 0.007), orange); cache.position.set(0, -Lg / 2 - 0.0008, E / 2); t.add(cache);
       // pose : rayon vers le bas pour trouver le dessus du groupe (comme inter_pochettes_dessus_v220.js)
       G.o.updateMatrixWorld(true); var rc = new THREE.Raycaster(), ys = [];
-      [[0, 0], [-0.08, -0.09], [0.08, -0.09], [-0.08, 0.09], [0.08, 0.09]].forEach(function (d) { rc.set(new V3(K.POSE[0] + d[0], 3, K.POSE[1] + d[1]), new V3(0, -1, 0)); rc.far = 4;
+      [[0, 0], [-0.12, -0.08], [0.12, -0.08], [-0.12, 0.08], [0.12, 0.08]].forEach(function (d) { rc.set(new V3(K.POSE[0] + d[0], 3, K.POSE[1] + d[1]), new V3(0, -1, 0)); rc.far = 4;
         var h = rc.intersectObject(G.o, true).filter(function (h) { return h.object.visible && !(h.object.material && h.object.material.transparent); })[0]; if (h) ys.push(h.point.y); });
       var y = ys.length ? Math.max.apply(null, ys) : 1.43; K.bilan.rayons = ys.map(function (v) { return +v.toFixed(3); });
-      // l'ecran regarde vers la chaise (-x), penche vers l'arriere de (90 - INCLINE) degres : appuye sur la bequille
-      g.rotation.order = "YXZ"; g.rotation.y = -Math.PI / 2; g.rotation.x = -(Math.PI / 2 - a);
-      g.position.set(K.POSE[0], y + K.JEU, K.POSE[1]); scene.add(g); g.updateMatrixWorld(true);
+      g.rotation.y = K.LACET; g.position.set(K.POSE[0], y + K.JEU, K.POSE[1]); scene.add(g); g.updateMatrixWorld(true);
       var bb = new THREE.Box3().setFromObject(g); g.position.y += y + K.JEU - bb.min.y; g.updateMatrixWorld(true); G.o.attach(g);
       K.g = g; K.bilan.pose = [K.POSE[0], +(y + K.JEU).toFixed(3), K.POSE[1]]; K.pose = true; K.etat = "pret"; return true; }
 
@@ -21099,8 +21138,9 @@
     window.addEventListener("online", function () { if (K.ouvert) majEtat(); }); window.addEventListener("offline", function () { if (K.ouvert) majEtat(); });
 
     I.prepare(function () { if (!K.pose && !construit()) return false; var g = K.g; I.etat.tablette = "pret";
-      I.zone({ o: g, prio: 1, b: new THREE.Box3(new V3(-K.L / 2 - 0.01, -0.01, -0.03), new V3(K.L / 2 + 0.01, K.H + 0.01, 0.02)), actif: function () { return I.vu(g) && !K.ouvert; },
-        texte: function () { return ["Clique pour voir les procédures : Tablette", "Touche pour voir les procédures : Tablette"]; }, agit: ouvre });
+      // v236 : boite de la tablette couchee (repere de g : longueur en x, largeur en z, epaisseur en y)
+      I.zone({ o: g, prio: 1, b: new THREE.Box3(new V3(-K.H / 2 - 0.01, -0.005, -K.L / 2 - 0.01), new V3(K.H / 2 + 0.01, K.E + 0.01, K.L / 2 + 0.01)), actif: function () { return I.vu(g) && !K.ouvert; },
+        texte: function () { return ["Clique pour consulter les procédures : Tablette des procédures", "Touche pour consulter les procédures : Tablette des procédures"]; }, agit: ouvre });
       return true; });
   })();
   // ---- inter_zz_hud.js (versions 88 a 90, session principale). Utilisateur : « Doit ressembler a un vrai jeux video surtout pour les pieces interactive
@@ -21318,6 +21358,7 @@
     // pictogramme selon le verbe de l'action (traits simples dessines ici, aucune image) ; sans verbe connu : le point central
     var PICTOS = [
       [/^(ouvrir|fermer|refermer)/i, '<path d="M5 21V4l9-2v20"/><path d="M14 5h5v16h-5"/><path d="M10.5 12v1.5"/>'],
+      [/^consulter/i, '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 7h7M8.5 10.5h7M8.5 14h4.5"/><path d="M11 18.5h2"/>'],   // (v236) tablette des procedures : tablette a lignes de texte
       [/^(examiner|regarder|voir|trouver|la fiche)/i, '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'],
       [/^(démarrer|arrêter)/i, '<path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/>'],
       [/^(pousser|tirer|repousser|lever|reposer)/i, '<path d="M12 4v16"/><path d="M7 9l5-5 5 5"/><path d="M7 15l5 5 5-5"/>'],
@@ -21912,7 +21953,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "235-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "236-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
