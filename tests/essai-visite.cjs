@@ -199,6 +199,24 @@ async function essaie(nomProfil) {
       await p.evaluate((d) => { const E = window.__essai; if (!E) return; E.libre(); Object.assign(E.etat, d); }, POSE);
       await p.waitForTimeout(3000);
     }
+    // Puis on attend que la caméra soit vraiment posée : sur une machine lente (2 images par 3 s sous SwiftShader),
+    // le champ de vision se resserre encore image par image (écran debout : 72° vers 68°) après la vue guidée.
+    // Posée = 3 images dessinées de suite sans changement de fov, position ni rotation (au plus 3 min).
+    const cam = () => p.evaluate(() => { const E = window.__essai; const c = E && E.scene.children.find((o) => o.isCamera); if (!c) return null;
+      return { image: E.renderer.info.render.frame, v: [c.fov, c.position.x, c.position.y, c.position.z, c.rotation.x, c.rotation.y, c.rotation.z] }; });
+    let av = await cam(), calme = 0;
+    const tPose = Date.now();
+    while (av && calme < 3 && Date.now() - tPose < 180000) {
+      await p.waitForTimeout(1000);
+      const c = await cam();
+      if (!c) break;
+      if (c.image === av.image) continue;
+      calme = c.v.every((x, k) => Math.abs(x - av.v[k]) < 1e-3) ? calme + 1 : 0;
+      av = c;
+    }
+    if (!av) alerte(nomProfil, 'caméra introuvable (accroche window.__essai) : attente de la pose impossible');
+    else if (calme < 3) alerte(nomProfil, `caméra toujours en mouvement après ${Math.round((Date.now() - tPose) / 1000)} s`);
+    else rapport.secondesPoseCamera = Math.round((Date.now() - tPose) / 1000);
     await verifieInterface(p, nomProfil, 'jeu');
     await capture(p, outil, nomProfil, 'jeu', rapport, true);
 
