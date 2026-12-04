@@ -127,6 +127,10 @@
     #accueil .acc-choix { grid-template-columns: 1fr; grid-auto-rows: minmax(min-content, 1fr); }
     /* v211 : sur telephone, les deux cartes du choix de la foreuse etaient ecrasees (image 96 px + texte > 1fr) : le bouton « Entrer » passait sous la carte suivante */
     #accueil .acc-img { min-height: 64px; }
+    /* v238 : sur iPhone, la grille des deux cartes se tassait sous la hauteur de son contenu (flex 1 1 auto, min-height 0) : la carte
+       « Construire le plancher » debordait sur le bouton « Video · 10 min » et sur « Credits », impossibles a toucher (trouve par
+       tests/essai-visite.cjs). La grille garde sa hauteur et l'accueil defile. */
+    #accueil .acc-choix { flex: none; }
     /* v211 : la pastille « Installer » (en haut a droite) cachait la fin du titre et du numero de version */
     #accueil.acc-inst .acc-tete { padding-right: 132px; }
     #accueil .acc-txt, #accueil.acc-s1 .acc-txt, #accueil.acc-s2 .acc-txt { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sur" "titre" "desc" "btn"; padding: 12px 16px 14px; }
@@ -285,7 +289,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 237</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 238</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -330,7 +334,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 237</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 238</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -351,7 +355,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 237</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 238</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -22016,7 +22020,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "237-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "238-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
