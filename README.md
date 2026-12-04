@@ -200,6 +200,21 @@ node verifie_depot.js <ce dossier>
 node essai_pwa.js <ce dossier> <dossier des images> pc
 ```
 
+Essai automatique du jeu (Playwright, ordi 1280×800 et iPhone 13, environ 5 min par profil sous SwiftShader) :
+
+```sh
+node tests/essai-visite.cjs                    # essai complet
+node tests/essai-visite.cjs --maj-references   # après un changement voulu de l'image
+```
+
+Il ouvre l'accueil puis le jeu (Visite libre > STM-1500), et échoue si : une erreur JavaScript ou un fichier manque,
+le canevas 3D est noir ou d'une seule couleur, un bouton visible est coupé par le bord de l'écran ou caché par un
+autre élément, ou l'image s'écarte de sa référence (`tests/references/`, caméra figée au point de départ, hasard à
+graine fixe). Il note aussi le budget de rendu (appels de dessin, triangles, textures) et alerte au-delà de +25 %.
+Captures, différences en rouge et `rapport.json` dans `tests/resultats/` (non versionné). Idées reprises de
+[threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) (MIT). Si jsDelivr est bloqué,
+`THREE_DIR=<dossier three@0.128.0 dézippé>` sert three en local.
+
 ## Crédits et licences
 
 Ils sont dans l'application, sous le mot « Crédits » en bas de l'écran. Les modèles, textures et mouvements
