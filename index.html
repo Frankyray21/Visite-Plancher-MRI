@@ -289,7 +289,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 243</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 244</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -334,7 +334,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 243</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 244</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -355,7 +355,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 243</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 244</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -17275,6 +17275,7 @@
   //     a l'etape 5 de l'installation du rack dans pieces-3d ; le tambour est regle pour que la fiole soit de niveau, l'aiguille lit l'angle du poteau ;
   //  7. cle a tube au carbure grosseur N (cle-a-tube), 8. pince pour tube interieur (pince-tube-interieur), 11. blocs de bois pour boites a carottes
   //     (blocs-de-bois) et 12. ruban de cerclage Uline S-5736 (ruban-cerclage-s5736) : sur la tablette du bas de la table a carottes (ils la suivent) ;
+  //     v243 : blocs dans la boite vide du fond, ruban au crochet du dossier, visseuse dans le coffre, crayon de charpentier sur la tablette du haut ;
   // 10. boite a lunch de mineur (boite-lunch-mineur) et 13. boulon d'ancrage TIME 83-52 de 5 pi (boulon-ancrage-time) : sur le sol de la galerie, contre
   //     la paroi de gauche, avant le rack a boites a carottes (l'allee et le pied de l'escalier restent libres).
   // Visibles avec l'equipement (etape 18). Ajoute a la page deja construite (hors de la chaine de fabrication). K.ACTIF = false : version 184.
@@ -17300,8 +17301,11 @@
         ["chaudieresSavon", "chaudieres_savon.txt", 453152, 7.33, HAUT_EQ, 1.80, Math.PI, "les chaudières de savon"]],
       // objets poses sur un equipement (enfants : ils le suivent) : [fichier, octets, equipement, x, z (monde, centre), lacet, hauteur de depart des rayons]
       POSES: [/* v193 : le pistolet a graisse n'est plus couche sur le coffre, il est dans un tube du rack a outils (K.RACK) */
-        ["ruban_cerclage.txt", 80152, "table", 8.70, 2.14, Math.PI / 2, 0.95],
-        ["blocs_bois.txt", 1430432, "table", 9.12, 2.12, 0, 0.95],
+        /* v243 (utilisateur, capture a l'appui : « les blocs de bois vont sur le dessus de la table a core [...] le tape a core sur crochet dossier
+           table a core, et impact dans le coffre ») : les blocs quittent la tablette du bas pour le dessus de la table, dans la rangee du milieu de la
+           boite a carottes vide du fond (contre le dossier, hors des couvercles du rangement du coffre) ; le ruban de cerclage pend a un crochet du
+           dossier (K.CROCHET ci-dessous) ; la visseuse passe dans le coffre */
+        ["blocs_bois.txt", 1430432, "table", 8.45, 2.021, 0, 1.3],
         ["niveau_degres.txt", 1156120, "coffre", 6.62, 1.98, 0, 3.0],   /* v186 : niveau a degres sur le coffre, a cote du pistolet (« ajoute au coffre pas sur le rack ») */
         /* v194 (utilisateur : « ajoute la boite a lunch foreur sur le power pack derriere le foreur ») : boite a lunch de mineur (boite-lunch-mineur,
            compressee sans perte EXT_meshopt_compression) posee sur le dessus plat du groupe hydraulique (y 1,43), au bout cote chaise du foreur,
@@ -17309,7 +17313,8 @@
         ["boite_lunch.txt", 168760, "groupe", 8.12, -1.66, -Math.PI / 2, 2.5],
         /* v214 : visseuse a chocs Milwaukee M18 2656-20 (milwaukee-2656 P01, outil seul comme vendu : sans batterie ; pieces internes
            cachees dans le boitier non exportees) debout sur la tablette du bas de la table a carottes, avec les autres outils (elle suit la table) */
-        ["visseuse_chocs.txt", 633760, "table", 8.32, 2.10, 0, 0.95]],
+        /* v243 : la visseuse quitte la tablette du bas de la table pour la tablette du haut du coffre, case du milieu (on la voit coffre ouvert) */
+        ["visseuse_chocs.txt", 633760, "coffre", 6.215, 2.15, 0, 1.6]],
       NIVEAU: null,   // v185 : aimante au poteau du rack a tiges ; v186 : retire du rack
       /* v224 (utilisateur, capture a l'appui : « la corde du pull cord de la foreuse est jaune ») : corde (cable UM-064-925G et sa boucle) gainee
          jaune, reexportee de pieces-3d (stm-1500 P023, qualite 0,6) ; les viroles restent en acier zingue */
@@ -17423,7 +17428,42 @@
       ["PISTOLET", "PINCE"].forEach(function (c) { var P = K.RACK[c]; telecharge(P.f, P.n, function () {}).then(function (gltf) { var r = prepare(gltf.scene); r.name = P.nom;
           var B = P.base, M = new M4().makeBasis(new V3().fromArray(B[0]), new V3().fromArray(B[1]), new V3().fromArray(B[2])); r.quaternion.setFromRotationMatrix(M); r.position.fromArray(P.t);
           R.o.add(r); r.updateMatrixWorld(true); K.bilan[P.nom] = new THREE.Box3().setFromObject(r).getCenter(new V3()).toArray().map(function (v) { return +v.toFixed(3); }); }).catch(function (e) { erreur(P.nom, e); }); }); }
-    setTimeout(function () { essaiePoses(); essaieNiveau(); essaieFixe(); essaieClou(); essaieRack(); K.etat = "pret"; }, 1500);
+    // v243 (utilisateur : « le tape a core sur crochet dossier table a core ») : un crochet (tige d'acier pliee en J) visse dans la tole rouge du dossier,
+    // a cote des deux grandes cles mixtes pendues a cote de la trousse, pres du bout cote rampe (tole rouge jusqu'a x 9,37) ; le rouleau de ruban de cerclage (ruban-cerclage-s5736) y pend par son mandrin de
+    // 3 po, l'axe perpendiculaire au dossier ; il est tourne d'un quart de tour sur son axe pour que l'amorce deroulee pende vers le bas.
+    // (utilisateur : « ajoute crayon charpie noir sur tablette du haut ») : crayon de charpentier noir (corps plat, bout taille en biseau, mine
+    // rectangulaire ; forme generique, 7 po) couche sur la tablette du haut de la table a carottes, pres du bord avant.
+    K.CROCHET = { ACTIF: true, f: "ruban_cerclage.txt", n: 80152, X: 9.22, Y: 1.50, Z0: 1.5, R: 0.003, LONG: 0.065, BOUT: 0.022, RMANDRIN: 0.0381, RROULEAU: 0.0584 };
+    K.CRAYON = { ACTIF: true, X: 8.30, Z: 2.07, Y0: 1.9, L: 0.178, LT: 0.022, E: 0.0075, LA: 0.0135, LACET: 0.25 };
+    var crochetFait = false, crayonFait = false;
+    function essaieCrochet() { if (crochetFait || !K.CROCHET.ACTIF) return; var T = mobiles.table; if (!T) { setTimeout(essaieCrochet, 800); return; } crochetFait = true; var C = K.CROCHET;
+      T.o.updateMatrixWorld(true); rc.set(new V3(C.X, C.Y, C.Z0), new V3(0, 0, 1)); rc.far = 1.5; var h = rc.intersectObject(T.o, true).filter(function (h) { return h.object.visible; })[0];
+      var zp = h ? h.point.z : 2.126; K.bilan.dossierCrochet = +zp.toFixed(3);
+      var acier = new THREE.MeshStandardMaterial({ name: "crochet", color: 0x8a8d90, metalness: 0.35, roughness: 0.5 }), cr = new THREE.Group(); cr.name = "Crochet_ruban_v243";
+      var tige = new THREE.Mesh(new THREE.CylinderGeometry(C.R, C.R, C.LONG, 10), acier); tige.rotation.x = Math.PI / 2; tige.position.z = -C.LONG / 2; cr.add(tige);
+      var bout = new THREE.Mesh(new THREE.CylinderGeometry(C.R, C.R, C.BOUT, 10), acier); bout.position.set(0, C.BOUT / 2 - C.R, -C.LONG + C.R); cr.add(bout);
+      var coude = new THREE.Mesh(new THREE.SphereGeometry(C.R, 10, 8), acier); coude.position.z = -C.LONG + C.R; cr.add(coude);
+      var platine = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.003, 16), acier); platine.rotation.x = Math.PI / 2; platine.position.z = -0.0015; cr.add(platine);
+      cr.position.set(C.X, C.Y, zp); prepare(cr); scene.add(cr); cr.updateMatrixWorld(true); T.o.attach(cr);
+      telecharge(C.f, C.n, function () {}).then(function (gltf) { var g = prepare(gltf.scene), r = new THREE.Group(); r.name = "Piece185_ruban_cerclage";
+        // repere du modele : axe du rouleau selon z (centre a z 0), centre du rouleau a (0, RROULEAU) ; quart de tour : l'amorce pend vers le bas
+        g.position.set(0, 0, 0); g.rotation.set(0, 0, -Math.PI / 2); g.updateMatrix(); g.position.copy(new V3(0, -C.RROULEAU, 0).applyEuler(g.rotation)); r.add(g);
+        // le haut de l'interieur du mandrin repose sur la tige : centre du rouleau sous l'axe de la tige de (rayon du mandrin - rayon de la tige)
+        r.position.set(C.X, C.Y - (C.RMANDRIN - C.R), zp - C.LONG + 0.03); scene.add(r); r.updateMatrixWorld(true); T.o.attach(r);
+        K.bilan.rubanCrochet = new THREE.Box3().setFromObject(r).getCenter(new V3()).toArray().map(function (v) { return +v.toFixed(3); }); }).catch(function (e) { erreur("ruban au crochet", e); }); }
+    function essaieCrayon() { if (crayonFait || !K.CRAYON.ACTIF) return; var T = mobiles.table; if (!T) { setTimeout(essaieCrayon, 800); return; } crayonFait = true; var P = K.CRAYON;
+      T.o.updateMatrixWorld(true); rc.set(new V3(P.X, P.Y0, P.Z), new V3(0, -1, 0)); rc.far = 1.0; var h = rc.intersectObject(T.o, true).filter(function (h) { return h.object.visible; })[0];
+      var y = h ? h.point.y : 1.733, g = new THREE.Group(); g.name = "Crayon_charpentier_v243";
+      var noir = new THREE.MeshStandardMaterial({ name: "crayonNoir", color: 0x161616, metalness: 0, roughness: 0.55 }), bois = new THREE.MeshStandardMaterial({ name: "crayonBois", color: 0xd9b88a, metalness: 0, roughness: 0.8 }),
+        mine = new THREE.MeshStandardMaterial({ name: "crayonMine", color: 0x2b2b2e, metalness: 0.3, roughness: 0.4 });
+      var lc = P.L - P.LT, corps = new THREE.Mesh(new THREE.BoxGeometry(lc, P.E, P.LA), noir); corps.position.x = -P.LT / 2; g.add(corps);
+      // bout taille en biseau (bois nu) : la face du dessus descend vers la mine ; mine rectangulaire qui depasse de 6 mm
+      var gb = new THREE.BoxGeometry(P.LT, P.E, P.LA), pb = gb.attributes.position; for (var i = 0; i < pb.count; i++) if (pb.getX(i) > 0 && pb.getY(i) > 0) pb.setY(i, -P.E / 2 + 0.0025);
+      gb.computeVertexNormals(); var bt = new THREE.Mesh(gb, bois); bt.position.x = lc / 2; g.add(bt);
+      var mn = new THREE.Mesh(new THREE.BoxGeometry(P.LT + 0.006, 0.0022, 0.0075), mine); mn.position.set(lc / 2 + 0.003, -P.E / 2 + 0.0013, 0); g.add(mn);
+      prepare(g); g.position.set(P.X, y + P.E / 2 + 0.0005, P.Z); g.rotation.y = P.LACET; scene.add(g); g.updateMatrixWorld(true); T.o.attach(g);
+      K.bilan.crayon = [+P.X.toFixed(3), +y.toFixed(3), +P.Z.toFixed(3)]; }
+    setTimeout(function () { essaiePoses(); essaieNiveau(); essaieFixe(); essaieClou(); essaieRack(); essaieCrochet(); essaieCrayon(); K.etat = "pret"; }, 1500);
   })();
   // ---- inter_boulon_debout_v195.js (version 195, 2026-11-27) : utilisateur : « ajoute la pine d'ancrage dans le coin a droite du rack a rod et
   // attache avec chaine a la paroi ». Le boulon d'ancrage TIME 83-52 de 5 pi (boulon_ancrage.txt, modele boulon-ancrage-time de pieces-3d, deja
@@ -22165,7 +22205,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "243-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "244-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
