@@ -289,7 +289,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 246</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 247</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -334,7 +334,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 246</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 247</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -355,7 +355,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 246</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 247</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -15600,7 +15600,7 @@
     // premier) ; pile 2 (section 2, l'entree) juste devant la section 2, cote sortie. Par pile (liste des pieces du plancher, comptee dans la page) :
     // 24 planches 3 x 8 (4 rangs de 6, a plat) dessous, les 6 x 6 de 16 pi dessus (section 1 : 7 madriers ; section 2 : 7 madriers, la jonction et
     // 6 soutiens = 14). Pile 2 : 4 x 3 po + 2 x 6 po = 24 po, le haut des poteaux. Le meme rendu sert a la fin du demantelement (K.pilesSections).
-    K.RACKS = { x: [7.32, 12.30], z: [-1.30, -1.30], PLATEAU: (3.75 + 4) * 0.0254, LX: 54.5 * 0.0254, LZ: 56.5 * 0.0254, F: ["rack_bois.txt", 500332] };
+    K.RACKS = { x: [7.32, 12.30], z: [-1.30, -1.30], PLATEAU: 0 /* v247 : rack pose PAR-DESSUS la pile (plan 156072000, vue iso) : la pile est au sol, sur les chaines */, LX: 54.5 * 0.0254, LZ: 56.5 * 0.0254, F: ["rack_bois.txt", 1293308] };
     K.SECTIONS = [{ n38: 24, n66: 7, nom: "Pile 1 · section 1 (fond)", detail: "24 planches 3 × 8 + 7 madriers 6 × 6 = 31 pièces" },
       { n38: 24, n66: 14, nom: "Pile 2 · section 2 (entrée)", detail: "24 planches 3 × 8 + 14 pièces 6 × 6 (7 madriers, jonction, 6 soutiens) = 38 pièces" }];
     K.TOTAL = "Total : 48 planches 3 × 8 + 21 pièces 6 × 6 = 69 pièces de 16 pi";
@@ -15735,17 +15735,31 @@
         K.rack = R; K.rackEtat = "pret"; var l = rackAttente; rackAttente = []; l.forEach(function (f) { try { f(R); } catch (e) { K.erreurs.push("rack : " + String(e && e.message || e).slice(0, 200)); } }); })
         .catch(function (e) { K.rackEtat = "echec"; K.erreurs.push("rack : " + String(e && e.message || e).slice(0, 200)); }); }
     // un rack sous chaque pile : bois dans le sens de la galerie (x), poteaux de part et d'autre (z) ; pose au sol de la pile (meme y)
+    // v247 : rack pose PAR-DESSUS la pile (plan 156072000). Le roc scanne (carte des hauteurs) est en pente sous les piles (jusqu'a 15 cm sur
+    // 16 pi) : la pile suit la pente, couchee sur une droite ajustee au sol (moindres carres) puis remontee jusqu'au point le plus haut, pour qu'aucune
+    // piece ne rentre dans le sol. Le rack est pose dans le meme repere : pattes sur le sol le plus haut sous elles, sauf si la pile pleine touche la
+    // plaque perforee (24 7/8 po au-dessus du bout des pattes) : il repose alors sur la pile. Pile 2 pleine = 24 po.
+    function ligneSol(s, xm, zc) { var x0 = xm - L16 / 2, n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0, H = [], i, x, h, j;
+      for (i = 0; i <= 24; i++) { x = x0 + L16 * i / 24; h = -9; for (j = 0; j <= 4; j++) h = Math.max(h, sol(x, zc - K.RACKS.LZ / 2 + K.RACKS.LZ * j / 4)); H.push([x, h]); n++; sx += x; sy += h; sxx += x * x; sxy += x * h; }
+      var pente = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1), b0 = (sy - pente * sx) / n, d = -9;
+      H.forEach(function (q) { d = Math.max(d, q[1] - (b0 + pente * q[0])); }); b0 += d;
+      var th = Math.atan(pente), c = Math.cos(th), sn = Math.sin(th), S = K.SECTIONS[s], hp = Math.ceil(S.n38 / 6) * P3 + Math.ceil(S.n66 / 8) * B66, rel = -9;
+      // repere de la pile : (x, y) local -> rotation th autour de z, puis translation ; la droite du sol devient y = 0 en local
+      var px = 0, py = b0;   // b0 = hauteur de la droite en x = 0 : point local (0, 0) -> (0, b0)
+      H.forEach(function (q) { if (Math.abs(q[0] - xm) <= K.RACKS.LX / 2 + 0.01) rel = Math.max(rel, (q[1] - (b0 + pente * q[0])) * c); });
+      return { th: th, px: px, py: py, yMil: b0 + pente * xm, yRack: Math.max(rel, hp + 0.003 - 24.875 * IN) }; }
+    function enLigne(o, L) { o.rotation.set(0, 0, L.th); o.position.set(L.px, L.py, 0); o.updateMatrixWorld(true); }
     function rackSous(R, xm, zc, y) { var r = R.clone(); r.name = "Rack_transport_bois"; r.rotation.set(0, Math.PI / 2, 0); r.position.set(xm, y, zc); r.updateMatrixWorld(true); return r; }
     function poseRacks() { if (!K.rack || !K.G) return; if (K.racksG && K.racksG.parent) K.racksG.parent.remove(K.racksG); var g = new THREE.Group(); g.name = "Materiel_racks";
-      PILES.forEach(function (p) { var m = /^Materiel_section(\d)$/.exec(p.o.name); if (!m) return; var s = +m[1] - 1; g.add(rackSous(K.rack, K.RACKS.x[s], K.RACKS.z[s], p.y)); });
+      PILES.forEach(function (p) { var m = /^Materiel_section(\d)$/.exec(p.o.name); if (!m) return; var s = +m[1] - 1, L = ligneSol(s, K.RACKS.x[s], K.RACKS.z[s]), w = new THREE.Group(); enLigne(w, L); w.add(rackSous(K.rack, K.RACKS.x[s], K.RACKS.z[s], L.yRack)); g.add(w); });
       K.racksG = g; K.G.add(g); }
     // pour la fin du demantelement : les deux piles (vides au depart) sur leurs racks, au meme endroit ; n[s] = nombre de pieces de chaque pile
     K.pilesSections = function () { matieres(); var mB = matiereBois(), g = new THREE.Group(), P = [];
       g.name = "Piles_sections_v198";
       K.SECTIONS.forEach(function (S, s) { var xm = K.RACKS.x[s], zc = K.RACKS.z[s], F = new Fusion(); remplitPile(F, S, xm, zc, K.RACKS.PLATEAU); var m = F.maille(mB, "Pile_section" + (s + 1));
-        var y = solMax(xm - K.RACKS.LX / 2, xm + K.RACKS.LX / 2, zc - K.RACKS.LZ / 2, zc + K.RACKS.LZ / 2), gs = new THREE.Group(); gs.name = "Pile_rack_" + (s + 1); m.position.set(0, y, 0); m.geometry.setDrawRange(0, 0); gs.add(m); g.add(gs);
-        P.push({ g: gs, m: m, n38: S.n38, n66: S.n66, y: y, x: xm, z: zc, haut: y + K.RACKS.PLATEAU + Math.ceil(S.n38 / 6) * P3 + Math.ceil(S.n66 / 8) * B66 }); });
-      chargeRack(function (R) { P.forEach(function (p) { p.g.add(rackSous(R, p.x, p.z, p.y)); }); });
+        var L = ligneSol(s, xm, zc), y = L.yMil, gs = new THREE.Group(); gs.name = "Pile_rack_" + (s + 1); enLigne(gs, L); gs.userData.ligne = L; m.geometry.setDrawRange(0, 0); gs.add(m); g.add(gs);
+        P.push({ g: gs, m: m, s: s, n38: S.n38, n66: S.n66, y: y, x: xm, z: zc, haut: y + K.RACKS.PLATEAU + Math.ceil(S.n38 / 6) * P3 + Math.ceil(S.n66 / 8) * B66 }); });
+      chargeRack(function (R) { P.forEach(function (p) { p.g.add(rackSous(R, p.x, p.z, p.g.userData.ligne.yRack)); }); });
       return { g: g, piles: P }; };
     function construit() { var t0 = performance.now(); matieres(); K.G = new THREE.Group(); K.G.name = "Materiel_v19";
       var mBrut = matiereBois(); K.mVieux = mBrut; K.mBois = mBrut; K.mats = [mBrut];
@@ -15754,7 +15768,7 @@
       var w66 = B66 + 0.004;
       // v198 : 6 x 6 et 3 x 8 de 16 pi en deux piles, une par section, sur les racks de transport (voir K.RACKS)
       K.SECTIONS.forEach(function (S, s) { var zc = K.RACKS.z[s], xm = K.RACKS.x[s];
-        pile("Materiel_section" + (s + 1), mBrut, function (F) { remplitPile(F, S, xm, zc, K.RACKS.PLATEAU); }, xm - K.RACKS.LX / 2, xm + K.RACKS.LX / 2, zc - K.RACKS.LZ / 2, zc + K.RACKS.LZ / 2); });
+        pile("Materiel_section" + (s + 1), mBrut, function (F) { remplitPile(F, S, xm, zc, K.RACKS.PLATEAU); }, xm - L16 / 2, xm + L16 / 2, zc - K.RACKS.LZ / 2, zc + K.RACKS.LZ / 2); });   // v247 : sol pris sur toute la longueur de la pile (16 pi) : aucun bout ne rentre dans le sol
       // 2 x 4 planes (garde-corps, mains courantes, coup de pied) : 15 pieces de 8 pi, 5 de large, 3 rangs, sur deux traverses
       var L8 = 8 * FT, xa = X0 + 0.15, s24w = 3.5 * IN + 0.004, s24t = 1.5 * IN, z24 = K.Z24 - 2.5 * s24w;
       pile("Materiel_2x4", mBrut, function (F) {   // (essai v19 : la matiere a part des 2 x 4 ne se dessinait pas ; meme matiere que les 6 x 6, qui se dessine)
@@ -15812,6 +15826,7 @@
           o.rotation.set(0, 0, th); o.position.set(xa - xa * Math.cos(th), ya - xa * Math.sin(th), 0); p.y = ya; p.xp = xa; p.pente = Math.tan(th); return; }
         if (p.barre) { var ya = solMax(p.x0, p.x0 + 0.2, p.z0, p.z1), yb = solMax(p.x1 - 0.2, p.x1, p.z0, p.z1); o.position.set(p.x0, ya + p.dy, (p.z0 + p.z1) / 2); o.rotation.set(0, 0, Math.atan2(yb - ya, p.x1 - p.x0)); p.y = ya; return; }
         if (p.outil) { o.position.set(p.px, y + p.dy, p.pz); p.y = y; return; }
+        var ms = /^Materiel_section(\d)$/.exec(o.name); if (ms) { var Ls = ligneSol(+ms[1] - 1, K.RACKS.x[+ms[1] - 1], K.RACKS.z[+ms[1] - 1]); enLigne(o, Ls); p.y = Ls.yMil; return; }   // v247 : pile couchee sur la pente du sol
         o.position.set(0, y, 0); p.y = y; });
       var X0 = K.X0, X1 = X0 + L16, H = 3.5 * IN, P = function (n) { for (var i = 0; i < PILES.length; i++) if (PILES[i].o.name === n) return PILES[i]; return null; };
       var p66 = P("Materiel_section1"), p38 = P("Materiel_section2"), p24 = P("Materiel_2x4"), pb = P("Materiel_blocs66"), pw = P("Materiel_coins"), w66 = B66 + 0.004, w38 = P8 + 0.004;
@@ -22239,7 +22254,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "246-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "247-998c0741", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
