@@ -289,7 +289,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 242</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 243</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -334,7 +334,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 242</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 243</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -355,7 +355,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 242</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 243</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -17498,6 +17498,64 @@
         .catch(function (e) { K.etat = "erreur"; K.erreurs.push(String(e && e.message || e)); if (window.console) console.warn("v195", e); }); }
     setTimeout(essaie, 2000);
   })();
+  // ---- inter_pine_fente_v243.js (version 243, 2026-12-08) : utilisateur, avec une capture de la plaque de pied et une photo du chantier :
+  // « ajoute la pine d'ancrage qui s'insere dans la fente du haut voir deuxieme photo la fente doit permettre a la pine de s'y glisser ».
+  // La pine d'ancrage est le boulon TIME 83-52 de 5 pi deja dans la page (boulon_ancrage.txt, modele boulon-ancrage-time de pieces-3d : « la pine
+  // d'ancrage qu'on fixe dans un trou perce a quelques degres du trou de forage, et a laquelle on fixe ensuite la foreuse »). Une deuxieme pine est
+  // posee sur la foreuse fixe (STM a -30 degres) : le corps sort du roc dans l'axe des tiges, l'epaulement du corps (O 69,9 mm) contre la face avant
+  // de la plaque de pied FBRA-002-305BB, la portee (O 35,6 mm) et le bout (O 26,3 mm) passent la fente du haut et depassent derriere la plaque.
+  // La fente du haut de la plaque (stade de 30 x 100 mm dans le modele) ne laissait pas passer la portee : elle est elargie ici, sommets de la
+  // foreuse deplaces a la volee (rayon des bouts 15 -> 20 mm : 40 x 110 mm, 2 mm de jeu de chaque cote). Seule la fente du haut change.
+  // Reperes : la plaque de foreuse.txt est 0,25 m plus loin le long de l'avance que dans P010 (releve sur les sommets : faces a x 1,699 et 1,729).
+  // Groupe pose sur la scene : userData.lumContact (hors du module des collisions) ; il suit la visibilite de la foreuse fixe. K.ACTIF = false : rien.
+  (function () {
+    var K = { ACTIF: true, etat: "attente", bilan: {}, erreurs: [], f: "boulon_ancrage.txt", n: 103564,
+      DX: 0.25,                          // decalage de la plaque de foreuse.txt le long de l'avance (x du repere P010)
+      FACE: 1.479, DOS: 1.449,           // faces avant et arriere de la plaque dans le repere decale (FOOT_X de pieces-3d ; 1,729 et 1,699 dans P010)
+      FENTE: { Y0: 1.398, Y1: 1.468, R0: 0.015, R: 0.020 },   // axe de la fente du haut (y, z = 0), rayon des bouts avant / apres
+      TIGE: 0.16948,                     // longueur portee + bout du boulon (m), de l'epaulement au bout
+      JEU: 0.001 };
+    try { window.__pine243 = K; } catch (e) {} if (!K.ACTIF) return;
+    K.foreuse = function () { return typeof foreuse === "undefined" ? null : foreuse; };   // essais (banc)
+    var V3 = THREE.Vector3, M4 = THREE.Matrix4, fait = false, G = null, L = null, derniere = new M4();
+    function err(e, ou) { K.etat = "erreur"; K.erreurs.push(ou + " : " + String(e && e.message || e)); if (window.console) console.warn("v243", ou, e); }
+    // repere P010 decale (x, y, z en m) -> monde, foreuse fixe a -30 degres
+    function repere(A) { return new M4().copy(A.matOs(-30, "Mat")).multiply(new M4().makeTranslation(K.DX, 0, 0)); }
+    function elargit(R) { var Ri = new M4().copy(R).invert(), F = K.FENTE, n = 0, v = new V3();
+      foreuse.updateMatrixWorld(true);
+      foreuse.traverse(function (m) { if (!m.isMesh || m.isSkinnedMesh || !m.geometry || !m.geometry.attributes.position) return; var mat = m.material; if (!mat || Array.isArray(mat) || mat.name !== "red") return;
+        var P = m.geometry.attributes.position, T = new M4().multiplyMatrices(Ri, m.matrixWorld), Ti = new M4().copy(T).invert(), bouge = 0;
+        for (var i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(T);
+          if (v.x < K.DOS - 0.004 || v.x > K.FACE + 0.004 || v.y < F.Y0 - F.R0 - 0.006 || v.y > F.Y1 + F.R0 + 0.006 || Math.abs(v.z) > F.R0 + 0.004) continue;
+          var cy = Math.min(F.Y1, Math.max(F.Y0, v.y)), dy = v.y - cy, d = Math.hypot(dy, v.z); if (d < F.R0 - 0.006 || d > F.R0 + 0.004 || d < 1e-6) continue;
+          v.y = cy + dy * F.R / d; v.z = v.z * F.R / d; v.applyMatrix4(Ti); P.setXYZ(i, v.x, v.y, v.z); bouge++; }
+        if (bouge) { P.needsUpdate = true; m.geometry.computeBoundingSphere(); m.geometry.computeBoundingBox(); n += bouge; } });
+      K.bilan.sommetsFente = n; return n; }
+    function construit(gltf, A) {
+      foreuse.updateMatrixWorld(true); var R = repere(A), nf = elargit(R); K.bilan.essais = (K.bilan.essais || 0) + 1; if (nf <= 8) return false;   // foreuse pas encore a sa place (bascule) : on reessaie
+      K.bilan.fente = "elargie";
+      var r = gltf.scene; r.name = "Pine_ancrage_fente_v243";
+      r.traverse(function (o) { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; var m = o.material; if (m && m.metalness > 0.35) { m.metalness = 0.35; m.roughness = Math.max(m.roughness, 0.45); } });
+      r.updateMatrixWorld(true); var bb = new THREE.Box3().setFromObject(r), cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2, xe = bb.max.x - K.TIGE;   // xe : epaulement corps / portee
+      K.bilan.boulon = { longueur: +(bb.max.x - bb.min.x).toFixed(3), diametre: +(bb.max.y - bb.min.y).toFixed(4) };
+      // modele : x du nez (dans le roc) vers le bout ; repere P010 decale : le bout vers la foreuse (-x), axe sur la fente (y, z = 0)
+      var B = new M4().makeTranslation(K.FACE + K.JEU, (K.FENTE.Y0 + K.FENTE.Y1) / 2, 0).multiply(new M4().makeRotationY(Math.PI)).multiply(new M4().makeTranslation(-xe, -cy, -cz));
+      L = new M4().copy(foreuse.matrixWorld).invert().multiply(R).multiply(B);   // pine dans le repere de la foreuse
+      G = new THREE.Group(); G.name = "Pine_ancrage_fente_v243_groupe"; G.userData.lumContact = true; G.matrixAutoUpdate = false; G.add(r);
+      suit(true); scene.add(G); G.updateMatrixWorld(true);
+      var bw = new THREE.Box3().setFromObject(r); K.bilan.monde = { min: bw.min.toArray().map(function (x) { return +x.toFixed(3); }), max: bw.max.toArray().map(function (x) { return +x.toFixed(3); }) };
+      K.groupe = G; K.etat = "pret"; return true; }
+    function vue(o) { for (var q = o; q; q = q.parent) if (!q.visible) return false; return true; }
+    function suit(force) { if (!G || !L) return; var v = foreuse.parent ? vue(foreuse) : false; if (G.visible !== v) G.visible = v;
+      if (force || !derniere.equals(foreuse.matrixWorld)) { derniere.copy(foreuse.matrixWorld); G.matrix.multiplyMatrices(foreuse.matrixWorld, L); G.matrixWorldNeedsUpdate = true; } }
+    function essaie() { if (fait) return; var I = window.__inter71, A = I && I.angleStm;
+      if (typeof FOREUSE === "undefined" || !FOREUSE.type) { setTimeout(essaie, 1000); return; } if (FOREUSE.type !== "stm") { K.etat = "foreuse " + FOREUSE.type + " : pas de pine"; return; }
+      if (typeof foreuse === "undefined" || !foreuse || !A || !A.matOs) { setTimeout(essaie, 1000); return; } fait = true; K.etat = "charge";
+      telecharge(K.f, K.n, function () {}).then(function (gltf) { (function pose() { try { if (!construit(gltf, A)) { if (K.bilan.essais < 300) setTimeout(pose, 1000); else err("fente du haut introuvable", "pose"); return; }
+          (window.__avantRendu = window.__avantRendu || []).push(function () { suit(false); }); } catch (e) { err(e, "pose"); } })(); })
+        .catch(function (e) { err(e, "telechargement"); }); }
+    setTimeout(essaie, 2000);
+  })();
   // ---- inter_graissage_v189.js (version 189, 2026-11-26) : utilisateur : « lorsqu'on prend le graisse gun les points de graissage apparaissent et
   // trouve info nombre de coups a donner et le risque associe si pas respecte ». Le pistolet a graisse Lincoln 1142 (v185, sur le dessus du coffre) se
   // prend et se repose comme le boyau d'arrosage ; en main, il est tenu devant le visiteur, a droite, et chaque graisseur de la STM-1500 recoit un
@@ -22107,7 +22165,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "242-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "243-ea7ca82e", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
