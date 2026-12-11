@@ -289,7 +289,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 247</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 248</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -334,7 +334,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 247</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 248</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -355,7 +355,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 247</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 248</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -8776,7 +8776,7 @@
   //    apparait une fraction de seconde plus tard), une matiere retouchee garde son ancien programme ; au plus PREMIERS_PAR_IMAGE vraies
   //    compilations par image. Les appels renderer.compile() des autres parts deviennent des passes a blanc (plus de gel de 2,6 s).
   (function () {
-    var FLU = window.FLU52 = { LUMIERES_STABLES: true, SPOTS_CIBLE: 8, COMPILE_FOND: false /* pret mais coupe : change le moment ou les objets neufs apparaissent (a valider a l'image) */, PREMIERS_PAR_IMAGE: 3, ATTENTE_MAX_MS: 20000, OPERATEUR_RAPIDE: true, ALLEGE_PRECHAUFFE: true, ALLEGE_APRES: 25, ALLEGE_PAR_IMAGE: 3, ECRAN_TIENT: true, ECRAN_MAX_MS: 4000, MAQUETTES_TIENNENT: true,
+    var FLU = window.FLU52 = { LUMIERES_STABLES: true, SPOTS_CIBLE: 8, COMPILE_FOND: false /* pret mais coupe : change le moment ou les objets neufs apparaissent (a valider a l'image) */, PREMIERS_PAR_IMAGE: 3, ATTENTE_MAX_MS: 20000, OPERATEUR_RAPIDE: true, ALLEGE_PRECHAUFFE: true, ALLEGE_APRES: 25, ALLEGE_PAR_IMAGE: 3, ECRAN_TIENT: true, ECRAN_MAX_MS: 4000, MAQUETTES_TIENNENT: true, LAMPES_COUCHES: true, COMPILE_VISIBLES: true,
       bilan: { captures: 0, programmesFond: 0, sautes: 0, differes: 0, premiers: 0, factices: 0, cibleSpots: 0, erreurs: 0, msCapture: 0 } };
     var B = FLU.bilan, gl = renderer.getContext(), proto = Object.getPrototypeOf(gl);
     // ------------------------------------------------------------------ LUMIERES_STABLES
@@ -8787,12 +8787,18 @@
     THREE.Object3D.prototype.add = function () { var r = addOrig.apply(this, arguments); lumSale = true; for (var i = 0; i < arguments.length; i++) if (arguments[i] && arguments[i].isObject3D) ajouts.push(arguments[i]); return r; };
     THREE.Object3D.prototype.remove = function () { var r = removeOrig.apply(this, arguments); lumSale = true; return r; };
     function vu(o) { while (o) { if (!o.visible) return false; if (o === scene) return true; o = o.parent; } return false; }
-    function stabilise() { if (!FLU.LUMIERES_STABLES) return;
+    // v248 (ouverture lente, 11 dec.) : un projecteur range sur une couche que la camera ne voit pas (lampe de casque du travailleur au repos,
+    // inter_travailleur_repos : couche 30) n'eclaire rien, mais il etait compte comme visible ; le total tombait a 7 et TOUS les nuanceurs se
+    // recompilaient (8 -> 7 -> 8 a chaque repos du travailleur ; 2 versions de chaque matiere, gel de 18 s a l'ouverture sur l'ordi de Francois).
+    // LAMPES_COUCHES : on compte seulement les projecteurs que la camera dessinee voit (couches comprises) ; les factices sont sur toutes les couches.
+    var camCouches = null;
+    function eclaire(l) { return vu(l) && (!FLU.LAMPES_COUCHES || !camCouches || l.layers.test(camCouches)); }
+    function stabilise(camera) { if (!FLU.LUMIERES_STABLES) return; if (camera && camera.layers) camCouches = camera.layers;
       if (lumSale) { lumSale = false; spots = []; scene.traverse(function (o) { if (o.isSpotLight && !estFactice(o)) spots.push(o); }); }
       // cible = nombre TOTAL de projecteurs (avec et sans ombre) : en mode allege les 3 projecteurs a ombre deviennent sans ombre, le total reste 8
-      var vis = 0, ombres = 0; for (var i = 0; i < spots.length; i++) { var l = spots[i]; if (!vu(l)) continue; if (l.castShadow) ombres++; else vis++; }
+      var vis = 0, ombres = 0; for (var i = 0; i < spots.length; i++) { var l = spots[i]; if (!eclaire(l)) continue; if (l.castShadow) ombres++; else vis++; }
       if (spots.length > cible) cible = spots.length; B.cibleSpots = cible;
-      var manque = cible - ombres - vis; while (factices.length < manque) { var f = new THREE.SpotLight(0x000000, 0, 0.01, 0.01, 0, 2); f.userData.flu52 = true; f.castShadow = false; f.position.set(0, -50, 0); f.target.position.set(0, -60, 0); addOrig.call(scene, f); addOrig.call(scene, f.target); factices.push(f); B.factices = factices.length; }
+      var manque = cible - ombres - vis; while (factices.length < manque) { var f = new THREE.SpotLight(0x000000, 0, 0.01, 0.01, 0, 2); f.userData.flu52 = true; if (FLU.LAMPES_COUCHES) f.layers.enableAll(); f.castShadow = false; f.position.set(0, -50, 0); f.target.position.set(0, -60, 0); addOrig.call(scene, f); addOrig.call(scene, f.target); factices.push(f); B.factices = factices.length; }
       for (var k = 0; k < factices.length; k++) factices[k].visible = k < manque; }
     // ------------------------------------------------------------------ COMPILE_FOND
     var ext = gl.getExtension("KHR_parallel_shader_compile"), COMPLET = ext ? ext.COMPLETION_STATUS_KHR : 0;
@@ -8860,7 +8866,13 @@
         else if (sc === null && objetEnAttente(object)) return; }
       var r = rbdOrig(camera, sc, geometry, material, object, group); if (sc === scene && liberes.has(material)) liberes.delete(material); return r; };
     // Les renderer.compile() des autres parts : passe a blanc (non bloquante) au lieu d'une compilation qui fige la page.
-    renderer.compile = function (sc, camera) { if (FLU.COMPILE_FOND && ext && sc === scene && !dansCapture) { aCapturer = true; B.compilesPage = (B.compilesPage || 0) + 1; return; } return compileOrig(sc, camera); };
+    // COMPILE_VISIBLES (v248) : renderer.compile(scene) compilait TOUTES les matieres de la scene, meme cachees (etapes de construction,
+    // outils ranges, coins de bois : 40 programmes, 18 s figees au premier passage sur l'ordi de Francois). On compile seulement ce qui est
+    // visible (drapeaux visible ; les couches ne comptent pas : le travailleur au repos est compile), avec le meme compte de projecteurs
+    // que l'image. Un objet cache se compile a sa premiere apparition, comme tout objet neuf.
+    renderer.compile = function (sc, camera) { if (FLU.COMPILE_FOND && ext && sc === scene && !dansCapture) { aCapturer = true; B.compilesPage = (B.compilesPage || 0) + 1; return; }
+      if (sc === scene && !dansCapture) { stabilise(camera); if (FLU.COMPILE_VISIBLES) { var vue = Object.create(scene, { traverse: { value: function (f) { return scene.traverseVisible(f); } } }); B.compilesVisibles = (B.compilesVisibles || 0) + 1; return compileOrig(vue, camera); } }
+      return compileOrig(sc, camera); };
     // ALLEGE_PRECHAUFFE : un appareil lent passe en mode allege apres 100 images mesurees (les projecteurs perdent leur ombre : la cle de tous les
     // nuanceurs change, tout se recompilait d'un coup, plusieurs secondes au telephone). Des que la mediane des ALLEGE_APRES premieres images
     // annonce ce passage, les variantes « sans ombre » sont compilees a blanc en arriere-plan, ALLEGE_PAR_IMAGE objets par image ; au passage,
@@ -8874,7 +8886,7 @@
       var e = fluidite.ech.slice().sort(function (a, b) { return a - b; }); if (e[e.length >> 1] <= 0.033) return;
       fileAllege = scene.children.filter(function (o) { return !o.isLight && !estFactice(o); }); B.allegeAnnonce = Math.round(performance.now()); }
     function suitChauffe() { var n = 0; for (var i = chauffe.length - 1; i >= 0 && n < 8; i--) { var g = chauffe[i]; n++; if (!proto.getProgramParameter.call(gl, g, COMPLET)) continue; proto.getProgramParameter.call(gl, g, 35714); chauffe.splice(i, 1); lache([g]); B.chauffesFinies = (B.chauffesFinies || 0) + 1; } }
-    function avantImage() { stabilise(); if (!FLU.COMPILE_FOND || !ext) return;
+    function avantImage(camera) { stabilise(camera); if (!FLU.COMPILE_FOND || !ext) return;
       var t = performance.now(); surveilleAllege(); if (fileAllege && fileAllege.length && !fluidite.allege) chauffeAllege(); if (chauffe.length) suitChauffe();
       if ((aCapturer && t - derniereCapture > 150) || (ajouts.length && t - derniereCapture > 1000)) { aCapturer = false; capture(); }
       var n = 0; pollsImage = 0; attente.forEach(function (a, m) { if (n >= FLU.PREMIERS_PAR_IMAGE || pollsImage >= 24) return;
@@ -8904,7 +8916,7 @@
     var removeLum = THREE.Object3D.prototype.remove; THREE.Object3D.prototype.remove = function () { if (this === scene && FLU.MAQUETTES_TIENNENT && FLU.COMPILE_FOND && ext && typeof maquettes !== "undefined") {
         for (var i = 0; i < arguments.length; i++) if (maquettes.indexOf(arguments[i]) >= 0) { retraits.push({ o: arguments[i], attend: ajouts.slice(), t: performance.now() }); return this; } }
       return removeLum.apply(this, arguments); };
-    renderer.render = function (sc, camera) { if (sc === scene && !dansCapture) { try { avantImage(); } catch (e) { B.erreurs++; FLU.erreur = String(e && e.stack || e).slice(0, 300); } } return renderOrig(sc, camera); };
+    renderer.render = function (sc, camera) { if (sc === scene && !dansCapture) { try { avantImage(camera); } catch (e) { B.erreurs++; FLU.erreur = String(e && e.stack || e).slice(0, 300); } } return renderOrig(sc, camera); };
     // ------------------------------------------------------------------ OPERATEUR_RAPIDE
     // operateurInit (patch_operateur.js : mains, ceinture et coussin de l'operateur assis, une fois a l'arrivee des travailleurs) figeait la page
     // 0,6 a 0,9 s (2 a 3 s au telephone emule). La moitie du temps est dans A.prof (plus proche sommet dans une grille de 4 cm) : les cles
@@ -22254,7 +22266,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "247-998c0741", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "248-998c0741", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
