@@ -289,7 +289,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 248</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 249</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -334,7 +334,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 248</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 249</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -355,7 +355,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 248</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 249</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -16801,7 +16801,7 @@
       "#carte192 .c-tourne{flex:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#e9edf0;font-weight:700;font-size:15px;padding:11px 16px;cursor:pointer}",
       "#carte192 .c-tourne:hover,#carte192 .c-tourne:focus-visible{border-color:#f2b705;outline:none}",
       "@media (max-width:560px){#carte192 .c-pages{flex-direction:column}#carte192 .c-page{flex:none;width:100%;min-width:0}#carte192 .c-reste{flex-basis:100%}#carte192 .c-signe{flex:1 1 auto}#carte192 .c-pages.ext .c-page.d{order:-1}}",
-      "html.carte192 #hud88{visibility:hidden}"].join("\n"); document.head.appendChild(st);
+      "html.carte192 #hud88,html.carte192 #hud88 *{visibility:hidden!important}"].join("\n");   /* v249 : les enfants aussi (le texte d'une invite ouverte restait visible) */ document.head.appendChild(st);
 
     var el = document.createElement("div"); el.id = "carte192"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Carte de travail MA4657078 : inspection et planification");
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -17067,7 +17067,7 @@
       "@media (max-width:480px){#fiche199 .f-feuille{padding:12px 10px 0}#fiche199 .f-tete,#fiche199 .f-l{grid-template-columns:26px 1fr 44px 30px}#fiche199 .f-ent{grid-template-columns:1fr}#fiche199 .f-pied{margin:12px -10px 0;padding:8px 10px 10px}#fiche199 .f-reste{flex-basis:100%}#fiche199 .f-signe{flex:1 1 auto}}",
       "#fiche199 .f-ronde{flex:none;border:0;background:transparent;color:#1f6fd0;font-weight:700;font-size:15px;padding:12px 8px;cursor:pointer;text-decoration:underline}",
       "#fiche199 .f-vu{font-style:normal;font-size:11px;font-weight:600;color:#1f6fd0;white-space:nowrap}",   // v218 : item vu pendant la ronde d'entretien
-      "html.fiche199 #hud88{visibility:hidden}"].join("\n"); document.head.appendChild(st);
+      "html.fiche199 #hud88,html.fiche199 #hud88 *{visibility:hidden!important}"].join("\n");   /* v249 : idem */ document.head.appendChild(st);
 
     var el = document.createElement("div"); el.id = "fiche199"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Fiche d'inspection MA4657056");
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -18058,6 +18058,9 @@
       "#hud88.s-marqueur .invite.fiche[data-niveau=obligation] small{border-bottom-color:#4b95ff;color:#9cc6ff}",
       "#hud88 .r213-l div{display:flex;gap:6px;font-size:14px;font-weight:600;line-height:1.25;padding:1px 0}#hud88 .r213-l i{flex:0 0 auto;font-style:normal;color:#9cc6ff;min-width:18px}#hud88 .r213-l .r{color:#ff8f86}#hud88 .r213-l .r i{color:#ff8f86}",
       "html.fiche199 #ronde213,html.carte192 #ronde213{visibility:hidden}",
+      // v249 (revue complete) : pistolet branche, la fiche de pompage (#graisse194) se posait sur la liste de la ronde (meme coin, a droite) et la liste
+      // se lisait au travers : la liste se replie le temps du pompage, il reste la barre du titre (compte des arrets)
+      "body.graisse194 #ronde213 ul,body.graisse194 #ronde213 .r-barre{display:none}",
       "@media (max-width:699px){#ronde213{width:min(240px,calc(100vw - 24px));font-size:12px}#ronde213.replie{width:auto}#ronde213 .r-long{display:none}#ronde213 ul{max-height:42vh}}"].join("\n"); document.head.appendChild(st);
     var el = document.createElement("div"); el.id = "ronde213"; el.hidden = true; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Ronde d'entretien");
     var ICO_T = '<svg viewBox="0 0 24 30" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="22.6" rx="3" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/><path d="M8.6 3.2h6.8v3.2H8.6z" fill="#fff"/><path d="M7.4 14.6l3 3 6.2-6.4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -18085,7 +18088,10 @@
       I.message("Ronde d'entretien : va voir chaque repère bleu, groupe arrêté. Les items vus se cochent sur la fiche.", 6000); return true; };
     K.arrete = function () { K.actif = false; el.hidden = true; };
     var k = 0, avant = "";
-    I.anime(function () { if (!K.actif || (k++ % 20)) return; place();
+    // v249 (revue complete) : la liste ne se montre que si l'equipement de la ronde est dans la scene (ronde lancee en visite libre, puis
+    // « Construire le plancher » : elle restait affichee sur la galerie vide) ; elle revient telle quelle au retour a la place prete
+    function enPlace() { for (var c in K.cible) if (chaineVue(K.cible[c])) return true; return false; }
+    I.anime(function () { if (!K.actif || (k++ % 20)) return; var la = enPlace(); if (el.hidden === la) el.hidden = !la; if (!la) return; place();
       var g = graisseFait(), s = Object.keys(K.vus).length + "|" + nGraisse().join("/") + "|" + K.replie;
       if (g && !K.graisse) { K.graisse = true; var a = ARRETS.filter(function (x) { return x.auto; })[0]; if (cocheFiche(a)) I.message("Graisseurs tous faits : item 16 coché ✔ sur la fiche.", 4000); }
       if (s !== avant) { avant = s; dessine(); } });
@@ -21147,7 +21153,7 @@
     try { window.__vol201 = VOL; } catch (e) {}
     if (!VOL.ACTIF) return; var hd = document.getElementById("haut-droit"); if (!hd) return;
     var st = document.createElement("style"); st.textContent = [
-      "body.vol201 #hud88,body.vol201 #bas,body.vol201 #angles,body.vol201 #guide,body.vol201 #manche,body.vol201 [data-etiq-obstacle],body.vol201 [data-obstacle-ecran],body.vol201 #credits-mouvement{visibility:hidden!important}",
+      "body.vol201 #hud88,body.vol201 #hud88 *,body.vol201 #bas,body.vol201 #angles,body.vol201 #guide,body.vol201 #manche,body.vol201 [data-etiq-obstacle],body.vol201 [data-obstacle-ecran],body.vol201 #credits-mouvement{visibility:hidden!important}",
       "#vol201-aide{position:fixed;left:50%;bottom:calc(40px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:6;max-width:calc(100vw - 32px);box-sizing:border-box;margin:0;padding:8px 14px;border-left:3px solid var(--signal);background:rgba(10,14,16,.86);color:var(--texte);font:600 13px/1.35 var(--f-titre);text-align:center;pointer-events:none}",
       "#vol201-aide b{color:var(--signal);font-weight:700}#vol201-aide[hidden]{display:none}",
       // v203 (utilisateur : « peu ton controler hauteur du vol ») : commande de hauteur a droite de l'ecran : Monter, glissiere verticale, Descendre, hauteur en metres
@@ -22266,7 +22272,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "248-998c0741", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "249-998c0741", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
@@ -22357,12 +22363,15 @@
     // ---- (v157) l ecran d accueil (« Par ou veux-tu commencer ? ») couvre toute la page : tant qu il est la, la pastille « Installer » et les
     // plaques (telechargement hors ligne, nouvelle version) passent dans une couche a elles, au-dessus de l accueil : pastille en haut a droite,
     // plaques en haut a droite, sur l image de la premiere carte (pas sur un texte). L accueil parti, chacune retourne a sa place d origine.
-    try { var cst = document.createElement("style"); cst.textContent = "#pwa-accueil{position:fixed;z-index:45;inset:0;pointer-events:none}#pwa-accueil>*{pointer-events:auto}#pwa-accueil #btn-installer{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}#pwa-accueil .pwa-bas{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(90px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;width:min(300px,calc(100vw - 32px));pointer-events:none}#pwa-accueil .pwa-bas>*{pointer-events:auto}@media (max-width:699px){#pwa-accueil .pwa-bas{top:calc(108px + env(safe-area-inset-top,0px));right:12px}}"; document.head.appendChild(cst);
+    try { var cst = document.createElement("style"); cst.textContent = "#pwa-accueil{position:fixed;z-index:45;inset:0;pointer-events:none}#pwa-accueil>*{pointer-events:auto}#pwa-accueil #btn-installer{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}#pwa-accueil #btn-installer svg.jeu-ico{display:none}@media (min-width:641px){#pwa-accueil.retour #btn-installer{display:none}}#pwa-accueil .pwa-bas{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(90px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;width:min(300px,calc(100vw - 32px));pointer-events:none}#pwa-accueil .pwa-bas>*{pointer-events:auto}@media (max-width:699px){#pwa-accueil .pwa-bas{top:calc(108px + env(safe-area-inset-top,0px));right:12px}}"; document.head.appendChild(cst);
       var couche = document.createElement("div"); couche.id = "pwa-accueil"; couche.hidden = true; var bas = document.createElement("div"); bas.className = "pwa-bas"; couche.appendChild(bas); document.body.appendChild(couche);
       var lieux = [[btn, couche], [hl, bas], [maj, bas]].filter(function (x) { return x[0]; }).map(function (x) { return { e: x[0], dans: x[1], pere: null, apres: null }; }), dedans = false;
       var suitAccueil = function () { var acc = document.getElementById("accueil"), vu = !!(acc && !acc.hidden && acc.getClientRects().length); if (vu === dedans) return; dedans = vu; couche.hidden = !vu;
         lieux.forEach(function (l) { if (vu) { l.pere = l.e.parentNode; l.apres = l.e.nextSibling; l.dans.appendChild(l.e); } else if (l.pere) { l.pere.insertBefore(l.e, l.apres && l.apres.parentNode === l.pere ? l.apres : null); } }); PWA.surAccueil = vu; };
-      suitAccueil(); setInterval(function () { suitAccueil(); var ac = document.getElementById("accueil"); if (ac) ac.classList.toggle("acc-inst", !!(btn && !btn.hidden && dedans)); }, 300); } catch (e) { PWA.erreur = "couche accueil : " + (e && e.message || e); }
+      suitAccueil(); setInterval(function () { suitAccueil(); var ac = document.getElementById("accueil"); if (ac) ac.classList.toggle("acc-inst", !!(btn && !btn.hidden && dedans));
+        // v249 (revue complete) : au retour du jeu, « Retour a la visite » occupe le coin haut droit (ecran de plus de 640 px) : la pastille Installer
+        // s'efface de la premiere page (elle reste dans le menu ☰ du jeu) ; son icone du coin (svg.jeu-ico) est cachee ici, voir le style ci-dessus
+        var rt = document.getElementById("acc-retour"), avecRetour = !!(rt && !rt.hidden); if (couche.classList.contains("retour") !== avecRetour) couche.classList.toggle("retour", avecRetour); }, 300); } catch (e) { PWA.erreur = "couche accueil : " + (e && e.message || e); }
     var SW = navigator.serviceWorker;
     hl.addEventListener("click", function (e) { var a = e.target && e.target.getAttribute && e.target.getAttribute("data-a");
       if (a === "accepte") { try { localStorage.setItem(CLE_OFFRE, "oui"); } catch (er) {} PWA.accepte = true; PWA.etat = "charge"; affiche(); enregistre(false); return; }
