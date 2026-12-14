@@ -1,0 +1,85 @@
+name: Construire l'APK Android hors ligne
+
+# Construit l'APK « Visite plancher MRI » (visite complète, sans réseau) et le publie dans la Release « apk » :
+#   https://github.com/Frankyray21/Visite-Plancher-MRI/releases/download/apk/visite-plancher-mri.apk  (adresse fixe, toujours la dernière)
+# Signé avec la clé dédiée des secrets APK_CLE_B64 / APK_CLE_MDP (même clé à chaque fois : la mise à jour s'installe par-dessus).
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['index.html', 'sw.js', 'version.json', '*.txt', 'video/**', 'voix/**', 'icones/**', 'android/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+    inputs:
+      publier:
+        description: "Publier dans la Release « apk »"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Préparer les fichiers de la visite (site, three.js, polices, app Procédures)
+        run: node android/preparer-actifs.mjs
+      - name: Clé de signature
+        env:
+          APK_CLE_B64: ${{ secrets.APK_CLE_B64 }}
+          APK_CLE_MDP: ${{ secrets.APK_CLE_MDP }}
+        run: |
+          if [ -n "$APK_CLE_B64" ] && [ -n "$APK_CLE_MDP" ]; then
+            echo "$APK_CLE_B64" | base64 -d > "$RUNNER_TEMP/visite.jks"
+            echo "APK_CLE_MDP=$APK_CLE_MDP" >> "$GITHUB_ENV"
+          else
+            # Sans les secrets : clé jetable (l'APK s'installe, mais la prochaine version demandera de désinstaller l'ancienne).
+            echo "::warning::secrets APK_CLE_B64 / APK_CLE_MDP absents : clé de signature jetable"
+            MDP=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/visite.jks" -storetype PKCS12 -alias visite -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$MDP" -keypass "$MDP" -dname "CN=Visite plancher MRI (cle jetable)"
+            echo "::add-mask::$MDP"
+            echo "APK_CLE_MDP=$MDP" >> "$GITHUB_ENV"
+          fi
+          echo "APK_CLE_FICHIER=$RUNNER_TEMP/visite.jks" >> "$GITHUB_ENV"
+      - name: Construire
+        run: gradle -p android assembleRelease --no-daemon --stacktrace
+      - name: Vérifier l'APK
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK" | head -5
+          unzip -l "$APK" | tail -1
+          mkdir -p sortie && cp "$APK" sortie/visite-plancher-mri.apk
+          ls -l sortie
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visite-plancher-mri-apk
+          path: sortie/visite-plancher-mri.apk
+          retention-days: 7
+      - name: Publier dans la Release « apk »
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publier)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PAGE=$(node -p "require('./version.json').page")
+          NOTES="Visite plancher MRI, page $PAGE (construction $GITHUB_RUN_NUMBER, commit ${GITHUB_SHA::7}). APK Android complet : fonctionne sans réseau après l'installation. Lien fixe : https://github.com/${GITHUB_REPOSITORY}/releases/download/apk/visite-plancher-mri.apk"
+          if gh release view apk >/dev/null 2>&1; then
+            gh release upload apk sortie/visite-plancher-mri.apk --clobber
+            gh release edit apk --title "APK Android hors ligne · page $PAGE" --notes "$NOTES"
+          else
+            gh release create apk sortie/visite-plancher-mri.apk --target "$GITHUB_SHA" --title "APK Android hors ligne · page $PAGE" --notes "$NOTES" --latest
+          fi
