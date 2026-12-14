@@ -1,0 +1,41 @@
+plugins { id 'com.android.application' }
+
+// Numéros de version : versionCode = numéro de la construction GitHub Actions, versionName = page de la visite (version.json).
+def page = new groovy.json.JsonSlurper().parse(file('../../version.json')).page
+def construction = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
+android {
+    namespace 'io.github.frankyray21.visiteplancher'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.frankyray21.visiteplancher'
+        minSdk 24
+        targetSdk 34
+        versionCode construction
+        versionName "page ${page} (construction ${construction})"
+    }
+    // Clé de signature dédiée, gardée dans les secrets du dépôt (jamais dans le dépôt) : la même à chaque construction,
+    // donc une nouvelle version s'installe par-dessus l'ancienne sans perdre les données du jeu.
+    signingConfigs {
+        dediee {
+            storeFile file(System.getenv('APK_CLE_FICHIER') ?: 'absente.jks')
+            storePassword System.getenv('APK_CLE_MDP')
+            keyAlias System.getenv('APK_CLE_ALIAS') ?: 'visite'
+            keyPassword System.getenv('APK_CLE_MDP')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.dediee
+        }
+    }
+    // Vidéo, sons et images déjà compressés : rangés tels quels (la vidéo se lit par morceaux, sans tout décompresser).
+    androidResources {
+        noCompress += ['mp4', 'mp3', 'png', 'jpg', 'jpeg', 'woff2', 'webp']
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
