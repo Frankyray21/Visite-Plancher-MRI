@@ -142,4 +142,6 @@ fs.writeFileSync(path.join(SORTIE, '_index.json'), JSON.stringify(index));
 const parHote = {};
 for (const [k, v] of Object.entries(index)) { const h = k.startsWith(new URL(PROCEDURES).host + new URL(PROCEDURES).pathname) ? 'Procédures' : k.split('/')[0]; parHote[h] = (parHote[h] || 0) + v[1]; }
 for (const [h, o] of Object.entries(parHote)) console.log('  ' + h + ' : ' + (o / 1e6).toFixed(2) + ' Mo');
+const gros = Object.entries(index).sort((a, b) => b[1][1] - a[1][1]).slice(0, 40);
+console.log('plus gros fichiers :'); for (const [k, v] of gros) console.log('  ' + (v[1] / 1e6).toFixed(2).padStart(7) + ' Mo  ' + k);
 console.log(Object.keys(index).length + ' fichiers prêts dans ' + path.relative(DEPOT, SORTIE));
