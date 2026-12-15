@@ -289,7 +289,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 250</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 251</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -334,7 +334,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 250</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 251</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -355,7 +355,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 250</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 251</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -1687,7 +1687,47 @@
   function construitCarte() { var C = carteSol, i; if (!solGalerie.length || (C.h && C.k >= C.ordre.length)) return;
     if (!C.h) { C.h = new Float32Array(C.nx * C.nz); for (i = 0; i < C.h.length; i++) C.h[i] = SOL; C.ordre = []; for (i = 0; i < C.h.length; i++) C.ordre.push(i); var cx = (DEPART.x - C.x0) / C.pas, cz = (DEPART.z - C.z0) / C.pas;
       C.ordre.sort(function (a, b) { var ax = a % C.nx - cx, az = Math.floor(a / C.nx) - cz, bx = b % C.nx - cx, bz = Math.floor(b / C.nx) - cz; return ax * ax + az * az - bx * bx - bz * bz; }); }
+    if (CARTE_RAPIDE.ACTIF && !CARTE_RAPIDE.abandon) { try { if (carteRapide(C)) return; } catch (e) { CARTE_RAPIDE.abandon = String(e && e.message || e).slice(0, 200); C.r = null; } }
     for (var n = 0; n < 5 && C.k < C.ordre.length; n++, C.k++) { i = C.ordre[C.k]; oRay.set(C.x0 + (i % C.nx) * C.pas, 3, C.z0 + Math.floor(i / C.nx) * C.pas); rayon.set(oRay, BAS); rayon.far = 6; var t = rayon.intersectObjects(solGalerie, false)[0]; if (t) C.h[i] = t.point.y; } }
+  // v251 (ouverture lente sur tablette, 15 dec.) : la carte de hauteurs lancait 1 848 rayons (5 par image) contre TOUS les triangles du sol de la
+  // galerie : environ le quart du processeur pendant les 30 premieres secondes sur une tablette. CARTE_RAPIDE donne EXACTEMENT les memes hauteurs
+  // (memes calculs de three.js : sphere et boite englobantes, rayon ramene dans le repere du maillage, intersectTriangle avec la meme face
+  // cachee, distance mondiale, portee 6 m, premier plus proche dans le meme ordre) mais chaque triangle n'est essaye que pour les points de la
+  // grille qui tombent sous lui (vu de haut). Travail decoupe en tranches de CARTE_RAPIDE.MS par image ; la carte est posee d'un coup a la fin.
+  // Repli automatique sur l'ancienne methode si un maillage sort du cas prevu (matieres multiples, morphes). Etat : window.__carteRapide.
+  var CARTE_RAPIDE = { ACTIF: true, MS: 4, EPS: 1e-4, abandon: null, ms: 0, images: 0, essais: 0, touches: 0 };
+  try { window.__carteRapide = CARTE_RAPIDE; } catch (e) {}
+  function carteRapide(C) { var R = C.r, K = CARTE_RAPIDE, N = C.nx * C.nz, t0 = performance.now();
+    if (!R) { R = C.r = { m: 0, t: 0, mesh: null, dist: new Float64Array(N), y: new Float64Array(N), ray: new THREE.Ray(), loc: new THREE.Ray(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(),
+        wa: new THREE.Vector3(), wb: new THREE.Vector3(), wc: new THREE.Vector3(), p: new THREE.Vector3(), pw: new THREE.Vector3(), sph: new THREE.Sphere(), inv: new THREE.Matrix4() }; R.dist.fill(Infinity);
+      for (var q = 0; q < solGalerie.length; q++) { var o = solGalerie[q], g = o.geometry; if (!o.material || !g || !g.isBufferGeometry) continue;
+        if (Array.isArray(o.material) || g.morphAttributes.position || !g.attributes.position) { K.abandon = "maillage hors du cas prevu : " + (o.name || q); return false; } } }
+    while (R.m < solGalerie.length) {
+      var o2 = solGalerie[R.m], g2 = o2.geometry, M = R.mesh;
+      if (!M) { // preparation du maillage : memes tests d'entree que Mesh.raycast (r128) et Raycaster.intersectObject
+        M = R.mesh = { o: o2, ok: !!(o2.material && g2 && g2.isBufferGeometry && o2.layers.test(rayon.layers)) };
+        if (M.ok) { if (g2.boundingSphere === null) g2.computeBoundingSphere(); R.sph.copy(g2.boundingSphere).applyMatrix4(o2.matrixWorld); M.sph = R.sph.clone(); M.inv = new THREE.Matrix4().copy(o2.matrixWorld).invert();
+          M.idx = g2.index; M.pos = g2.attributes.position; var dr = g2.drawRange; M.deb = Math.max(0, dr.start); M.fin = Math.min(M.idx ? M.idx.count : M.pos.count, dr.start + dr.count);
+          var cote = o2.material.side; M.dos = cote === THREE.BackSide; M.cull = cote !== THREE.DoubleSide; M.passe = new Int8Array(N); R.t = M.deb; } }
+      if (M.ok) { var mw = o2.matrixWorld, idx = M.idx, pos = M.pos;
+        for (; R.t < M.fin; R.t += 3) {
+          if (((R.t / 3) & 255) === 0 && performance.now() - t0 > K.MS) { K.ms += performance.now() - t0; K.images++; return true; }
+          var ia = idx ? idx.getX(R.t) : R.t, ib = idx ? idx.getX(R.t + 1) : R.t + 1, ic = idx ? idx.getX(R.t + 2) : R.t + 2;
+          R.a.fromBufferAttribute(pos, ia); R.b.fromBufferAttribute(pos, ib); R.c.fromBufferAttribute(pos, ic);
+          R.wa.copy(R.a).applyMatrix4(mw); R.wb.copy(R.b).applyMatrix4(mw); R.wc.copy(R.c).applyMatrix4(mw);
+          var x0 = Math.min(R.wa.x, R.wb.x, R.wc.x) - K.EPS, x1 = Math.max(R.wa.x, R.wb.x, R.wc.x) + K.EPS, z0 = Math.min(R.wa.z, R.wb.z, R.wc.z) - K.EPS, z1 = Math.max(R.wa.z, R.wb.z, R.wc.z) + K.EPS;
+          var i0 = Math.max(0, Math.ceil((x0 - C.x0) / C.pas)), i1 = Math.min(C.nx - 1, Math.floor((x1 - C.x0) / C.pas)), j0 = Math.max(0, Math.ceil((z0 - C.z0) / C.pas)), j1 = Math.min(C.nz - 1, Math.floor((z1 - C.z0) / C.pas));
+          for (var jz = j0; jz <= j1; jz++) for (var ix = i0; ix <= i1; ix++) { var k = jz * C.nx + ix;
+            R.ray.origin.set(C.x0 + (k % C.nx) * C.pas, 3, C.z0 + Math.floor(k / C.nx) * C.pas); R.ray.direction.copy(BAS);
+            if (M.passe[k] === 0) { M.passe[k] = 2; if (R.ray.intersectsSphere(M.sph)) { R.loc.copy(R.ray).applyMatrix4(M.inv); if (g2.boundingBox === null || R.loc.intersectsBox(g2.boundingBox)) M.passe[k] = 1; } }
+            if (M.passe[k] !== 1) continue; K.essais++;
+            R.loc.copy(R.ray).applyMatrix4(M.inv);
+            var hit = M.dos ? R.loc.intersectTriangle(R.c, R.b, R.a, true, R.p) : R.loc.intersectTriangle(R.a, R.b, R.c, M.cull, R.p); if (hit === null) continue;
+            R.pw.copy(R.p).applyMatrix4(mw); var d = R.ray.origin.distanceTo(R.pw); if (d < 0 || d > 6) continue;
+            if (d < R.dist[k]) { R.dist[k] = d; R.y[k] = R.pw.y; K.touches++; } } } }
+      R.m++; R.mesh = null; }
+    for (var k2 = 0; k2 < N; k2++) if (R.dist[k2] !== Infinity) C.h[k2] = R.y[k2];
+    C.k = C.ordre.length; C.r = null; K.ms = Math.round(K.ms + performance.now() - t0); K.images++; K.fini = Math.round(performance.now()); return true; }
   function solGalerieEn(x, z) { var C = carteSol; if (!C.h) return SOL; var fx = Math.max(0, Math.min(C.nx - 1.001, (x - C.x0) / C.pas)), fz = Math.max(0, Math.min(C.nz - 1.001, (z - C.z0) / C.pas)), ix = Math.floor(fx), iz = Math.floor(fz), u = fx - ix, v = fz - iz, k = iz * C.nx + ix;
     return (C.h[k] * (1 - u) + C.h[k + 1] * u) * (1 - v) + (C.h[k + C.nx] * (1 - u) + C.h[k + C.nx + 1] * u) * v; }
   function solSous(x, z) { if (COLLISIONS) return COLLISIONS.solSous(x, z); var hs = SONDES.map(function (p) { var h = solGalerieEn(x + p[0], z + p[1]); oRay.set(x + p[0], pieds + 0.7, z + p[1]); rayon.set(oRay, BAS); rayon.far = 1.7;
@@ -2825,6 +2865,18 @@
   window.addEventListener("resize", taille); taille();
 
   var fluidite = { depart: 0, n: 0, somme: 0, fait: false, moyenne: 0, allege: false };
+  // v251 ALLEGE_MEMOIRE (ouverture lente sur tablette, 15 dec.) : un appareil lent passe en mode allege apres 100 images mesurees, une fois les
+  // travailleurs arrives (20 a 30 s apres l'entree) ; ce passage change ombres, vernis, personnages et roc : presque tous les nuanceurs se
+  // recompilaient une 2e fois, en pleine partie. L'appareil retient la decision (localStorage) : a la visite suivante il demarre directement
+  // en mode allege (meme rendu qu'il aurait eu de toute facon) et chaque nuanceur n'est compile qu'une fois. La mesure se fait quand meme :
+  // si l'appareil tient largement la cadence (mediane < OUBLIE_SOUS), il oublie la decision et la visite suivante repart en plein detail.
+  var ALLEGE_MEMOIRE = { ACTIF: true, CLE: "visite-allege", OUBLIE_SOUS: 0.020, etat: "non" };
+  try { window.__allegeMemoire = ALLEGE_MEMOIRE; } catch (e) {}
+  (function () { if (!ALLEGE_MEMOIRE.ACTIF) return; var v = null; try { v = localStorage.getItem(ALLEGE_MEMOIRE.CLE); } catch (e) {} if (v !== "1") return;
+    renderer.setPixelRatio(1); taille(); fluidite.allege = true; fluidite.memoire = true; ALLEGE_MEMOIRE.etat = "repris"; })();
+  function allegeRetenu() { if (!ALLEGE_MEMOIRE.ACTIF) return; try {
+      if (fluidite.allege && !fluidite.memoire) { localStorage.setItem(ALLEGE_MEMOIRE.CLE, "1"); ALLEGE_MEMOIRE.etat = "retenu"; }
+      else if (fluidite.memoire && fluidite.mediane < ALLEGE_MEMOIRE.OUBLIE_SOUS) { localStorage.removeItem(ALLEGE_MEMOIRE.CLE); ALLEGE_MEMOIRE.etat = "oublie"; } } catch (e) {} }
   var dernier = performance.now(), fmt = function (v) { return v.toFixed(1).replace(".", ","); }, affX = $("pos-x"), affZ = $("pos-z"), compte = 0;
   // ---- patch_socle_v46.js : le deplacement du visiteur en cinq fonctions (meme comportement qu'avant ; voir l'en-tete du patch)
   // patch_marche_v46.js : en vue avatar (AVM_CAP), le pas va le long du cap du corps (v = vitesse de avmVitesse x dt, jamais negative)
@@ -2837,7 +2889,8 @@
   function boucle(t) {
     var brut = (t - dernier) / 1000, dt = Math.min(0.05, brut); dernier = t;
     if (fluidite.depart && t > fluidite.depart && !fluidite.fait) { fluidite.n++; if (fluidite.n === 1) fluidite.ech = []; fluidite.ech.push(brut); fluidite.somme += brut; if (fluidite.n >= 100) { fluidite.fait = true; fluidite.moyenne = fluidite.somme / fluidite.n;
-        fluidite.mediane = fluidite.ech.slice().sort(function (a, b) { return a - b; })[Math.floor(fluidite.ech.length / 2)]; if (fluidite.mediane > 0.033) { projecteurs.forEach(function (l) { l.castShadow = false; }); renderer.setPixelRatio(1); taille(); fluidite.allege = true; } } }
+        fluidite.mediane = fluidite.ech.slice().sort(function (a, b) { return a - b; })[Math.floor(fluidite.ech.length / 2)]; if (fluidite.mediane > 0.033) { projecteurs.forEach(function (l) { l.castShadow = false; }); renderer.setPixelRatio(1); taille(); fluidite.allege = true; } allegeRetenu(); } }
+    if (fluidite.memoire) for (var pjm = 0; pjm < projecteurs.length; pjm++) projecteurs[pjm].castShadow = false;   // v251 : mode allege repris des la premiere image (meme les projecteurs ajoutes apres)
     var av = -manche.dy, co = manche.dx;
     if (touches.KeyW || touches.KeyZ || touches.ArrowUp) av += 1; if (touches.KeyS || touches.ArrowDown) av -= 1;
     if (touches.KeyD || touches.ArrowRight) co += 1; if (touches.KeyA || touches.KeyQ || touches.ArrowLeft) co -= 1;
@@ -22272,7 +22325,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "250-998c0741", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "251-998c0741", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
