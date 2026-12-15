@@ -289,7 +289,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 251</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 252</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -334,7 +334,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 251</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 252</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -355,7 +355,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 251</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 252</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -17341,6 +17341,355 @@
     K.maj = maj;
     function boucle() { if (enCours) return; enCours = true; (function f() { var on = false; try { on = maj(); } catch (e) { K.erreurs.push(String(e && e.message || e)); } if (on || K.actif || K.retour) requestAnimationFrame(f); else { enCours = false; el.hidden = true; } })(); }
   })();
+  // ---- inter_inspection_sse_v252.js (version 252, 2026-12-15) : utilisateur, avec le PDF « Formulaire inspection foreuse form Filout » : « ajoute ce
+  // formulaire inspection sur le power pack comme la carte de travail. doit etre interactif et offrir complément information. sera aussi utiliser
+  // pour créer des situation fictive dans lequel le travailleur devra trouvé les erreurs ».
+  // Source unique du formulaire : « Formulaire d'inspection des foreuses aux diamants (Santé-Sécurité et Environnement) Version FÉVRIER 2025 » de
+  // Machines Roger International (2 pages ; ce n'est PAS la fiche journaliere MA4657056 : c'est l'inspection faite par les inspecteurs #1 et #2).
+  //  - pages du PDF rendues a 100 ppp, recadrees (marge gauche gardee pour les reperes), webp en base 64 : inspection_sse_p01.txt, inspection_sse_p02.txt ;
+  //    cases Oui / Non, Action(s) requise(s), Resp., Echeance, Corrigee, en-tete et commentaires poses sur la grille de l'image (pixels releves sur ses traits) ;
+  //  - items en rouge sur le formulaire : « ITEMS EN ROUGE NON-CONFORMES = ARRÊT DES TRAVAUX IMMÉDIAT » ;
+  //  - complement d'information de chaque item (volet qui s'ouvre au clic sur la ligne) : seulement des liens vers des sources deja validees dans le
+  //    jeu (fiche MA4657056, carte MA4657078, procedure PRO-DD-ST-003) et le RSSM (S-2.1, r. 14, art. 36, 37, 70.1), plus « Voir dans la place de
+  //    travail » quand l'element existe dans la scene (repere bleu + fleche, comme la carte v220) ;
+  //  - SITUATION FICTIVE : 3 erreurs tirees au hasard parmi celles qu'on peut montrer sans rien inventer (un element reel de la scene est retire) ;
+  //    le travailleur fait le tour et coche Non (fiche vierge), ou corrige la fiche d'un inspecteur fictif qui a tout coche Oui. « Vérifier mes
+  //    réponses » : erreurs trouvees, manquees (repere pour aller voir), Non coches sans erreur prevue. La scene est remise en place a la fin.
+  // 3D : 3e pochette (feuille lettre) couchee sur le dessus du power pack, a cote de la carte de travail (cote fond du groupe). K.ACTIF = false : version 251.
+  (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
+    var IN = 0.0254, V3 = THREE.Vector3, K = { ACTIF: true, FICHIER: "inspection_sse.txt", P1: "inspection_sse_p01.txt", P2: "inspection_sse_p02.txt",
+      FEUILLE: [8.5 * IN, 11 * IN], POCHETTE: [9.25 * IN, 11.8 * IN], POSE: [8.47, -1.95], JEU: 0.002,
+      etat: "attente", ouvert: false, rep: {}, act: {}, resp: {}, ech: {}, cor: {}, ent: {}, com: "", img: {}, sel: null, sit: null, bilan: { ouvertures: 0 }, erreurs: [] };
+    I.inspectionSSE = K; try { window.__inspection252 = K; } catch (e) {} I.etat.inspectionSSE = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
+    var R56 = "Fiche d'inspection MA4657056", R78 = "Carte de travail MA4657078";
+    // ---- items du formulaire, mot pour mot (fautes comprises) ; p = page, y = [haut, bas] en pixels de l'image recadree ; r = rouge
+    // v = elements de la scene a aller voir ; ref = liens vers des sources deja validees
+    var SEC = [
+      { t: "Environnement (Accès et Site de forage)", L: [
+        { id: "e1", p: 1, y: [519, 582], q: "Propreté de la foreuse et de la place de travail", ref: [R78 + ", question 10 : « Est-ce que l’état et la propreté des lieux sont satisfaisants? »", R56 + ", avant démarrage 2 : « Éliminer toutes sources d’incendie (surplus d’huile, guenilles, carton) »"] },
+        { id: "e2", p: 1, y: [582, 644], q: "Etat du support de terrain, écaillage et 2 barres d'écaillage 8' et 12'", v: ["Galerie_Soutenement_V52_Toit"], ref: [R78 + ", question 14 : « Est-ce que les conditions de terrain sont conformes? (absence de support de terrain endommagé, absence de roche branlante, etc.) »", "RSSM (S-2.1, r. 14), art. 37 : barres d’écaillage (purgeage) d’au plus 3,6 m (12 pi), avec garde-main", "RSSM, art. 36 : celui qui sonde ou écaille reste en terrain déjà sondé et écaillé, en position stable, avec une voie de retraite dégagée"] },
+        { id: "e3", p: 1, y: [644, 705], q: "Plancher aucun morceau de bois chambranlant", v: ["Plancher"], ref: [R78 + ", question 12 : « Est-ce que les accès et la place de travail sont conformes? »", "Construction du plancher : procédure PRO-DD-ST-003 (menu « Construire le plancher » du jeu)"] },
+        { id: "e4", p: 1, y: [705, 767], q: "Marche et plancher avec gardes-corps en place si plus 12 pouces ou sur foreuse mobile", ref: [R78 + ", question 4 : « Est-ce que je suis exposé à une chute? »", "RSSM, art. 70.1 : sous terre, passerelle ou plate-forme à plus de 1 m du sol : garde-corps sur les côtés exposés aux chutes. Le formulaire demande plus : dès 12 pouces, ou sur foreuse mobile"] },
+        { id: "e5", p: 1, y: [767, 829], q: "Plan de forage sur place", ref: [R78 + ", question 21 : « Est-ce que j’ai les plans et devis de forage en main? »"] },
+        { id: "e6", p: 1, y: [829, 890], q: "Gestion de l'eau (flotte fonctionelle dans la tub à l'eau)", v: ["Piece_tubeEau"], ref: [R56 + ", avant démarrage 10 : « Fonctionnement de la flotte du réservoir d'eau »"] },
+        { id: "e7", p: 1, y: [890, 952], q: "Gestion des déchets (poubelle avec couvercle fermé)", v: ["Piece_poubelle"], ref: [R56 + ", avant démarrage 2 : « Éliminer toutes sources d’incendie (surplus d’huile, guenilles, carton) »"] }] },
+      { t: "Signalisation", L: [
+        { id: "s1", p: 1, y: [1041, 1103], q: "Insignes de sécurité adéquates,et aux endroits appropriés.", v: ["Porte_1801020"], ref: ["Dans la place de travail : affiches de la porte de la cage (interverrouillage, production sécuritaire) et affiche de la barricade de l’entrée"] },
+        { id: "s2", p: 1, y: [1103, 1165], q: "Barricade (ruban) jaune et lumières clignotantes", v: ["Entree_s00_001"], ref: [R78 + ", question 1 : « Est-ce que j’ai besoin de délimiter ma zone de travail? »", "Barricade de l’entrée : procédure PRO-DD-ST-003, p. 1"] }] },
+      { t: "Entreposage de Lubrifiant:", L: [
+        { id: "l1", p: 1, y: [1227, 1288], q: "Contenants de lubrifiants entreposés correctementt et dans un bac de rétention adéquat avec affiche 100 litres maximum", v: ["Piece_bacHuile"], ref: [R56 + ", avant démarrage 12 : « Trousse de déversement et bac de rétention (100 litres max) »"] },
+        { id: "l2", p: 1, y: [1288, 1350], q: "Signe de fuite? (rapporter au Dép. Environ.)", v: ["Groupe_hydraulique"], ref: [R56 + ", avant démarrage 7 : « Vérifier présence de fuites » ; après démarrage 1 : « Inspection visuelle des fuites »"] },
+        { id: "l3", p: 1, y: [1350, 1412], q: "Kit de déversement d'urgence présent et complet", v: ["Piece_trousseZenith"], ref: [R56 + ", avant démarrage 12 : « Trousse de déversement et bac de rétention (100 litres max) »"] }] },
+      { t: "EPI de l'équipe / Sécurité", L: [
+        { id: "p1", p: 1, y: [1500, 1562], q: "Casque de protection", ref: [R78 + ", question 7 : « ... les outils / équipements / élingues / échelles / EPI appropriés et sont-ils en bon état? »"] },
+        { id: "p2", p: 1, y: [1562, 1624], q: "Lunettes de sécurité", ref: [R78 + ", question 7 (EPI appropriés et en bon état)"] },
+        { id: "p3", p: 1, y: [1624, 1685], q: "Protection auditive", ref: [R78 + ", question 7 (EPI appropriés et en bon état)"] },
+        { id: "p4", p: 1, y: [1685, 1747], q: "Vêtements adéquats (bandes réfléchissantes conformes, ceinture, clé à molette)", ref: [R78 + ", question 7 (EPI appropriés et en bon état)"] },
+        { id: "p5", p: 1, y: [1747, 1809], q: "Cadenas personnel", ref: [R78 + ", question 8 : « Est-ce que j’ai besoin de contrôler des sources d’énergie? (électrique, pneumatique, hydraulique, résiduelle, etc.) »"] }] },
+      { t: "Ménage / propreté de la foreuse", L: [
+        { id: "m1", p: 1, y: [1900, 1961], q: "Entrée et allée en bonne condition / non encombrée", v: ["Entree_s00_001"], ref: [R78 + ", question 12 : « Est-ce que les accès et la place de travail sont conformes? »"] },
+        { id: "m2", p: 1, y: [1961, 2023], q: "Aucun danger d'accrochage", ref: [R78 + ", question 10 (état et propreté des lieux) et question 12 (accès conformes)"] },
+        { id: "m3", p: 1, y: [2023, 2085], q: "Aucune surface inégale", ref: [R78 + ", question 12 (accès et place de travail conformes)"] },
+        { id: "m4", p: 1, y: [2085, 2147], q: "Aucune surface glissante", ref: [R78 + ", question 10 (état et propreté des lieux)"] },
+        { id: "m5", p: 1, y: [2147, 2208], q: "Éclairage suffisant (minimum 2 lumières)", ref: ["Le formulaire fixe le minimum : 2 lumières"] }] },
+      { t: "Équipement d'urgence / Prévention des Incendies", L: [
+        { id: "u1", p: 1, y: [2295, 2357], q: "Détecteur de gaz positionné selon exigences (au trou, entre mât et contrôles)", ref: [R78 + ", question 15 : ventilation conforme (« absence de gaz »)", R78 + ", couverture : « Numéro du détecteur de gaz »"] },
+        { id: "u2", p: 1, y: [2357, 2418], q: "Extincteurs accéssibles et bien dégagés (2 par foreuse )", v: ["Poste_secours_15"], ref: [R56 + ", avant démarrage 11 (item rouge) : « Vérifier extincteur (2) (goupille, scellé, indicateur, fiche d'inspection) 1 en bon état »", R78 + ", question 19 : « Quel est l’endrois de l’extincteur le plus près? »"] },
+        { id: "u3", p: 1, y: [2418, 2480], q: "Bon état des extincteurs et dates", v: ["Poste_secours_15"], ref: [R56 + ", avant démarrage 11 (item rouge) : goupille, scellé, indicateur, fiche d'inspection"] },
+        { id: "u4", p: 1, y: [2480, 2542], q: "Connaissance de la proximité d'un refuge, tente de survie ou autosauveteur", ref: [R78 + ", question 18 : « Quel est l’endroit du refuge le plus près? »"] },
+        { id: "u5", p: 2, y: [17, 79], q: "Accès facile au matériel d'urgence (trousse premier soins) et eye wash (2X)", v: ["Poste_secours_4"], ref: [R56 + ", avant démarrage 13 : « Trousse de premiers soins et bouteille lave-yeux »"] },
+        { id: "u6", p: 2, y: [79, 141], q: "Trousse d'urgence avec sceau", ref: [] },
+        { id: "u7", p: 2, y: [141, 202], q: "Boîte de cadenassage complète (procédures, cadenas série, sceau, étiquettes, status)", ref: [R56 + ", avant démarrage 25 : « Boîte de cadenassage »"] },
+        { id: "u8", p: 2, y: [202, 264], q: "Appareils de protection respiratoire en nombre suffisantet travailleurs formés", r: 1, ref: [] }] },
+      { t: "Équipement", L: [
+        { id: "q1", p: 2, y: [364, 426], q: "Bouton d'arrêt d'urgence (Power Pack 600v )   (test)", r: 1, v: ["Groupe_hydraulique"], ref: [R56 + ", après démarrage 6 (item rouge) : « Vérifier fonctionnement des arrêts d'urgence »"] },
+        { id: "q2", p: 2, y: [426, 488], q: "Bouton d'arrêt d'urgence (Table Contrôle-coupure hydraulique)   (test)", r: 1, ref: [R56 + ", après démarrage 6 (item rouge) : « Vérifier fonctionnement des arrêts d'urgence »"] },
+        { id: "q3", p: 2, y: [488, 550], q: "Pull corde ( bouton d'arrêt d'urgence à proximité de la foreuse) (test)", r: 1, v: ["Arret_urgence_cable_v185"], ref: [R56 + ", après démarrage 5 (item rouge) : « Essai de la pull cord et du bouton de réarmement »"] },
+        { id: "q4", p: 2, y: [550, 611], q: "Deadmen ( coupure hydraulique ) (test)", r: 1, v: ["Dead_man"], ref: [R56 + ", après démarrage 7 (item rouge) : « Fonctionnement de l'interlock de la porte et du deadman »"] },
+        { id: "q5", p: 2, y: [611, 673], q: "Interlock-porte  (coupure de la rotation) (test)", r: 1, v: ["Porte_1801020"], ref: [R56 + ", après démarrage 7 (item rouge) : « Fonctionnement de l'interlock de la porte et du deadman »"] },
+        { id: "q6", p: 2, y: [673, 735], q: "État général de l'unité de pompage (tub, pompe, etc.)", v: ["Piece_tubeEau"], ref: [R56 + ", avant démarrage 8, 9, 10 : huile de la pompe à eau, régulateur de pression (pop valve), flotte du réservoir ; après démarrage 8 : bruits de la pompe à eau"] },
+        { id: "q7", p: 2, y: [735, 797], q: "Toutes les parties en rotation sont protégées par des gardes", v: ["Groupe_hydraulique"], ref: [R56 + ", avant démarrage 3 : « Garde sur powerpack en place »"] },
+        { id: "q8", p: 2, y: [797, 858], q: "Reflex, Surveytech, Willy Waller etc... bien rangés", ref: [] },
+        { id: "q9", p: 2, y: [858, 920], q: "Échelle disponible et attachée", ref: [R78 + ", question 7 (outils / équipements / élingues / échelles / EPI)"] },
+        { id: "q10", p: 2, y: [920, 982], q: "Outils propres et en bonne condition et bien rangés", v: ["Piece_rackOutils"], ref: [R78 + ", question 7 (outils / équipements en bon état)"] },
+        { id: "q11", p: 2, y: [982, 1044], q: "Câble 600 V bien accroché et ne touche à rien qui pourrait l'endommager", v: ["Coupleur_600V"], ref: [R56 + ", avant démarrage 4 (item rouge) : « État du panneau et du câble électrique 600 V »"] },
+        { id: "q12", p: 2, y: [1044, 1105], q: "Le cable-carottier (wireline) en bonne condition, pas de brins libres", ref: [R56 + ", avant démarrage 19 : « État du câble carottier et garde en place »"] },
+        { id: "q13", p: 2, y: [1105, 1167], q: "Tuyaux hydrauliques en bonne condition avec gaines bien positionnées", v: ["Groupe_hydraulique"], ref: [R56 + ", avant démarrage 6 : « Gaines sur boyaux hydrauliques en place et en bon état »"] },
+        { id: "q14", p: 2, y: [1167, 1229], q: "Chevalement de la tour (pattes) installé adéquatement et attaché", v: ["Pattes_v68_rouge"], ref: [R56 + ", avant démarrage 18 : « Support de la tour en place et serré correctement »"] },
+        { id: "q15", p: 2, y: [1229, 1290], q: "Support à rod de forage présent, chaine en place et bon angle de 75-80 degrés", v: ["Rack_tiges001"], ref: [R56 + ", avant démarrage 24 : « Vérifier support à tige (ancrage, chaîne, angle 75-80 degrés, disposition) »"] },
+        { id: "q16", p: 2, y: [1290, 1352], q: "Clôtures et porte minmum 6 pieds minimum", v: ["Cloture_cage001"], ref: [R56 + ", avant démarrage 14 : « État des clôtures et de la porte (aucune ouverture dans la clôture) »"] }] }];
+    var ITEMS = [], parId = {}; SEC.forEach(function (s) { s.L.forEach(function (x) { x.sec = s.t; ITEMS.push(x); parId[x.id] = x; }); }); K.ITEMS = ITEMS;
+    // ---- erreurs qu'on peut montrer dans la scene sans rien inventer : un element reel est retire (rendu invisible), puis remis
+    var ERREURS = [
+      { id: "lampes", item: "s2", cache: ["Entree_s00_020", "Entree_s00_026"], dit: "Les deux lumières clignotantes de la barricade de l’entrée ne sont pas en place." },
+      { id: "affiche100", item: "l1", cache: ["chaudieres-5-gal_bac-affiche"], dit: "Le bac de rétention des chaudières d’huile n’a plus son affiche « 100 litres maximum »." },
+      { id: "zenith", item: "l3", cache: ["Piece_trousseZenith"], dit: "La trousse de déversement (baril Zenith, galerie près de la palette) n’est pas là." },
+      { id: "poubelle", item: "e7", cache: ["Piece_poubelle"], dit: "Pas de poubelle avec couvercle dans la place de travail." },
+      { id: "interverrou", item: "s1", cache: ["Affiche_Important_Interverrouillage"], dit: "L’affiche « Important : interverrouillage » manque sur la porte de la cage." },
+      { id: "extincteur", item: "u3", cache: ["Poste_secours_18", "Poste_secours_24", "Poste_secours_25", "Poste_secours_26", "Poste_secours_27"], dit: "L’extincteur du poste de secours n’a ni manomètre (indicateur) ni étiquette d’inspection (dates)." },
+      { id: "trousse", item: "u5", cache: ["Poste_secours_4", "Poste_secours_5", "Poste_secours_6", "Poste_secours_7", "Poste_secours_8", "Poste_secours_9", "Poste_secours_10", "Poste_secours_11", "Poste_secours_12"], dit: "La trousse de premiers soins et les bouteilles de rince-œil manquent au poste de secours." },
+      { id: "pullcord", item: "q3", cache: ["Arret_urgence_cable_v185"], dit: "L’arrêt d’urgence à câble (pull corde) le long du mât n’est pas installé. Item rouge : arrêt des travaux immédiat." },
+      { id: "cloture", item: "q16", cache: ["Cloture_cage001"], dit: "Les panneaux de clôture de la cage, de chaque côté de la porte, ne sont pas en place : la cage est ouverte." }];
+    K.ERREURS = ERREURS;
+
+    // ---- grille de l'image (pixels de l'image recadree de 1930 de large ; page 1 : 2560 de haut, page 2 : 1660)
+    var LW = 1930, PH = { 1: 2560, 2: 1660 }, CO = [650, 696], CN = [696, 737], CA = [737, 1390], CR = [1390, 1679], CE = [1679, 1793], CC = [1793, 1907], CL = [90, 650];
+    var ENT = [ // en-tete : cle, libelle, [x0, y0, x1, y1]
+      ["date", "Date", [235, 153, 648, 195]], ["insp1", "Inspecteur #1", [330, 195, 648, 235]], ["insp2", "Inspecteur #2", [330, 235, 648, 280]], ["foreur", "Foreur", [240, 280, 648, 318]],
+      ["aide", "Aide-foreur", [300, 318, 648, 361]], ["loc", "Localisation", [860, 153, 1388, 195]], ["contrat", "contrat", [815, 195, 1388, 235]], ["insp2b", "Inspecteur #2 (suite)", [652, 235, 1388, 280]],
+      ["noFor", "Numéro de la foreuse", [945, 280, 1388, 318]], ["contre", "Contremaître", [880, 318, 1388, 361]], ["lg0", "Ligne libre", [92, 361, 648, 397]], ["lg1", "Ligne libre", [652, 361, 1388, 397]]];
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+    function pc(v, t) { return (v / t * 100).toFixed(3) + "%"; }
+    function boite(p, x0, y0, x1, y1) { return "left:" + pc(x0, LW) + ";top:" + pc(y0, PH[p]) + ";width:" + pc(x1 - x0, LW) + ";height:" + pc(y1 - y0, PH[p]); }
+
+    var st = document.createElement("style"); st.textContent = [
+      "#insp252{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));background:rgba(8,10,12,.7)}",
+      "#insp252[hidden]{display:none}",
+      "#insp252 button{font:inherit;text-transform:none;letter-spacing:0;min-height:0;min-width:0;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}",
+      "#insp252 .s-feuille{position:relative;width:min(1100px,100%);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#2b2d2f;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.55);padding:10px 10px 0;font:400 14px/1.3 var(--f-texte);text-transform:none;letter-spacing:0;color:#1d1d1b}",
+      "#insp252 .s-pages{display:flex;flex-direction:column;gap:6px;min-width:min-content}",
+      "#insp252 .s-page{position:relative;width:100%;min-width:760px;container-type:inline-size;background:#fff no-repeat 0 0/100% 100%;box-shadow:0 2px 8px rgba(0,0,0,.4)}",
+      "#insp252 .s-page.p1{aspect-ratio:1930/2560}#insp252 .s-page.p2{aspect-ratio:1930/1660}",
+      "#insp252 .s-attente{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6b6a64;font-size:15px}",
+      "#insp252 .z{position:absolute;box-sizing:border-box;margin:0}",
+      "#insp252 .s-ligne{border:0;border-radius:0;background:transparent;padding:0;cursor:pointer;touch-action:manipulation}",
+      "#insp252 .s-ligne:hover,#insp252 .s-ligne:focus-visible{background:rgba(10,143,208,.12);outline:none}",
+      "#insp252 .s-ligne.sel{background:rgba(242,183,5,.22);box-shadow:inset 0 0 0 .25cqw #f2b705}",
+      "#insp252 .s-on{border:0;border-radius:0;background:transparent;padding:0;cursor:pointer;touch-action:manipulation}",
+      "#insp252 .s-on:hover,#insp252 .s-on:focus-visible{background:rgba(10,143,208,.16);outline:none}",
+      "#insp252 .s-on[aria-pressed=true]::after{content:'✕';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 2.2cqw/1 var(--f-texte);color:#1c3d8f}",
+      "#insp252 .s-on.cor[aria-pressed=true]::after{content:'✓'}",
+      "#insp252 input.z,#insp252 textarea.z{border:0;border-radius:0;background:transparent;color:#1c3d8f;font:500 1.35cqw/1.15 var(--f-texte);padding:0 .5cqw;outline:none;min-width:0;resize:none}",
+      "#insp252 input.z:hover,#insp252 textarea.z:hover{background:rgba(10,143,208,.06)}#insp252 input.z:focus,#insp252 textarea.z:focus{background:rgba(10,143,208,.1)}",
+      "#insp252 .flash{animation:i252f 1.4s ease-out}@keyframes i252f{0%,45%{background:rgba(242,183,5,.5)}100%{background:transparent}}",
+      "#insp252 .s-pin{border:0;border-radius:50%;padding:0;background:#2f74d0;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 .2cqw #fff,0 .15cqw .6cqw rgba(0,0,0,.35);touch-action:manipulation;font:700 1.5cqw/1 var(--f-texte)}",
+      "#insp252 .s-pin.ok{background:#1f9b48}#insp252 .s-pin.ko{background:#d4202a}",
+      "#insp252 .s-x{position:absolute;top:14px;right:14px;z-index:3;width:40px;height:40px;border-radius:50%;border:0;background:rgba(20,23,26,.75);color:#fff;font-size:24px;line-height:1;padding:0;cursor:pointer}",
+      "#insp252 .s-ban{margin:0 0 8px;padding:10px 60px 10px 14px;border-radius:4px;background:#f2b705;color:#14171a;font-weight:600;font-size:15px}",
+      "#insp252 .s-ban b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}",
+      "#insp252 .s-pied{position:sticky;left:0;bottom:0;margin:10px -10px 0;padding:10px 14px 12px;background:#1f2225;color:#e9edf0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:2}",
+      "#insp252 .s-reste{flex:1 1 240px;margin:0;font-size:14px}",
+      "#insp252 .s-b{flex:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#e9edf0;font-weight:700;font-size:15px;padding:11px 16px;cursor:pointer}",
+      "#insp252 .s-b.fort{border:0;background:#e9edf0;color:#14171a}#insp252 .s-b.jaune{border:0;background:#f2b705;color:#14171a}",
+      "#insp252 .s-b:hover,#insp252 .s-b:focus-visible{outline:2px solid #f2b705;outline-offset:1px}",
+      // volet d'une ligne : grosses cases au doigt, champs, complement d'information
+      "#insp252 .s-volet{position:sticky;bottom:64px;z-index:2;margin:8px 0 0;background:#fbfaf5;color:#1d1d1b;border-radius:8px;box-shadow:0 -6px 24px rgba(0,0,0,.45);padding:12px 14px 14px;max-height:min(62vh,560px);overflow:auto}",
+      "#insp252 .s-volet[hidden]{display:none}",
+      "#insp252 .v-tete{display:flex;gap:10px;align-items:flex-start}#insp252 .v-tete p{flex:1;margin:0}",
+      "#insp252 .v-sec{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6b6a64}",
+      "#insp252 .v-q{font-weight:700;font-size:16px}#insp252 .v-q.r{color:#fff;background:#e00;padding:2px 6px;border-radius:3px;display:inline}",
+      "#insp252 .v-f{border:0;background:rgba(29,29,27,.1);color:#1d1d1b;border-radius:50%;width:36px;height:36px;font-size:22px;line-height:1;cursor:pointer;flex:none;padding:0}",
+      "#insp252 .v-cor input{accent-color:#1c3d8f;-webkit-appearance:checkbox;appearance:auto;background:#fff;border:1px solid #1d1d1b}",
+      "#insp252 .v-rep{display:flex;gap:8px;margin:10px 0 8px;flex-wrap:wrap}",
+      "#insp252 .v-rep button{flex:1 1 90px;border:2px solid #1d1d1b;background:#fff;color:#1d1d1b;border-radius:6px;padding:10px;font-weight:700;font-size:16px;cursor:pointer}",
+      "#insp252 .v-rep button[aria-pressed=true]{background:#1c3d8f;border-color:#1c3d8f;color:#fff}#insp252 .v-rep button.n[aria-pressed=true]{background:#d4202a;border-color:#d4202a}",
+      "#insp252 .v-ch{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}#insp252 .v-ch label{font-size:12px;color:#3a3a36;display:block}#insp252 .v-ch .large{grid-column:1/-1}",
+      "#insp252 .v-ch input[type=text]{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #9a988f;background:transparent;color:#1c3d8f;font:500 16px/1.25 var(--f-texte);padding:4px 2px;outline:none}",
+      "#insp252 .v-ch input[type=text]:focus{border-color:#0a8fd0;background:rgba(10,143,208,.06)}",
+      "#insp252 .v-cor{display:flex;align-items:center;gap:8px;font-size:15px;padding-top:14px}#insp252 .v-cor input{width:22px;height:22px}",
+      "#insp252 .v-info{margin:12px 0 0;padding:10px 12px;background:#eef3f9;border-left:4px solid #2f74d0;border-radius:4px;font-size:14px}",
+      "#insp252 .v-info h3{margin:0 0 6px;font:700 13px/1.2 var(--f-texte);letter-spacing:.06em;text-transform:uppercase;color:#1c3d8f}",
+      "#insp252 .v-info ul{margin:0;padding-left:18px}#insp252 .v-info li{margin:3px 0}",
+      "#insp252 .v-rouge{margin:10px 0 0;padding:8px 12px;background:#e00;color:#fff;font-weight:700;border-radius:4px;font-size:14px}",
+      "#insp252 .v-voir{margin-top:10px;border:0;border-radius:999px;background:#2f74d0;color:#fff;font-weight:700;font-size:15px;padding:10px 16px;cursor:pointer}",
+      "#insp252 .v-bilan h3{margin:0 0 8px;font:700 18px/1.2 var(--f-titre);text-transform:uppercase}",
+      "#insp252 .v-bilan ul{list-style:none;margin:0 0 10px;padding:0}#insp252 .v-bilan li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #dedcd3}",
+      "#insp252 .v-bilan li > i{font-style:normal;font-weight:700;width:22px;flex:none;text-align:center}#insp252 .v-bilan li.ok > i{color:#1f9b48}#insp252 .v-bilan li.ko > i{color:#d4202a}#insp252 .v-bilan li.neutre > i{color:#9a6b00}",
+      "#insp252 .v-bilan li div{flex:1}#insp252 .v-bilan li small{display:block;color:#5d5c56}#insp252 .v-bilan li button{flex:none;border:0;border-radius:999px;background:#2f74d0;color:#fff;font-weight:700;padding:7px 12px;cursor:pointer}",
+      "#insp252 .v-choix button{display:block;width:100%;text-align:left;margin:0 0 8px;border:2px solid #1d1d1b;background:#fff;color:#1d1d1b;border-radius:8px;padding:12px 14px;cursor:pointer;font-size:15px}",
+      "#insp252 .v-choix button b{display:block;font-size:16px}",
+      "@media (max-width:699px){#insp252{padding:0}#insp252 .s-feuille{border-radius:0;height:100%}#insp252 .s-page{min-width:720px}#insp252 .s-volet{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:12px 12px 0 0;max-height:72vh;padding-bottom:max(14px,env(safe-area-inset-bottom))}#insp252 .s-feuille.v-ouvert .s-pied{display:none}#insp252 .s-reste{flex-basis:100%}#insp252 .v-ch{grid-template-columns:1fr}}",
+      "html.insp252 #hud88,html.insp252 #hud88 *,html.insp252 #ronde213,html.insp252 #guide220{visibility:hidden!important}",
+      // guidage vers un element de la scene (meme habillage que inter_carte_guide_v220.js)
+      "#guide252{position:fixed;left:0;top:0;z-index:7;pointer-events:none;color:#fff;font:600 13px/1.2 var(--f-texte,system-ui),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.7)}",
+      "#guide252[hidden]{display:none}",
+      "#guide252 .g-f{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;filter:drop-shadow(0 0 4px #4b95ff) drop-shadow(0 1px 2px rgba(0,0,0,.8))}#guide252 .g-f svg{width:100%;height:100%}",
+      "#guide252 .g-f.ici{animation:g252b 1s ease-in-out infinite}@keyframes g252b{0%,100%{margin-top:-30px}50%{margin-top:-18px}}",
+      "#guide252 .g-t{position:absolute;left:0;top:0;white-space:nowrap;padding:5px 9px;border:1px solid rgba(255,255,255,.28);border-radius:10px;background:rgba(14,16,20,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#guide252 .g-t em{font-style:normal;color:#9cc6ff}",
+      "#guide252 .g-x{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(14,16,20,.62);color:#fff;font:600 13px/1 var(--f-texte,system-ui),sans-serif;padding:9px 14px;cursor:pointer;box-shadow:none;text-transform:none;letter-spacing:0}",
+      "html.insp252 #guide252,html.carte192 #guide252,html.fiche199 #guide252{visibility:hidden}",
+      "@media (max-width:699px){#guide252 .g-x{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;bottom:max(70px,calc(env(safe-area-inset-bottom) + 56px))}}"].join("\n");
+    document.head.appendChild(st);
+
+    var el = document.createElement("div"); el.id = "insp252"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-label", "Formulaire d'inspection des foreuses aux diamants (Santé-Sécurité et Environnement), février 2025");
+    function fond(p) { return K.img[p] ? ' style="background-image:url(' + K.img[p] + ')"' : ""; }
+    function champ(p, x0, y0, x1, y1, attr, val, aria, max) { return '<input type="text" class="z" style="' + boite(p, x0, y0, x1, y1) + '" ' + attr + ' maxlength="' + (max || 60) + '" aria-label="' + esc(aria) + '" value="' + esc(val) + '">'; }
+    function page(p) { var h = "";
+      if (!K.img[p]) return '<p class="s-attente">Chargement du formulaire…</p>';
+      if (p === 1) ENT.forEach(function (e) { var b = e[2]; h += champ(1, b[0], b[1] + 2, b[2], b[3] - 2, 'data-e="' + e[0] + '"', K.ent[e[0]], e[1], 40); });
+      ITEMS.forEach(function (x) { if (x.p !== p) return; var y0 = x.y[0], y1 = x.y[1], m = (y0 + y1) / 2, r = 24, R = K.res && K.res.items[x.id];
+        h += '<button type="button" class="z s-ligne' + (K.sel === x.id ? " sel" : "") + '" id="i252-' + x.id + '" style="' + boite(p, CL[0], y0 + 1, CL[1], y1 - 1) + '" data-l="' + x.id + '" aria-label="' + esc(x.q + " : remplir et complément d'information") + '"></button>';
+        if (R) h += '<span class="z s-pin ' + R + '" style="' + boite(p, 45 - r, m - r, 45 + r, m + r) + '" aria-hidden="true">' + (R === "ok" ? "✓" : "!") + "</span>";
+        ["o", "n"].forEach(function (v) { var c = v === "o" ? CO : CN;
+          h += '<button type="button" class="z s-on" style="' + boite(p, c[0] + 1, y0 + 2, c[1] - 1, y1 - 2) + '" data-q="' + x.id + '" data-v="' + v + '" aria-pressed="' + (K.rep[x.id] === v) + '" aria-label="' + esc(x.q + " : " + (v === "o" ? "oui" : "non")) + '"></button>'; });
+        h += '<textarea class="z" rows="2" style="' + boite(p, CA[0] + 2, y0 + 2, CA[1] - 2, y1 - 2) + '" data-a="' + x.id + '" maxlength="140" aria-label="' + esc(x.q + " : action(s) requise(s)") + '">' + esc(K.act[x.id]) + "</textarea>";
+        h += champ(p, CR[0] + 2, y0 + 2, CR[1] - 2, y1 - 2, 'data-r="' + x.id + '"', K.resp[x.id], x.q + " : responsable", 30);
+        h += champ(p, CE[0] + 2, y0 + 2, CE[1] - 2, y1 - 2, 'data-h="' + x.id + '"', K.ech[x.id], x.q + " : échéance", 12);
+        h += '<button type="button" class="z s-on cor" style="' + boite(p, CC[0] + 2, y0 + 2, CC[1] - 2, y1 - 2) + '" data-c="' + x.id + '" aria-pressed="' + !!K.cor[x.id] + '" aria-label="' + esc(x.q + " : corrigée") + '"></button>'; });
+      if (p === 2) h += '<textarea class="z" style="' + boite(2, 92, 1537, 1905, 1640) + '" data-k="com" maxlength="400" aria-label="Commentaires généraux">' + esc(K.com) + "</textarea>";
+      return h; }
+    function banniere() { var S = K.sit; if (!S) return "";
+      return '<p class="s-ban"><b>Situation fictive · ' + (S.mode === "corrige" ? "fiche à corriger" : "fiche vierge") + "</b>" + (S.mode === "corrige"
+        ? "Un inspecteur a rempli cette fiche, mais il a laissé passer " + S.err.length + " erreurs. Fais le tour de la place de travail, trouve-les, change sa réponse pour Non et écris l’action requise."
+        : S.err.length + " erreurs ont été placées dans la place de travail. Fais le tour, coche Non aux items non conformes et écris l’action requise.") + "</p>"; }
+    function dessine() { var f0 = el.querySelector(".s-feuille"), sy = f0 ? f0.scrollTop : 0, sx = f0 ? f0.scrollLeft : 0;
+      el.innerHTML = '<div class="s-feuille" tabindex="-1"><button type="button" class="s-x" data-b="ferme" aria-label="Fermer le formulaire">×</button>' + banniere() +
+        '<div class="s-pages"><div class="s-page p1"' + fond(1) + ">" + page(1) + '</div><div class="s-page p2"' + fond(2) + ">" + page(2) + "</div></div>" +
+        '<div class="s-volet" hidden></div><div class="s-pied"><p class="s-reste" aria-live="polite"></p>' + boutons() + "</div></div>";
+      var f = el.querySelector(".s-feuille"); f.scrollTop = sy; f.scrollLeft = sx; majPied(); if (K.vue) montre(K.vue); }
+    function boutons() { if (K.sit) return (K.res ? "" : '<button type="button" class="s-b jaune" data-b="verifie">Vérifier mes réponses</button>') + '<button type="button" class="s-b" data-b="finsit">Terminer la situation</button><button type="button" class="s-b fort" data-b="ferme">Fermer</button>';
+      return '<button type="button" class="s-b" data-b="choix">Situation fictive</button><button type="button" class="s-b" data-b="efface">Effacer</button><button type="button" class="s-b fort" data-b="ferme">Fermer</button>'; }
+    function nRep() { return ITEMS.filter(function (x) { return K.rep[x.id]; }).length; }
+    function majPied() { var r = el.querySelector(".s-reste"); if (!r) return; var n = nRep(), rouges = ITEMS.filter(function (x) { return x.r && K.rep[x.id] === "n"; });
+      r.innerHTML = rouges.length ? '<b style="color:#ff6b6b">Item rouge non conforme : arrêt des travaux immédiat.</b> ' : "";
+      r.innerHTML += esc(n + " items sur " + ITEMS.length + " répondus. Touche une ligne pour la remplir et voir le complément d’information."); }
+
+    // ---- volet d'une ligne
+    function volet() { return el.querySelector(".s-volet"); }
+    function montre(v) { K.vue = v; var V = volet(); if (!V) return; var Fe = el.querySelector(".s-feuille"); if (Fe) Fe.classList.toggle("v-ouvert", !!v); if (!v) { V.hidden = true; V.innerHTML = ""; return; } V.hidden = false;
+      if (v === "choix") { V.innerHTML = '<div class="v-tete"><p><span class="v-sec">Situation fictive</span><span class="v-q">Choisis l’exercice</span></p><button type="button" class="v-f" data-b="vferme" aria-label="Fermer">×</button></div>' +
+          '<div class="v-choix" style="margin-top:10px"><button type="button" data-b="sit" data-m="vierge"><b>Trouver les erreurs</b>3 erreurs sont placées au hasard dans la place de travail. Fiche vierge : à toi de l’inspecter.</button>' +
+          '<button type="button" data-b="sit" data-m="corrige"><b>Corriger la fiche d’un inspecteur</b>La fiche est déjà remplie, tout à « Oui ». Trouve les 3 erreurs qu’il a laissé passer.</button></div>'; return; }
+      if (v === "bilan") { V.innerHTML = bilanHtml(); return; }
+      var x = parId[v]; if (!x) { montre(null); return; }
+      var h = '<div class="v-tete"><p><span class="v-sec">' + esc(x.sec) + '</span><span class="v-q' + (x.r ? " r" : "") + '">' + esc(x.q) + '</span></p><button type="button" class="v-f" data-b="vferme" aria-label="Fermer le volet">×</button></div>';
+      h += '<div class="v-rep"><button type="button" class="o" data-q="' + x.id + '" data-v="o" aria-pressed="' + (K.rep[x.id] === "o") + '">Oui (conforme)</button><button type="button" class="n" data-q="' + x.id + '" data-v="n" aria-pressed="' + (K.rep[x.id] === "n") + '">Non</button></div>';
+      h += '<div class="v-ch"><label class="large">Action(s) requise(s)<input type="text" data-a="' + x.id + '" maxlength="140" value="' + esc(K.act[x.id]) + '"></label>' +
+        '<label>Resp.<input type="text" data-r="' + x.id + '" maxlength="30" value="' + esc(K.resp[x.id]) + '"></label><label>Échéance<input type="text" data-h="' + x.id + '" maxlength="12" value="' + esc(K.ech[x.id]) + '"></label>' +
+        '<label class="v-cor large"><input type="checkbox" data-c="' + x.id + '"' + (K.cor[x.id] ? " checked" : "") + "> Corrigée</label></div>";
+      if (x.r) h += '<p class="v-rouge">Item rouge : non conforme = arrêt des travaux immédiat (formulaire).</p>';
+      h += '<div class="v-info"><h3>Complément d’information</h3>' + (x.ref.length ? "<ul>" + x.ref.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" : "<p style=\"margin:0\">Le formulaire seulement : aucune autre source validée dans le jeu pour cet item.</p>") +
+        (cibles(x).length ? '<button type="button" class="v-voir" data-b="voir" data-l="' + x.id + '">Voir dans la place de travail</button>' : "") + "</div>";
+      V.innerHTML = h; }
+    function choisit(id) { K.sel = id; var a = el.querySelectorAll(".s-ligne"); for (var i = 0; i < a.length; i++) a[i].classList.toggle("sel", a[i].getAttribute("data-l") === id); montre(id); }
+    function repond(id, v) { K.rep[id] = K.rep[id] === v ? "" : v; var bs = el.querySelectorAll('[data-q="' + id + '"]'); for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", bs[i].getAttribute("data-v") === K.rep[id] ? "true" : "false");
+      var x = parId[id]; if (x && x.r && K.rep[id] === "n") I.message("Item rouge non conforme : arrêt des travaux immédiat.", 4000); majPied(); }
+    function synchro(t, v) { // un meme champ existe sur la page et dans le volet
+      ["data-a", "data-r", "data-h"].forEach(function (a) { if (!t.hasAttribute(a)) return; var id = t.getAttribute(a); (a === "data-a" ? K.act : a === "data-r" ? K.resp : K.ech)[id] = v;
+        var o = el.querySelectorAll("[" + a + '="' + id + '"]'); for (var i = 0; i < o.length; i++) if (o[i] !== t) o[i].value = v; }); }
+
+    // ---- situation fictive
+    var caches = [];
+    function objet(n) { return scene.getObjectByName(n); }
+    function tire(n) { var L = ERREURS.slice(), o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
+    function demarreSit(mode, ids) { finSit(true); efface(true); var err = ids ? ids.map(function (i) { return ERREURS.filter(function (e) { return e.id === i; })[0]; }).filter(Boolean) : tire(3);
+      err.forEach(function (e) { e.cache.forEach(function (n) { var o = objet(n); if (o && o.visible) { o.visible = false; caches.push(o); } }); });
+      K.sit = { mode: mode, err: err, debut: Date.now() }; K.res = null; K.bilan.situations = (K.bilan.situations || 0) + 1;
+      if (mode === "corrige") { ITEMS.forEach(function (x) { K.rep[x.id] = "o"; }); K.ent.insp1 = "Inspecteur (situation fictive)"; K.ent.date = new Date().toLocaleDateString("fr-CA"); K.ent.noFor = "STM-1500"; }
+      K.vue = null; dessine(); var f = el.querySelector(".s-feuille"); if (f) f.scrollTop = 0;
+      I.message("Situation fictive : " + err.length + " erreurs dans la place de travail. Ferme le formulaire et fais le tour.", 5000); return err.map(function (e) { return e.id; }); }
+    function finSit(silence) { caches.forEach(function (o) { o.visible = true; }); caches = []; if (!K.sit) return; K.sit = null; K.res = null; G.arrete(); if (!silence) { K.vue = null; dessine(); } }
+    function verifie() { var S = K.sit; if (!S) return null; var R = { items: {}, trouvees: [], manquees: [], autres: [] }, vises = {};
+      S.err.forEach(function (e) { vises[e.item] = true; if (K.rep[e.item] === "n") { R.trouvees.push(e); R.items[e.item] = "ok"; } else { R.manquees.push(e); R.items[e.item] = "ko"; } });
+      ITEMS.forEach(function (x) { if (!vises[x.id] && K.rep[x.id] === "n") R.autres.push(x); });
+      R.sansAction = R.trouvees.filter(function (e) { return !(K.act[e.item] || "").trim(); }).map(function (e) { return e.item; });
+      K.res = R; K.bilan.dernier = { trouvees: R.trouvees.length, sur: S.err.length, autres: R.autres.length }; K.vue = "bilan"; dessine(); return K.bilan.dernier; }
+    function bilanHtml() { var R = K.res, S = K.sit; if (!R || !S) return "";
+      var h = '<div class="v-bilan"><div class="v-tete"><p><span class="v-sec">Situation fictive</span></p><button type="button" class="v-f" data-b="vferme" aria-label="Fermer le bilan">×</button></div><h3>' + R.trouvees.length + " erreur" + (R.trouvees.length > 1 ? "s" : "") + " trouvée" + (R.trouvees.length > 1 ? "s" : "") + " sur " + S.err.length + "</h3><ul>";
+      S.err.forEach(function (e) { var x = parId[e.item], ok = R.items[e.item] === "ok";
+        h += '<li class="' + (ok ? "ok" : "ko") + '"><i>' + (ok ? "✓" : "✕") + "</i><div><b>" + esc(x.q) + "</b><small>" + esc(e.dit) + (ok && R.sansAction.indexOf(e.item) >= 0 ? " Écris aussi l’action requise." : "") + "</small></div>" +
+          (ok ? "" : '<button type="button" data-b="voir" data-l="' + e.item + '">Aller voir</button>') + "</li>"; });
+      R.autres.forEach(function (x) { h += '<li class="neutre"><i>?</i><div><b>' + esc(x.q) + "</b><small>Coché Non, mais aucune erreur n’a été placée là dans cette situation. Si tu as vu un vrai problème, écris-le dans les commentaires.</small></div></li>"; });
+      h += "</ul>"; if (R.trouvees.some(function (e) { return parId[e.item].r; })) h += '<p class="v-rouge">Item rouge trouvé non conforme : arrêt des travaux immédiat.</p>';
+      return h + "</div>"; }
+    function efface(silence) { K.rep = {}; K.act = {}; K.resp = {}; K.ech = {}; K.cor = {}; K.ent = {}; K.com = ""; K.sel = null; if (!silence) { K.vue = null; dessine(); } }
+
+    // ---- evenements
+    ["pointerdown", "pointerup", "pointermove", "touchstart", "touchmove", "touchend", "wheel", "keydown", "click", "dblclick", "contextmenu"].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "keydown" && t !== "click" && t !== "contextmenu" }); });
+    el.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); if (K.vue) montre(null); else ferme(); } else if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
+    el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-b],[data-q],[data-l],button[data-c],input[data-c]") : null; if (!t) { if (e.target === el) ferme(); return; }
+      var b = t.getAttribute("data-b");
+      if (b === "ferme") { ferme(); return; } if (b === "vferme") { montre(null); choisitRien(); return; } if (b === "choix") { montre("choix"); return; }
+      if (b === "sit") { demarreSit(t.getAttribute("data-m")); return; } if (b === "verifie") { verifie(); return; } if (b === "finsit") { finSit(); I.message("Situation terminée : la place de travail est remise en place.", 3500); return; }
+      if (b === "efface") { efface(); return; } if (b === "voir") { G.va(t.getAttribute("data-l")); return; }
+      if (t.hasAttribute("data-q")) { repond(t.getAttribute("data-q"), t.getAttribute("data-v")); return; }
+      if (t.hasAttribute("data-c")) { var id = t.getAttribute("data-c"); K.cor[id] = t.tagName === "INPUT" ? t.checked : !K.cor[id]; var o = el.querySelectorAll('[data-c="' + id + '"]');
+        for (var i = 0; i < o.length; i++) { if (o[i].tagName === "INPUT") o[i].checked = K.cor[id]; else o[i].setAttribute("aria-pressed", K.cor[id] ? "true" : "false"); } return; }
+      if (t.hasAttribute("data-l")) choisit(t.getAttribute("data-l")); });
+    function choisitRien() { K.sel = null; var a = el.querySelectorAll(".s-ligne.sel"); for (var i = 0; i < a.length; i++) a[i].classList.remove("sel"); }
+    el.addEventListener("input", function (e) { var t = e.target; if (!t || !/INPUT|TEXTAREA/.test(t.tagName) || t.type === "checkbox") return; var v = t.value;
+      if (t.hasAttribute("data-e")) K.ent[t.getAttribute("data-e")] = v; else if (t.getAttribute("data-k") === "com") K.com = v; else synchro(t, v); });
+    document.body.appendChild(el);
+
+    function chargePage(p) { var f = p === 1 ? K.P1 : K.P2; if (K.img[p] || K["ch" + p]) return; K["ch" + p] = true;
+      fetch(f).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+        .then(function (b) { K.img[p] = "data:image/webp;base64," + b.trim(); if (K.ouvert) dessine(); })
+        .catch(function (e) { K["ch" + p] = false; K.erreur = String(e && e.message || e); var a = el.querySelector(".s-p" + p + " .s-attente") || el.querySelector(".s-attente"); if (a) a.textContent = "Formulaire introuvable (" + K.erreur + ")."; }); }
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; chargePage(1); chargePage(2); dessine(); el.hidden = false; document.documentElement.classList.add("insp252"); K.bilan.ouvertures++;
+      if (G.retour) { var id = G.retour; G.retour = null; setTimeout(function () { choisit(id); var r = document.getElementById("i252-" + id); if (r) { try { r.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); } }, 300); }
+      try { var f = el.querySelector(".s-feuille"); f.focus({ preventScroll: true }); } catch (e) {} }
+    function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("insp252"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {}
+      if (K.sit && !K.res && !G.actif) I.message("Situation fictive en cours : trouve les erreurs, puis reviens au formulaire (dessus du power pack).", 4500); }
+    K.ouvre = ouvre; K.ferme = ferme; K.demarreSit = demarreSit; K.finSit = finSit; K.verifie = verifie; K.efface = efface; K.choisit = function (id) { if (!K.ouvert) ouvre(); choisit(id); }; K.repond = repond; K.montre = montre;
+
+    // ---- « Voir dans la place de travail » : repere bleu sur l'element (meme s'il a ete retire pour la situation : on montre sa place) + fleche
+    function cibles(x) { return (x.v || []).filter(function (n) { return !!objet(n); }); }
+    var G = { actif: null, retour: null, pts: [], vus: [] }; K.guide = G;
+    var ICONE = '<svg viewBox="0 0 24 30" aria-hidden="true"><g class="ig-loin"><circle cx="12" cy="24" r="4.6" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/></g><g class="ig-pres"><path d="M12 29.4C9 25 3.4 18.6 3.4 12.2a8.6 8.6 0 0 1 17.2 0c0 6.4-5.6 12.8-8.6 17.2z" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></g></svg>';
+    var doigt = window.matchMedia && matchMedia("(pointer: coarse)").matches, pins = {};
+    function centre(o) { o.updateMatrixWorld(true); var b = new THREE.Box3(), v = o.visible; o.visible = true; b.setFromObject(o); o.visible = v; return b.isEmpty() ? o.getWorldPosition(new V3()) : b.getCenter(new V3()); }
+    function pin(n, i) { var cle = n + "_" + i; if (pins[cle]) return pins[cle]; var x = parId[n], o = objet(cibles(x)[i]); if (!o) return null;
+      var p = new THREE.Object3D(); p.name = "Guide252_" + cle; p.position.copy(centre(o)); if (/^Plancher$|Galerie_Soutenement/.test(o.name)) p.position.set(o.name === "Plancher" ? 4 : 10, o.name === "Plancher" ? 0.4 : 3.9, 0);
+      if (o.name === "Entree_s00_001") p.position.y = 1.6; scene.add(p); p.updateMatrixWorld(true); pins[cle] = p; var b = 0.08;
+      I.zone({ o: p, prio: 3, niveau: "obligation", icone: ICONE, marque: "guide inspection " + cle, b: new THREE.Box3(new V3(-b, -b, -b), new V3(b, b, b)),
+        fiche: function () { return '<div class="r213-l"><div>' + esc(x.q) + '</div></div><div class="fl-plus">' + (doigt ? "Touche" : "Clique") + " : vu, retour au formulaire</div>"; },
+        actif: function () { return G.actif === n && !G.vus[i] && !K.ouvert; }, texte: function () { var t = "Formulaire SSE : " + x.q; return [t, t]; }, agit: function () { vu(i); } });
+      return p; }
+    G.va = function (n) { var x = parId[n]; if (!x || !cibles(x).length) return false; G.actif = n; G.retour = null; G.vus = cibles(x).map(function () { return false; }); G.pts = cibles(x).map(function (c, i) { return pin(n, i); }).filter(Boolean);
+      if (K.ouvert) ferme(); I.message("Suis la flèche bleue : " + x.q, 4500); boucle(); return true; };
+    function vu(i) { G.vus[i] = true; if (G.vus.some(function (v) { return !v; })) { I.message("Encore un endroit à voir.", 3000); return; }
+      G.retour = G.actif; G.actif = null; I.message("Vu. Retourne au formulaire SSE (dessus du power pack) pour répondre.", 4500); boucle(); }
+    G.arrete = function () { G.actif = null; G.retour = null; maj(); };
+    var ge = document.createElement("div"); ge.id = "guide252"; ge.hidden = true;
+    ge.innerHTML = '<div class="g-f"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4 40 38 22 30 4 38z" fill="#2f74d0" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg></div><div class="g-t"></div><button type="button" class="g-x">Arrêter le guidage</button>';
+    document.body.appendChild(ge); var F = ge.querySelector(".g-f"), T = ge.querySelector(".g-t");
+    ge.querySelector(".g-x").addEventListener("click", function (e) { e.stopPropagation(); G.arrete(); });
+    ["pointerdown", "touchstart"].forEach(function (t) { ge.querySelector(".g-x").addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+    var vP = new V3(), vC = new V3(), enCours = false;
+    function but() { if (G.actif) { var best = null, bd = 1e9; G.pts.forEach(function (p, i) { if (G.vus[i] || !p) return; p.getWorldPosition(vC); var d = vC.distanceTo(cam.position); if (d < bd) { bd = d; best = p; } }); return best ? { o: best, mot: "Formulaire SSE" } : null; }
+      if (G.retour) { var g = objet("Inspection_SSE_v252"); return g ? { o: g, mot: "Formulaire SSE" } : null; } return null; }
+    function maj() { var B = (G.actif || G.retour) ? but() : null; if (!B || K.ouvert) { ge.hidden = true; return !!B; }
+      ge.hidden = false; B.o.getWorldPosition(vP); var d = vP.distanceTo(cam.position); cam.updateMatrixWorld(); vC.copy(vP).project(cam);
+      var W = innerWidth, H = innerHeight, x = (vC.x * 0.5 + 0.5) * W, y = (-vC.y * 0.5 + 0.5) * H, dedans = vC.z < 1 && x > 40 && x < W - 40 && y > 70 && y < H - 70;
+      var txt = esc(B.mot) + " · <em>" + (d < 10 ? d.toFixed(1) : Math.round(d)) + " m</em>"; if (T.innerHTML !== txt) T.innerHTML = txt;
+      if (dedans) { F.className = "g-f ici"; F.style.transform = "translate(" + x + "px," + y + "px) rotate(180deg)"; T.style.visibility = d > 3 ? "" : "hidden"; T.style.transform = "translate(" + x + "px," + (y - 78) + "px) translate(-50%,0)"; return true; }
+      T.style.visibility = ""; vC.copy(vP); cam.worldToLocal(vC); var dx, dy;
+      if (vC.z > -0.2) { dx = vC.x >= 0 ? 1 : -1; dy = Math.max(-0.3, Math.min(0.3, -vC.y / (Math.abs(vC.x) + Math.abs(vC.z) + 0.01))); } else { dx = vC.x / -vC.z; dy = -vC.y / -vC.z; }
+      var cx = W / 2, cy = H / 2, m = 46, s = Math.min((cx - m) / Math.max(Math.abs(dx * cx), 1e-6), (cy - m - 30) / Math.max(Math.abs(dy * cy), 1e-6));
+      var ax = cx + dx * cx * s, ay = cy + dy * cy * s, ang = Math.atan2(dy * cy, dx * cx) * 180 / Math.PI + 90;
+      F.className = "g-f"; F.style.transform = "translate(" + ax + "px," + ay + "px) rotate(" + ang + "deg)";
+      var tx = Math.min(W - 90, Math.max(90, ax)), ty = ay > cy ? ay - 62 : ay + 30; T.style.transform = "translate(" + tx + "px," + ty + "px) translate(-50%,0)"; return true; }
+    function boucle() { if (enCours) return; enCours = true; (function f() { var on = false; try { on = maj(); } catch (e) { K.erreurs.push(String(e && e.message || e)); } if (on || G.actif || G.retour) requestAnimationFrame(f); else { enCours = false; ge.hidden = true; } })(); }
+
+    // ---- 3D : pochette couchee sur le dessus du power pack (comme inter_pochettes_dessus_v220.js), recto du formulaire en texture
+    var fait = false, essais = 0;
+    function construit(b64) { var Gr = mobiles.groupe; if (!Gr || fait) return; fait = true;
+      var img = new Image(), tex = new THREE.Texture(img); img.onload = function () { tex.needsUpdate = true; }; img.src = "data:image/jpeg;base64," + b64.trim();
+      tex.encoding = THREE.sRGBEncoding; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      var g = new THREE.Group(), P = K.POCHETTE, Fe = K.FEUILLE; g.name = "Inspection_SSE_v252";
+      var feuille = new THREE.Mesh(new THREE.PlaneGeometry(Fe[0], Fe[1]), new THREE.MeshStandardMaterial({ name: "inspection_sse", map: tex, roughness: 0.85, metalness: 0 }));
+      feuille.position.set(0, (P[1] - Fe[1]) / 2 - 0.006, 0.0015); feuille.receiveShadow = true; g.add(feuille);
+      var dos = new THREE.Mesh(new THREE.PlaneGeometry(P[0], P[1]), new THREE.MeshStandardMaterial({ name: "pochette_dos", color: 0xd6d8d4, roughness: 0.4, metalness: 0 })); dos.position.z = 0.0005; dos.receiveShadow = true; g.add(dos);
+      var face = new THREE.Mesh(new THREE.PlaneGeometry(P[0], P[1]), new THREE.MeshStandardMaterial({ name: "pochette_plastique", color: 0xf4f6f2, roughness: 0.18, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false })); face.position.z = 0.0028; g.add(face);
+      var bord = new THREE.MeshStandardMaterial({ name: "pochette_bord", color: 0xe9ece6, roughness: 0.3, metalness: 0, transparent: true, opacity: 0.45, depthWrite: false });
+      [[0, -P[1] / 2 + 0.004, P[0], 0.008], [-P[0] / 2 + 0.004, 0, 0.008, P[1]], [P[0] / 2 - 0.004, 0, 0.008, P[1]]].forEach(function (b) { var m = new THREE.Mesh(new THREE.PlaneGeometry(b[2], b[3]), bord); m.position.set(b[0], b[1], 0.003); g.add(m); });
+      var rc = new THREE.Raycaster(), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0, 0, 1), new V3(1, 0, 0), new V3(0, 1, 0)));
+      Gr.o.updateMatrixWorld(true); rc.set(new V3(K.POSE[0], 3, K.POSE[1]), new V3(0, -1, 0)); rc.far = 4;
+      var h = rc.intersectObject(Gr.o, true).filter(function (h) { return h.object.visible && !(h.object.material && h.object.material.transparent) && !/pochette|carte_travail|fiche_inspection/.test(h.object.material && h.object.material.name || ""); })[0];
+      var y = h ? h.point.y : 1.43; g.position.set(K.POSE[0], y + K.JEU, K.POSE[1]); g.quaternion.copy(q); scene.add(g); g.updateMatrixWorld(true); Gr.o.attach(g);
+      K.bilan.pose = [K.POSE[0], +y.toFixed(3), K.POSE[1]]; K.pose = true; K.etat = "pret"; }
+    function essaie() { if (fait || K.etat === "charge") return; var P2 = window.__pochettes220; if (!mobiles.groupe || !(P2 && P2.pose)) { if (++essais < 400) setTimeout(essaie, 700); return; } K.etat = "charge";
+      fetch(K.FICHIER).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); }).then(construit)
+        .catch(function (e) { K.etat = "erreur"; K.erreur = String(e && e.message || e); if (window.console) console.warn("v252", e); }); }
+    setTimeout(essaie, 2000);
+    I.prepare(function () { if (K.etat === "erreur") { I.etat.inspectionSSE = "formulaire absent"; return true; } if (!K.pose) return false;
+      var g = objet("Inspection_SSE_v252"); if (!g) return false; var P = K.POCHETTE;
+      I.zone({ o: g, prio: 1, b: new THREE.Box3(new V3(-P[0] / 2, -P[1] / 2, -0.01), new V3(P[0] / 2, P[1] / 2, 0.03)), actif: function () { return I.vu(g) && !K.ouvert; },
+        texte: function () { return K.sit ? ["Clique pour revenir au formulaire SSE (situation fictive)", "Touche le formulaire SSE (situation fictive)"] : ["Clique pour remplir le formulaire d'inspection SSE", "Touche le formulaire d'inspection SSE pour le remplir"]; },
+        agit: ouvre });
+      I.etat.inspectionSSE = "pret"; return true; });
+  })();
   // ---- inter_pieces_v185.js (version 185, 2026-11-26) : utilisateur, devant la liste des modeles du depot pieces-3d qui n'etaient pas encore dans la
   // place de travail : « ajoute 1, 2, 3, 6, 7, 8, 10, 11, 12, 13 ». Chaque objet est exporte de pieces-3d tel quel (assemblage P01, facettes a 0,5,
   // mailles fusionnees par matiere, GLB en base 64), sans rien ajouter :
@@ -22325,7 +22674,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "251-998c0741", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "252-6e73f87f", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
