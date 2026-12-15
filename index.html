@@ -289,7 +289,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 252</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 253</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -334,7 +334,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 252</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 253</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -355,7 +355,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 252</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 253</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -17356,6 +17356,8 @@
   //    le travailleur fait le tour et coche Non (fiche vierge), ou corrige la fiche d'un inspecteur fictif qui a tout coche Oui. « Vérifier mes
   //    réponses » : erreurs trouvees, manquees (repere pour aller voir), Non coches sans erreur prevue. La scene est remise en place a la fin.
   // 3D : 3e pochette (feuille lettre) couchee sur le dessus du power pack, a cote de la carte de travail (cote fond du groupe). K.ACTIF = false : version 251.
+  // v253 (15 dec.) : JEU guide avec points (« Jouer : trouve les erreurs », voir JEU plus bas), vue liste du formulaire (par defaut au telephone : la page
+  // y depassait a droite), barre du haut collee avec le × (il cachait le titre). JEU.ACTIF = false : retour au comportement v252 (sans le bouton Jouer, voir boutons()).
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
     var IN = 0.0254, V3 = THREE.Vector3, K = { ACTIF: true, FICHIER: "inspection_sse.txt", P1: "inspection_sse_p01.txt", P2: "inspection_sse_p02.txt",
       FEUILLE: [8.5 * IN, 11 * IN], POCHETTE: [9.25 * IN, 11.8 * IN], POSE: [8.47, -1.95], JEU: 0.002,
@@ -17464,7 +17466,42 @@
       "#insp252 .flash{animation:i252f 1.4s ease-out}@keyframes i252f{0%,45%{background:rgba(242,183,5,.5)}100%{background:transparent}}",
       "#insp252 .s-pin{border:0;border-radius:50%;padding:0;background:#2f74d0;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 .2cqw #fff,0 .15cqw .6cqw rgba(0,0,0,.35);touch-action:manipulation;font:700 1.5cqw/1 var(--f-texte)}",
       "#insp252 .s-pin.ok{background:#1f9b48}#insp252 .s-pin.ko{background:#d4202a}",
-      "#insp252 .s-x{position:absolute;top:14px;right:14px;z-index:3;width:40px;height:40px;border-radius:50%;border:0;background:rgba(20,23,26,.75);color:#fff;font-size:24px;line-height:1;padding:0;cursor:pointer}",
+      // v253 : barre du haut collee (titre, vue liste / formulaire, fermer) : le × ne cache plus le titre du formulaire
+      "#insp252 .s-haut{position:sticky;top:0;left:0;z-index:3;display:flex;align-items:center;gap:8px;margin:-10px -10px 8px;padding:8px 10px 8px 14px;background:#1f2225;color:#e9edf0}",
+      "#insp252 .s-haut h2{flex:1;min-width:0;margin:0;font:700 15px/1.2 var(--f-texte);text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "#insp252 .s-x{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:24px;line-height:1;padding:0;cursor:pointer}",
+      "#insp252 .s-vue{flex:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#e9edf0;font-weight:700;font-size:13px;padding:8px 12px;cursor:pointer}",
+      // v253 : vue liste (par defaut sur telephone : la page du formulaire y depassait a droite)
+      "#insp252 .s-liste{display:flex;flex-direction:column;gap:10px;padding-bottom:10px}",
+      "#insp252 .l-sec{background:#fbfaf5;border-radius:6px;overflow:hidden}",
+      "#insp252 .l-sec h3{margin:0;padding:9px 12px;background:#8f8f8b;color:#14171a;font:700 14px/1.2 var(--f-texte);text-transform:none;letter-spacing:0}",
+      "#insp252 .l-ent{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:10px 12px}#insp252 .l-ent label{font-size:12px;color:#3a3a36}",
+      "#insp252 .l-ent input,#insp252 .l-com textarea{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #9a988f;background:transparent;color:#1c3d8f;font:500 15px/1.25 var(--f-texte);padding:3px 2px;outline:none}",
+      "#insp252 .l-com{padding:10px 12px}#insp252 .l-com textarea{min-height:60px;resize:vertical}",
+      "#insp252 .l-it{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid #dedcd3}#insp252 .l-it.sel{background:rgba(242,183,5,.22)}",
+      "#insp252 .l-t{flex:1;min-width:0;border:0;background:transparent;text-align:left;padding:6px 2px;color:#1d1d1b;font-size:14px;line-height:1.3;cursor:pointer}",
+      "#insp252 .l-t.r{color:#c00;font-weight:700}#insp252 .l-t small{display:block;color:#1c3d8f;font-size:12px;margin-top:2px}",
+      "#insp252 .l-t i{font-style:normal;display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;color:#fff;font-size:12px;font-weight:700;margin-right:6px}#insp252 .l-t i.ok{background:#1f9b48}#insp252 .l-t i.ko{background:#d4202a}",
+      "#insp252 .l-on{flex:none;width:50px;height:40px;border:2px solid #1d1d1b;border-radius:6px;background:#fff;color:#1d1d1b;font-weight:700;font-size:14px;cursor:pointer;padding:0}",
+      "#insp252 .l-on[aria-pressed=true]{background:#1c3d8f;border-color:#1c3d8f;color:#fff}#insp252 .l-on.n[aria-pressed=true]{background:#d4202a;border-color:#d4202a}",
+      // v253 : panneau du jeu « trouve les erreurs »
+      "#jeu253{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;width:min(460px,calc(100% - 20px));box-sizing:border-box;padding:12px 14px;border-radius:14px;background:rgba(14,16,20,.9);border:1px solid rgba(255,255,255,.18);color:#fff;font:400 14px/1.3 var(--f-texte,system-ui),sans-serif;text-transform:none;letter-spacing:0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.45)}",
+      "#jeu253[hidden]{display:none}html.insp252 #jeu253,html.carte192 #jeu253,html.fiche199 #jeu253{display:none}html.jeu253 #guide252 .g-x{display:none}",
+      "#jeu253 button{font:inherit;text-transform:none;letter-spacing:0;min-height:0;min-width:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}",
+      "#jeu253 .j-haut{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#b8c2cc}#jeu253 .j-haut b{color:#f2b705;font-size:17px;letter-spacing:0;text-transform:none}",
+      "#jeu253 .j-x{margin-left:auto;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:transparent;color:#fff;padding:6px 11px;font-size:12px;cursor:pointer}",
+      "#jeu253 .j-barre{height:4px;border-radius:2px;background:rgba(255,255,255,.15);margin:8px 0}#jeu253 .j-barre i{display:block;height:100%;background:#f2b705;border-radius:2px;transition:width .4s}",
+      "#jeu253 .j-sec{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#b8c2cc}",
+      "#jeu253 .j-q{display:block;font-weight:700;font-size:16px;margin:2px 0 6px}#jeu253 .j-q.r{color:#ff6b6b}",
+      "#jeu253 .j-etat{color:#9cc6ff;font-size:13px;margin:0 0 8px}",
+      "#jeu253 .j-rep{display:flex;gap:8px}#jeu253 .j-rep button{flex:1;border:0;border-radius:10px;padding:12px 8px;font-weight:700;font-size:15px;cursor:pointer;background:#1f9b48;color:#fff}#jeu253 .j-rep button.n{background:#d4202a}#jeu253 .j-rep button:disabled{opacity:.35;cursor:default}",
+      "#jeu253 .j-ret{padding:10px 12px;border-radius:10px;margin:0 0 8px;font-size:14px}#jeu253 .j-ret.ok{background:rgba(31,155,72,.22);border:1px solid #1f9b48}#jeu253 .j-ret.ko{background:rgba(212,32,42,.22);border:1px solid #d4202a}#jeu253 .j-ret b{display:block;font-size:16px;margin-bottom:2px}",
+      "#jeu253 .j-suiv{width:100%;border:0;border-radius:10px;padding:12px;background:#f2b705;color:#14171a;font-weight:700;font-size:15px;cursor:pointer}#jeu253 .j-suiv.gris{background:rgba(255,255,255,.14);color:#fff}",
+      "#jeu253 details{margin-top:8px}#jeu253 summary{cursor:pointer;color:#9cc6ff;font-size:13px}#jeu253 details ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:#dfe6ec}#jeu253 details li{margin:3px 0}",
+      "#jeu253 .j-gain{position:absolute;right:18px;top:-10px;font-weight:800;font-size:24px;pointer-events:none;animation:j253g 1.3s ease-out forwards}#jeu253 .j-gain.ok{color:#f2b705}#jeu253 .j-gain.ko{color:#ff6b6b}@keyframes j253g{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-34px)}}",
+      "#jeu253.fin{max-height:calc(100% - 90px);overflow:auto}#jeu253 .j-fin h3{margin:4px 0 2px;font:700 20px/1.2 var(--f-titre,system-ui);text-transform:uppercase}#jeu253 .j-et{font-size:30px;color:#f2b705;letter-spacing:4px}#jeu253 .j-et s{text-decoration:none;color:rgba(255,255,255,.2)}",
+      "#jeu253 .j-fin ul{list-style:none;margin:8px 0;padding:0}#jeu253 .j-fin li{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:13px}#jeu253 .j-fin li i{font-style:normal;font-weight:700;width:18px;flex:none}#jeu253 .j-fin li.ok i{color:#4cd07d}#jeu253 .j-fin li.ko i{color:#ff6b6b}#jeu253 .j-fin li em{font-style:normal;margin-left:auto;flex:none;color:#f2b705;font-weight:700}#jeu253 .j-fin li small{display:block;color:#b8c2cc}",
+      "#jeu253 .j-bs{display:flex;gap:8px;flex-wrap:wrap}#jeu253 .j-bs button{flex:1 1 120px}",
       "#insp252 .s-ban{margin:0 0 8px;padding:10px 60px 10px 14px;border-radius:4px;background:#f2b705;color:#14171a;font-weight:600;font-size:15px}",
       "#insp252 .s-ban b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}",
       "#insp252 .s-pied{position:sticky;left:0;bottom:0;margin:10px -10px 0;padding:10px 14px 12px;background:#1f2225;color:#e9edf0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:2}",
@@ -17498,7 +17535,7 @@
       "#insp252 .v-bilan li div{flex:1}#insp252 .v-bilan li small{display:block;color:#5d5c56}#insp252 .v-bilan li button{flex:none;border:0;border-radius:999px;background:#2f74d0;color:#fff;font-weight:700;padding:7px 12px;cursor:pointer}",
       "#insp252 .v-choix button{display:block;width:100%;text-align:left;margin:0 0 8px;border:2px solid #1d1d1b;background:#fff;color:#1d1d1b;border-radius:8px;padding:12px 14px;cursor:pointer;font-size:15px}",
       "#insp252 .v-choix button b{display:block;font-size:16px}",
-      "@media (max-width:699px){#insp252{padding:0}#insp252 .s-feuille{border-radius:0;height:100%}#insp252 .s-page{min-width:720px}#insp252 .s-volet{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:12px 12px 0 0;max-height:72vh;padding-bottom:max(14px,env(safe-area-inset-bottom))}#insp252 .s-feuille.v-ouvert .s-pied{display:none}#insp252 .s-reste{flex-basis:100%}#insp252 .v-ch{grid-template-columns:1fr}}",
+      "@media (max-width:699px){#insp252 .s-haut h2{font-size:14px}#jeu253{bottom:max(8px,env(safe-area-inset-bottom));padding:10px 12px}#jeu253 .j-q{font-size:15px}#insp252{padding:0}#insp252 .s-feuille{border-radius:0;height:100%}#insp252 .s-page{min-width:720px}#insp252 .s-volet{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:12px 12px 0 0;max-height:72vh;padding-bottom:max(14px,env(safe-area-inset-bottom))}#insp252 .s-feuille.v-ouvert .s-pied{display:none}#insp252 .s-reste{flex-basis:100%}#insp252 .v-ch{grid-template-columns:1fr}}",
       "html.insp252 #hud88,html.insp252 #hud88 *,html.insp252 #ronde213,html.insp252 #guide220{visibility:hidden!important}",
       // guidage vers un element de la scene (meme habillage que inter_carte_guide_v220.js)
       "#guide252{position:fixed;left:0;top:0;z-index:7;pointer-events:none;color:#fff;font:600 13px/1.2 var(--f-texte,system-ui),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.7)}",
@@ -17529,17 +17566,30 @@
         h += '<button type="button" class="z s-on cor" style="' + boite(p, CC[0] + 2, y0 + 2, CC[1] - 2, y1 - 2) + '" data-c="' + x.id + '" aria-pressed="' + !!K.cor[x.id] + '" aria-label="' + esc(x.q + " : corrigée") + '"></button>'; });
       if (p === 2) h += '<textarea class="z" style="' + boite(2, 92, 1537, 1905, 1640) + '" data-k="com" maxlength="400" aria-label="Commentaires généraux">' + esc(K.com) + "</textarea>";
       return h; }
+    // v253 : vue liste (memes donnees, memes champs data-q / data-l / data-e que la vue formulaire)
+    function liste() { var h = '<div class="s-liste"><div class="l-sec"><h3>En-tête</h3><div class="l-ent">';
+      ENT.forEach(function (e) { if (/^(insp2b|lg0|lg1)$/.test(e[0])) return; h += "<label>" + esc(e[1]) + '<input type="text" data-e="' + e[0] + '" maxlength="40" value="' + esc(K.ent[e[0]]) + '"></label>'; });
+      h += "</div></div>";
+      SEC.forEach(function (s) { h += '<div class="l-sec"><h3>' + esc(s.t) + "</h3>";
+        s.L.forEach(function (x) { var R = K.res && K.res.items[x.id];
+          h += '<div class="l-it' + (K.sel === x.id ? " sel" : "") + '" data-li="' + x.id + '"><button type="button" class="l-t' + (x.r ? " r" : "") + '" data-l="' + x.id + '">' + (R ? '<i class="' + R + '">' + (R === "ok" ? "✓" : "!") + "</i>" : "") + esc(x.q) +
+            (K.act[x.id] ? "<small>Action : " + esc(K.act[x.id]) + "</small>" : "") + "</button>" +
+            '<button type="button" class="l-on o" data-q="' + x.id + '" data-v="o" aria-pressed="' + (K.rep[x.id] === "o") + '">Oui</button><button type="button" class="l-on n" data-q="' + x.id + '" data-v="n" aria-pressed="' + (K.rep[x.id] === "n") + '">Non</button></div>'; });
+        h += "</div>"; });
+      return h + '<div class="l-sec"><h3>Commentaires</h3><div class="l-com"><textarea data-k="com" maxlength="400" aria-label="Commentaires généraux">' + esc(K.com) + "</textarea></div></div><p style=\"color:#b8c2cc;font-size:12px;margin:0\">Items en rouge non conformes = arrêt des travaux immédiat (formulaire). « Vue formulaire » montre la page originale.</p></div>"; }
     function banniere() { var S = K.sit; if (!S) return "";
       return '<p class="s-ban"><b>Situation fictive · ' + (S.mode === "corrige" ? "fiche à corriger" : "fiche vierge") + "</b>" + (S.mode === "corrige"
         ? "Un inspecteur a rempli cette fiche, mais il a laissé passer " + S.err.length + " erreurs. Fais le tour de la place de travail, trouve-les, change sa réponse pour Non et écris l’action requise."
         : S.err.length + " erreurs ont été placées dans la place de travail. Fais le tour, coche Non aux items non conformes et écris l’action requise.") + "</p>"; }
     function dessine() { var f0 = el.querySelector(".s-feuille"), sy = f0 ? f0.scrollTop : 0, sx = f0 ? f0.scrollLeft : 0;
-      el.innerHTML = '<div class="s-feuille" tabindex="-1"><button type="button" class="s-x" data-b="ferme" aria-label="Fermer le formulaire">×</button>' + banniere() +
-        '<div class="s-pages"><div class="s-page p1"' + fond(1) + ">" + page(1) + '</div><div class="s-page p2"' + fond(2) + ">" + page(2) + "</div></div>" +
+      if (K.vueListe === undefined) K.vueListe = innerWidth < 700;   // v253 : liste par defaut sur telephone
+      el.innerHTML = '<div class="s-feuille" tabindex="-1"><div class="s-haut"><h2>Inspection SSE des foreuses (février 2025)</h2><button type="button" class="s-vue" data-b="vue">' + (K.vueListe ? "Vue formulaire" : "Vue liste") +
+        '</button><button type="button" class="s-x" data-b="ferme" aria-label="Fermer le formulaire">×</button></div>' + banniere() +
+        (K.vueListe ? liste() : '<div class="s-pages"><div class="s-page p1"' + fond(1) + ">" + page(1) + '</div><div class="s-page p2"' + fond(2) + ">" + page(2) + "</div></div>") +
         '<div class="s-volet" hidden></div><div class="s-pied"><p class="s-reste" aria-live="polite"></p>' + boutons() + "</div></div>";
       var f = el.querySelector(".s-feuille"); f.scrollTop = sy; f.scrollLeft = sx; majPied(); if (K.vue) montre(K.vue); }
-    function boutons() { if (K.sit) return (K.res ? "" : '<button type="button" class="s-b jaune" data-b="verifie">Vérifier mes réponses</button>') + '<button type="button" class="s-b" data-b="finsit">Terminer la situation</button><button type="button" class="s-b fort" data-b="ferme">Fermer</button>';
-      return '<button type="button" class="s-b" data-b="choix">Situation fictive</button><button type="button" class="s-b" data-b="efface">Effacer</button><button type="button" class="s-b fort" data-b="ferme">Fermer</button>'; }
+    function boutons() { if (JEU.on) return '<button type="button" class="s-b jaune" data-b="ferme">Reprendre la partie</button>'; if (K.sit) return (K.res ? "" : '<button type="button" class="s-b jaune" data-b="verifie">Vérifier mes réponses</button>') + '<button type="button" class="s-b" data-b="finsit">Terminer la situation</button><button type="button" class="s-b fort" data-b="ferme">Fermer</button>';
+      return (JEU.ACTIF ? '<button type="button" class="s-b jaune" data-b="jeu">Jouer : trouve les erreurs</button>' : "") + '<button type="button" class="s-b" data-b="choix">Situation fictive</button><button type="button" class="s-b" data-b="efface">Effacer</button><button type="button" class="s-b fort" data-b="ferme">Fermer</button>'; }
     function nRep() { return ITEMS.filter(function (x) { return K.rep[x.id]; }).length; }
     function majPied() { var r = el.querySelector(".s-reste"); if (!r) return; var n = nRep(), rouges = ITEMS.filter(function (x) { return x.r && K.rep[x.id] === "n"; });
       r.innerHTML = rouges.length ? '<b style="color:#ff6b6b">Item rouge non conforme : arrêt des travaux immédiat.</b> ' : "";
@@ -17549,7 +17599,7 @@
     function volet() { return el.querySelector(".s-volet"); }
     function montre(v) { K.vue = v; var V = volet(); if (!V) return; var Fe = el.querySelector(".s-feuille"); if (Fe) Fe.classList.toggle("v-ouvert", !!v); if (!v) { V.hidden = true; V.innerHTML = ""; return; } V.hidden = false;
       if (v === "choix") { V.innerHTML = '<div class="v-tete"><p><span class="v-sec">Situation fictive</span><span class="v-q">Choisis l’exercice</span></p><button type="button" class="v-f" data-b="vferme" aria-label="Fermer">×</button></div>' +
-          '<div class="v-choix" style="margin-top:10px"><button type="button" data-b="sit" data-m="vierge"><b>Trouver les erreurs</b>3 erreurs sont placées au hasard dans la place de travail. Fiche vierge : à toi de l’inspecter.</button>' +
+          '<div class="v-choix" style="margin-top:10px"><button type="button" data-b="jeu"><b>Jeu guidé, avec points</b>La flèche te mène item par item ; à chaque endroit, conforme ou non? 3 erreurs sont cachées.</button><button type="button" data-b="sit" data-m="vierge"><b>Trouver les erreurs</b>3 erreurs sont placées au hasard dans la place de travail. Fiche vierge : à toi de l’inspecter.</button>' +
           '<button type="button" data-b="sit" data-m="corrige"><b>Corriger la fiche d’un inspecteur</b>La fiche est déjà remplie, tout à « Oui ». Trouve les 3 erreurs qu’il a laissé passer.</button></div>'; return; }
       if (v === "bilan") { V.innerHTML = bilanHtml(); return; }
       var x = parId[v]; if (!x) { montre(null); return; }
@@ -17560,9 +17610,10 @@
         '<label class="v-cor large"><input type="checkbox" data-c="' + x.id + '"' + (K.cor[x.id] ? " checked" : "") + "> Corrigée</label></div>";
       if (x.r) h += '<p class="v-rouge">Item rouge : non conforme = arrêt des travaux immédiat (formulaire).</p>';
       h += '<div class="v-info"><h3>Complément d’information</h3>' + (x.ref.length ? "<ul>" + x.ref.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" : "<p style=\"margin:0\">Le formulaire seulement : aucune autre source validée dans le jeu pour cet item.</p>") +
-        (cibles(x).length ? '<button type="button" class="v-voir" data-b="voir" data-l="' + x.id + '">Voir dans la place de travail</button>' : "") + "</div>";
+        (cibles(x).length && !JEU.on ? '<button type="button" class="v-voir" data-b="voir" data-l="' + x.id + '">Voir dans la place de travail</button>' : "") + "</div>";
       V.innerHTML = h; }
-    function choisit(id) { K.sel = id; var a = el.querySelectorAll(".s-ligne"); for (var i = 0; i < a.length; i++) a[i].classList.toggle("sel", a[i].getAttribute("data-l") === id); montre(id); }
+    function choisit(id) { K.sel = id; var a = el.querySelectorAll(".s-ligne"); for (var i = 0; i < a.length; i++) a[i].classList.toggle("sel", a[i].getAttribute("data-l") === id);
+      a = el.querySelectorAll(".l-it"); for (i = 0; i < a.length; i++) a[i].classList.toggle("sel", a[i].getAttribute("data-li") === id); montre(id); }
     function repond(id, v) { K.rep[id] = K.rep[id] === v ? "" : v; var bs = el.querySelectorAll('[data-q="' + id + '"]'); for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", bs[i].getAttribute("data-v") === K.rep[id] ? "true" : "false");
       var x = parId[id]; if (x && x.r && K.rep[id] === "n") I.message("Item rouge non conforme : arrêt des travaux immédiat.", 4000); majPied(); }
     function synchro(t, v) { // un meme champ existe sur la page et dans le volet
@@ -17573,7 +17624,7 @@
     var caches = [];
     function objet(n) { return scene.getObjectByName(n); }
     function tire(n) { var L = ERREURS.slice(), o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
-    function demarreSit(mode, ids) { finSit(true); efface(true); var err = ids ? ids.map(function (i) { return ERREURS.filter(function (e) { return e.id === i; })[0]; }).filter(Boolean) : tire(3);
+    function demarreSit(mode, ids) { if (JEU.on || JEU.fin) JEU.quitte(true); finSit(true); efface(true); var err = ids ? ids.map(function (i) { return ERREURS.filter(function (e) { return e.id === i; })[0]; }).filter(Boolean) : tire(3);
       err.forEach(function (e) { e.cache.forEach(function (n) { var o = objet(n); if (o && o.visible) { o.visible = false; caches.push(o); } }); });
       K.sit = { mode: mode, err: err, debut: Date.now() }; K.res = null; K.bilan.situations = (K.bilan.situations || 0) + 1;
       if (mode === "corrige") { ITEMS.forEach(function (x) { K.rep[x.id] = "o"; }); K.ent.insp1 = "Inspecteur (situation fictive)"; K.ent.date = new Date().toLocaleDateString("fr-CA"); K.ent.noFor = "STM-1500"; }
@@ -17593,21 +17644,23 @@
       R.autres.forEach(function (x) { h += '<li class="neutre"><i>?</i><div><b>' + esc(x.q) + "</b><small>Coché Non, mais aucune erreur n’a été placée là dans cette situation. Si tu as vu un vrai problème, écris-le dans les commentaires.</small></div></li>"; });
       h += "</ul>"; if (R.trouvees.some(function (e) { return parId[e.item].r; })) h += '<p class="v-rouge">Item rouge trouvé non conforme : arrêt des travaux immédiat.</p>';
       return h + "</div>"; }
-    function efface(silence) { K.rep = {}; K.act = {}; K.resp = {}; K.ech = {}; K.cor = {}; K.ent = {}; K.com = ""; K.sel = null; if (!silence) { K.vue = null; dessine(); } }
+    function efface(silence) { if (!K.sit) K.res = null; K.rep = {}; K.act = {}; K.resp = {}; K.ech = {}; K.cor = {}; K.ent = {}; K.com = ""; K.sel = null; if (!silence) { K.vue = null; dessine(); } }
 
     // ---- evenements
     ["pointerdown", "pointerup", "pointermove", "touchstart", "touchmove", "touchend", "wheel", "keydown", "click", "dblclick", "contextmenu"].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "keydown" && t !== "click" && t !== "contextmenu" }); });
     el.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); if (K.vue) montre(null); else ferme(); } else if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
     el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-b],[data-q],[data-l],button[data-c],input[data-c]") : null; if (!t) { if (e.target === el) ferme(); return; }
       var b = t.getAttribute("data-b");
-      if (b === "ferme") { ferme(); return; } if (b === "vferme") { montre(null); choisitRien(); return; } if (b === "choix") { montre("choix"); return; }
+      if (b === "ferme") { ferme(); return; } if (b === "vferme") { montre(null); choisitRien(); if (K.vueListe) dessine(); return; } if (b === "choix") { montre("choix"); return; }
       if (b === "sit") { demarreSit(t.getAttribute("data-m")); return; } if (b === "verifie") { verifie(); return; } if (b === "finsit") { finSit(); I.message("Situation terminée : la place de travail est remise en place.", 3500); return; }
       if (b === "efface") { efface(); return; } if (b === "voir") { G.va(t.getAttribute("data-l")); return; }
+      if (b === "vue") { K.vueListe = !K.vueListe; var vu0 = K.vue; dessine(); var f2 = el.querySelector(".s-feuille"); if (f2) f2.scrollTop = 0; if (vu0) montre(vu0); return; }
+      if (b === "jeu") { JEU.demarre(); return; }
       if (t.hasAttribute("data-q")) { repond(t.getAttribute("data-q"), t.getAttribute("data-v")); return; }
       if (t.hasAttribute("data-c")) { var id = t.getAttribute("data-c"); K.cor[id] = t.tagName === "INPUT" ? t.checked : !K.cor[id]; var o = el.querySelectorAll('[data-c="' + id + '"]');
         for (var i = 0; i < o.length; i++) { if (o[i].tagName === "INPUT") o[i].checked = K.cor[id]; else o[i].setAttribute("aria-pressed", K.cor[id] ? "true" : "false"); } return; }
       if (t.hasAttribute("data-l")) choisit(t.getAttribute("data-l")); });
-    function choisitRien() { K.sel = null; var a = el.querySelectorAll(".s-ligne.sel"); for (var i = 0; i < a.length; i++) a[i].classList.remove("sel"); }
+    function choisitRien() { K.sel = null; var a = el.querySelectorAll(".s-ligne.sel,.l-it.sel"); for (var i = 0; i < a.length; i++) a[i].classList.remove("sel"); }
     el.addEventListener("input", function (e) { var t = e.target; if (!t || !/INPUT|TEXTAREA/.test(t.tagName) || t.type === "checkbox") return; var v = t.value;
       if (t.hasAttribute("data-e")) K.ent[t.getAttribute("data-e")] = v; else if (t.getAttribute("data-k") === "com") K.com = v; else synchro(t, v); });
     document.body.appendChild(el);
@@ -17633,12 +17686,12 @@
       var p = new THREE.Object3D(); p.name = "Guide252_" + cle; p.position.copy(centre(o)); if (/^Plancher$|Galerie_Soutenement/.test(o.name)) p.position.set(o.name === "Plancher" ? 4 : 10, o.name === "Plancher" ? 0.4 : 3.9, 0);
       if (o.name === "Entree_s00_001") p.position.y = 1.6; scene.add(p); p.updateMatrixWorld(true); pins[cle] = p; var b = 0.08;
       I.zone({ o: p, prio: 3, niveau: "obligation", icone: ICONE, marque: "guide inspection " + cle, b: new THREE.Box3(new V3(-b, -b, -b), new V3(b, b, b)),
-        fiche: function () { return '<div class="r213-l"><div>' + esc(x.q) + '</div></div><div class="fl-plus">' + (doigt ? "Touche" : "Clique") + " : vu, retour au formulaire</div>"; },
-        actif: function () { return G.actif === n && !G.vus[i] && !K.ouvert; }, texte: function () { var t = "Formulaire SSE : " + x.q; return [t, t]; }, agit: function () { vu(i); } });
+        fiche: function () { return '<div class="r213-l"><div>' + esc(x.q) + '</div></div><div class="fl-plus">' + (doigt ? "Touche" : "Clique") + (JEU.on ? " : j’y suis" : " : vu, retour au formulaire") + "</div>"; },
+        actif: function () { return G.actif === n && !G.vus[i] && !K.ouvert && !(JEU.on && JEU.ici); }, texte: function () { var t = "Formulaire SSE : " + x.q; return [t, t]; }, agit: function () { vu(i); } });
       return p; }
     G.va = function (n) { var x = parId[n]; if (!x || !cibles(x).length) return false; G.actif = n; G.retour = null; G.vus = cibles(x).map(function () { return false; }); G.pts = cibles(x).map(function (c, i) { return pin(n, i); }).filter(Boolean);
       if (K.ouvert) ferme(); I.message("Suis la flèche bleue : " + x.q, 4500); boucle(); return true; };
-    function vu(i) { G.vus[i] = true; if (G.vus.some(function (v) { return !v; })) { I.message("Encore un endroit à voir.", 3000); return; }
+    function vu(i) { G.vus[i] = true; if (JEU.on) { JEU.arrive(); return; } if (G.vus.some(function (v) { return !v; })) { I.message("Encore un endroit à voir.", 3000); return; }
       G.retour = G.actif; G.actif = null; I.message("Vu. Retourne au formulaire SSE (dessus du power pack) pour répondre.", 4500); boucle(); }
     G.arrete = function () { G.actif = null; G.retour = null; maj(); };
     var ge = document.createElement("div"); ge.id = "guide252"; ge.hidden = true;
@@ -17647,21 +17700,129 @@
     ge.querySelector(".g-x").addEventListener("click", function (e) { e.stopPropagation(); G.arrete(); });
     ["pointerdown", "touchstart"].forEach(function (t) { ge.querySelector(".g-x").addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
     var vP = new V3(), vC = new V3(), enCours = false;
-    function but() { if (G.actif) { var best = null, bd = 1e9; G.pts.forEach(function (p, i) { if (G.vus[i] || !p) return; p.getWorldPosition(vC); var d = vC.distanceTo(cam.position); if (d < bd) { bd = d; best = p; } }); return best ? { o: best, mot: "Formulaire SSE" } : null; }
+    function but() { if (G.actif) { var best = null, bd = 1e9; G.pts.forEach(function (p, i) { if (G.vus[i] || !p) return; p.getWorldPosition(vC); var d = vC.distanceTo(cam.position); if (d < bd) { bd = d; best = p; } }); return best ? { o: best, mot: JEU.on ? "Inspection · étape " + (JEU.i + 1) : "Formulaire SSE" } : null; }
       if (G.retour) { var g = objet("Inspection_SSE_v252"); return g ? { o: g, mot: "Formulaire SSE" } : null; } return null; }
     function maj() { var B = (G.actif || G.retour) ? but() : null; if (!B || K.ouvert) { ge.hidden = true; return !!B; }
       ge.hidden = false; B.o.getWorldPosition(vP); var d = vP.distanceTo(cam.position); cam.updateMatrixWorld(); vC.copy(vP).project(cam);
-      var W = innerWidth, H = innerHeight, x = (vC.x * 0.5 + 0.5) * W, y = (-vC.y * 0.5 + 0.5) * H, dedans = vC.z < 1 && x > 40 && x < W - 40 && y > 70 && y < H - 70;
+      var W = innerWidth, H = innerHeight, Hb = basUtile(H), x = (vC.x * 0.5 + 0.5) * W, y = (-vC.y * 0.5 + 0.5) * H, dedans = vC.z < 1 && x > 40 && x < W - 40 && y > 70 && y < Hb - 70;
       var txt = esc(B.mot) + " · <em>" + (d < 10 ? d.toFixed(1) : Math.round(d)) + " m</em>"; if (T.innerHTML !== txt) T.innerHTML = txt;
       if (dedans) { F.className = "g-f ici"; F.style.transform = "translate(" + x + "px," + y + "px) rotate(180deg)"; T.style.visibility = d > 3 ? "" : "hidden"; T.style.transform = "translate(" + x + "px," + (y - 78) + "px) translate(-50%,0)"; return true; }
       T.style.visibility = ""; vC.copy(vP); cam.worldToLocal(vC); var dx, dy;
       if (vC.z > -0.2) { dx = vC.x >= 0 ? 1 : -1; dy = Math.max(-0.3, Math.min(0.3, -vC.y / (Math.abs(vC.x) + Math.abs(vC.z) + 0.01))); } else { dx = vC.x / -vC.z; dy = -vC.y / -vC.z; }
-      var cx = W / 2, cy = H / 2, m = 46, s = Math.min((cx - m) / Math.max(Math.abs(dx * cx), 1e-6), (cy - m - 30) / Math.max(Math.abs(dy * cy), 1e-6));
+      var cx = W / 2, cy = Hb / 2, m = 46, s = Math.min((cx - m) / Math.max(Math.abs(dx * cx), 1e-6), (cy - m - 30) / Math.max(Math.abs(dy * cy), 1e-6));
       var ax = cx + dx * cx * s, ay = cy + dy * cy * s, ang = Math.atan2(dy * cy, dx * cx) * 180 / Math.PI + 90;
       F.className = "g-f"; F.style.transform = "translate(" + ax + "px," + ay + "px) rotate(" + ang + "deg)";
       var tx = Math.min(W - 90, Math.max(90, ax)), ty = ay > cy ? ay - 62 : ay + 30; T.style.transform = "translate(" + tx + "px," + ty + "px) translate(-50%,0)"; return true; }
+    // v253 : pendant le jeu, la fleche reste au-dessus du panneau du jeu (sinon, au telephone, elle passait dessous)
+    function basUtile(H) { return JEU.on && !je.hidden && JEU.haut > 150 ? Math.min(H, JEU.haut + 40) : H; }
     function boucle() { if (enCours) return; enCours = true; (function f() { var on = false; try { on = maj(); } catch (e) { K.erreurs.push(String(e && e.message || e)); } if (on || G.actif || G.retour) requestAnimationFrame(f); else { enCours = false; ge.hidden = true; } })(); }
 
+    // ---- v253 : JEU « Inspection SSE : trouve les erreurs » (François, 15 dec., depuis la fiche ouverte sur son telephone : « Doit guider joueur a partir
+    // de cette fiche inspection, cree jeux ludique donc système point. Cree jeux identifier erreur inspection »).
+    //  - parcours guide a partir du formulaire : les 9 items ou une erreur peut etre placee sans rien inventer (ERREURS ci-dessus) + 3 items toujours
+    //    conformes dans le jeu (tub a l'eau e6, cable 600 V q11, support a tiges q15) ; ordre : de proche en proche a partir de la camera ;
+    //    3 erreurs tirees au hasard (les elements reels sont retires de la scene, puis remis a la fin) ;
+    //  - a chaque etape, le texte exact de l'item ; la fleche bleue mene a l'element (meme guidage que « Voir dans la place de travail ») ; arrive a moins
+    //    de PROCHE m (distance a plat), ou repere touche, ou apres ATTENTE s : Conforme (Oui) ou Non conforme (Non) ; reponse expliquee tout de suite ;
+    //    la reponse s'inscrit dans le formulaire (case Oui / Non) ;
+    //  - POINTAGE = REGLE DU JEU (pas une norme) : conforme juste +5 ; erreur trouvee +20 (+10 si item rouge) ; erreur manquee -10 (-20 si item rouge) ;
+    //    fausse alerte -5 ; resultat : etoiles (90 %, 60 %, 30 % du maximum), record de l'appareil (localStorage « jeu253-record »), ligne
+    //    « Bien fait » du bilan securite (inter_pointage_v216.js). API de test : window.__inspection252.jeu (demarre(ids), arrive, repond(v), suivant, quitte).
+    var JEU = { ACTIF: true, PARCOURS: ["s2", "e7", "l3", "l1", "q11", "e6", "u5", "u3", "s1", "q16", "q3", "q15"], N_ERR: 3, PROCHE: 4.5, ATTENTE: 45,
+      P: { bon: 5, trouve: 20, rouge: 10, manque: -10, manqueRouge: -20, fausse: -5 }, CLE: "jeu253-record",
+      on: false, fin: false, etapes: [], i: 0, points: 0, max: 0, ici: false, attente: false, dit: null, d: null, t0: 0, tEtape: 0, tic: 0, parties: 0, dernier: null };
+    K.jeu = JEU;
+    var je = document.createElement("div"); je.id = "jeu253"; je.hidden = true; je.setAttribute("role", "region"); je.setAttribute("aria-label", "Jeu : inspection SSE, trouve les erreurs");
+    document.body.appendChild(je);
+    ["pointerdown", "pointerup", "pointermove", "touchstart", "touchmove", "touchend", "wheel", "click", "dblclick", "contextmenu"].forEach(function (t) { je.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "click" && t !== "contextmenu" }); });
+    var vJ = new V3();
+    function jRestaure() { caches.forEach(function (o) { o.visible = true; }); caches = []; }
+    function jTire(L, n) { L = L.slice(); var o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
+    function jDistance() { var best = Infinity; (JEU.pts || []).forEach(function (p) { p.getWorldPosition(vJ);
+      var d = Math.sqrt((vJ.x - cam.position.x) * (vJ.x - cam.position.x) + (vJ.z - cam.position.z) * (vJ.z - cam.position.z)); if (d < best) best = d; }); return best; }
+    function jRecord() { try { var r = JSON.parse(localStorage.getItem(JEU.CLE) || "null"); return r && typeof r.points === "number" ? r : null; } catch (e) { return null; } }
+    function jEtoiles(p, max) { var r = max > 0 ? Math.max(0, p) / max : 0; return r >= 0.9 ? 3 : r >= 0.6 ? 2 : r >= 0.3 ? 1 : 0; }
+    function jSigne(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n); }
+    function jDuree(s) { var m = Math.floor(s / 60); return (m ? m + " min " : "") + (s % 60) + " s"; }
+    function jEtat() { if (JEU.ici) return "Tu y es. Regarde bien autour : est-ce conforme?";
+      if (JEU.attente) return "Tu peux répondre d’ici quand tu l’as bien regardé.";
+      return "Suis la flèche bleue" + (doigt ? " · touche le repère bleu en arrivant" : " · clique le repère bleu en arrivant"); }
+    function jDessine() { var garde = JEU.on && JEU.infoI === JEU.i && !!je.querySelector("details[open]"); JEU.infoI = JEU.i;
+      if (JEU.fin) { je.className = "fin"; je.innerHTML = jFinHtml(); je.hidden = false; return; }
+      if (!JEU.on) { je.hidden = true; je.className = ""; je.innerHTML = ""; return; }
+      var E = JEU.etapes[JEU.i], x = parId[E.id], n = JEU.etapes.length, h = "";
+      h += '<div class="j-haut"><span>Inspection SSE · ' + (JEU.i + 1) + " / " + n + "</span><b>" + JEU.points + ' pts</b><button type="button" class="j-x" data-j="quitte">Quitter</button></div>';
+      h += '<div class="j-barre" aria-hidden="true"><i style="width:' + Math.round((JEU.i + (JEU.dit ? 1 : 0)) / n * 100) + '%"></i></div>';
+      h += '<span class="j-sec">' + esc(x.sec) + '</span><span class="j-q' + (x.r ? " r" : "") + '">' + esc(x.q) + "</span>";
+      if (JEU.dit) { var D = JEU.dit;
+        h += '<div class="j-ret ' + (D.ok ? "ok" : "ko") + '"><b>' + (D.ok ? "✓ " : "✕ ") + esc(D.titre) + " (" + jSigne(D.pts) + ")</b>" + esc(D.texte) + "</div>";
+        h += '<button type="button" class="j-suiv" data-j="suivant">' + (JEU.i + 1 < n ? "Étape suivante ›" : "Voir mon résultat ›") + "</button>"; }
+      else { var pret = JEU.ici || JEU.attente;
+        h += '<p class="j-etat">' + esc(jEtat()) + "</p>";
+        if (pret) h += '<div class="j-rep"><button type="button" class="o" data-j="o">Conforme (Oui)</button><button type="button" class="n" data-j="n">Non conforme (Non)</button></div>'; }
+      if (x.ref.length || x.r) h += "<details" + (garde ? " open" : "") + "><summary>Complément d’information</summary><ul>" + (x.r ? "<li>Item rouge : non conforme = arrêt des travaux immédiat (formulaire).</li>" : "") +
+        x.ref.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></details>";
+      je.className = ""; je.innerHTML = h; je.hidden = false; JEU.haut = je.getBoundingClientRect().top; }
+    function jFinHtml() { var R = JEU.dernier, h = '<div class="j-fin"><div class="j-haut"><span>Inspection SSE · résultat</span><button type="button" class="j-x" data-j="ferme">Fermer</button></div>';
+      h += '<div class="j-et" aria-label="' + R.etoiles + ' étoiles sur 3">' + new Array(R.etoiles + 1).join("★") + "<s>" + new Array(4 - R.etoiles).join("★") + "</s></div>";
+      h += "<h3>" + R.points + " points sur " + R.max + "</h3><p style=\"margin:0 0 4px\">" + R.trouvees + " erreur" + (R.trouvees > 1 ? "s" : "") + " trouvée" + (R.trouvees > 1 ? "s" : "") + " sur " + R.sur +
+        " · " + R.bons + " bonne" + (R.bons > 1 ? "s" : "") + " réponse" + (R.bons > 1 ? "s" : "") + " sur " + R.n + " · " + jDuree(R.secondes) + "</p>";
+      h += '<p style="margin:0 0 10px;color:#f2b705;font-weight:700">' + (R.record ? "Nouveau record de cet appareil!" : "Record de cet appareil : " + R.ancien + " points") + "</p>";
+      h += '<div class="j-bs"><button type="button" class="j-suiv" data-j="rejoue">Rejouer (nouvelles erreurs)</button><button type="button" class="j-suiv gris" data-j="fiche">Voir le formulaire rempli</button></div><ul>';
+      JEU.etapes.forEach(function (E) { var x = parId[E.id];
+        h += '<li class="' + (E.ok ? "ok" : "ko") + '"><i>' + (E.ok ? "✓" : "✕") + "</i><div>" + esc(x.q) + "<small>" + esc(E.err ? E.err.dit : E.rep === "n" ? "Fausse alerte : conforme dans cette partie." : "Conforme.") + "</small></div><em>" + jSigne(E.pts) + "</em></li>"; });
+      h += "</ul><p style=\"margin:0 0 10px;font-size:12px;color:#b8c2cc\">Pointage du jeu (pas une norme) : conforme juste +5 ; erreur trouvée +20, item rouge +10 de plus ; erreur manquée −10, item rouge −20 ; fausse alerte −5.</p>";
+      return h + "</div>"; }
+    function jGain(p) { var s = document.createElement("span"); s.className = "j-gain " + (p > 0 ? "ok" : "ko"); s.textContent = jSigne(p); s.setAttribute("aria-hidden", "true"); je.appendChild(s); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 1400); }
+    function jTic() { if (!JEU.on) return; if (!je.hidden) JEU.haut = je.getBoundingClientRect().top; if (JEU.dit || JEU.ici) return; var E = JEU.etapes[JEU.i]; if (!E) return; JEU.d = jDistance();
+      if (JEU.d < JEU.PROCHE) { JEU.arrive(); return; }
+      if (!JEU.attente && Date.now() - JEU.tEtape > JEU.ATTENTE * 1000) { JEU.attente = true; jDessine(); return; }
+      var s = je.querySelector(".j-etat"), t = jEtat(); if (s && s.textContent !== t) s.textContent = t; }
+    function jAllerA(i) { JEU.i = i; JEU.ici = false; JEU.attente = false; JEU.dit = null; JEU.d = null; JEU.tEtape = Date.now(); var E = JEU.etapes[i], x = parId[E.id];
+      G.actif = E.id; G.retour = null; G.vus = cibles(x).map(function () { return false; }); G.pts = G.vus.map(function (v, k) { return pin(E.id, k); }).filter(Boolean); JEU.pts = G.pts.slice();
+      JEU.d = jDistance(); if (JEU.d < JEU.PROCHE) { JEU.ici = true; G.actif = null; } else boucle(); jDessine(); }
+    JEU.demarre = function (ids) { if (!JEU.ACTIF) return null; if (JEU.on || JEU.fin) JEU.quitte(true); if (K.ouvert) ferme(); finSit(true); efface(true); K.res = null; K.vue = null;
+      var ordre0 = JEU.PARCOURS.filter(function (id) { return parId[id] && cibles(parId[id]).length; });
+      var cand = ERREURS.filter(function (e) { return ordre0.indexOf(e.item) >= 0 && e.cache.some(function (n) { return !!objet(n); }); });
+      var err = ids ? ids.map(function (k) { return cand.filter(function (e) { return e.id === k; })[0]; }).filter(Boolean) : jTire(cand, JEU.N_ERR), parErr = {};
+      err.forEach(function (e) { parErr[e.item] = e; e.cache.forEach(function (n) { var o = objet(n); if (o && o.visible) { o.visible = false; caches.push(o); } }); });
+      var pos = {}, reste = ordre0.filter(function (id) { var p = pin(id, 0); if (p) pos[id] = p.getWorldPosition(new V3()); return !!p; }), ordre = [], cx = cam.position.x, cz = cam.position.z;
+      while (reste.length) { var bi = 0, bd = Infinity; reste.forEach(function (id, k) { var d = Math.sqrt((pos[id].x - cx) * (pos[id].x - cx) + (pos[id].z - cz) * (pos[id].z - cz)); if (d < bd) { bd = d; bi = k; } });
+        var id = reste.splice(bi, 1)[0]; ordre.push(id); cx = pos[id].x; cz = pos[id].z; }
+      JEU.etapes = ordre.map(function (id) { return { id: id, err: parErr[id] || null, rep: null, pts: 0, ok: false }; });
+      JEU.max = JEU.etapes.reduce(function (s, E) { return s + (E.err ? JEU.P.trouve + (parId[E.id].r ? JEU.P.rouge : 0) : JEU.P.bon); }, 0);
+      JEU.points = 0; JEU.fin = false; JEU.on = true; JEU.t0 = Date.now(); JEU.parties++; K.ent.date = new Date().toLocaleDateString("fr-CA");
+      document.documentElement.classList.add("jeu253"); clearInterval(JEU.tic); JEU.tic = setInterval(jTic, 300);
+      I.message("Partie lancée : " + JEU.etapes.length + " endroits à inspecter, " + err.length + " erreurs cachées.", 4000);
+      jAllerA(0); return { etapes: ordre.slice(), erreurs: err.map(function (e) { return e.id; }), max: JEU.max }; };
+    JEU.arrive = function () { if (!JEU.on || JEU.ici || JEU.dit) return false; JEU.ici = true; G.actif = null; jDessine(); return true; };
+    JEU.repond = function (v) { if (!JEU.on || JEU.dit || (v !== "o" && v !== "n")) return null; var E = JEU.etapes[JEU.i], x = parId[E.id], e = E.err, P = JEU.P, pts, ok, titre, texte;
+      if (e && v === "n") { ok = true; pts = P.trouve + (x.r ? P.rouge : 0); titre = "Bien vu : non conforme"; texte = e.dit; }
+      else if (e) { ok = false; pts = x.r ? P.manqueRouge : P.manque; titre = "Manqué : il y avait une erreur ici"; texte = e.dit; }
+      else if (v === "o") { ok = true; pts = P.bon; titre = "Exact : conforme"; texte = "Rien à signaler à cet endroit dans cette partie."; }
+      else { ok = false; pts = P.fausse; titre = "Fausse alerte"; texte = "Cet élément est conforme dans cette partie : aucune erreur n’a été placée ici."; }
+      if (x.r && e && !/Item rouge/.test(texte)) texte += " Item rouge : non conforme = arrêt des travaux immédiat (formulaire).";
+      E.rep = v; E.pts = pts; E.ok = ok; JEU.points += pts; K.rep[E.id] = v; G.actif = null;
+      JEU.dit = { ok: ok, pts: pts, titre: titre, texte: texte }; jDessine(); jGain(pts); return { ok: ok, pts: pts, points: JEU.points }; };
+    JEU.suivant = function () { if (!JEU.on || !JEU.dit) return false; if (JEU.i + 1 < JEU.etapes.length) { jAllerA(JEU.i + 1); return true; } jFin(); return true; };
+    function jFin() { var err = JEU.etapes.filter(function (E) { return E.err; }), rec = jRecord(), secondes = Math.round((Date.now() - JEU.t0) / 1000);
+      jRestaure(); G.arrete(); clearInterval(JEU.tic); JEU.on = false;
+      JEU.dernier = { points: JEU.points, max: JEU.max, trouvees: err.filter(function (E) { return E.ok; }).length, sur: err.length, bons: JEU.etapes.filter(function (E) { return E.ok; }).length,
+        n: JEU.etapes.length, secondes: secondes, etoiles: jEtoiles(JEU.points, JEU.max), record: !rec || JEU.points > rec.points, ancien: rec ? rec.points : null };
+      if (JEU.dernier.record) try { localStorage.setItem(JEU.CLE, JSON.stringify({ points: JEU.points, max: JEU.max, date: new Date().toISOString().slice(0, 10) })); } catch (e) {}
+      // le formulaire garde les reponses du jeu ; repere ✓ / ! sur chaque ligne jouee (comme apres « Vérifier mes réponses »)
+      K.res = { items: {}, trouvees: [], manquees: [], autres: [], jeu: true }; JEU.etapes.forEach(function (E) { K.res.items[E.id] = E.ok ? "ok" : "ko"; });
+      JEU.fin = true; jDessine(); }
+    JEU.quitte = function (silence) { var actif = JEU.on; jRestaure(); clearInterval(JEU.tic); JEU.on = false; JEU.fin = false; G.arrete(); document.documentElement.classList.remove("jeu253"); jDessine();
+      if (actif && !silence) I.message("Partie arrêtée : la place de travail est remise en place.", 3500); };
+    JEU.ferme = function () { JEU.fin = false; document.documentElement.classList.remove("jeu253"); jDessine(); };
+    JEU.etat = function () { var E = JEU.etapes[JEU.i]; return { on: JEU.on, fin: JEU.fin, i: JEU.i, n: JEU.etapes.length, id: E && E.id, ici: JEU.ici, attente: JEU.attente, d: JEU.d, points: JEU.points, max: JEU.max,
+      erreurs: JEU.etapes.filter(function (E) { return E.err; }).map(function (E) { return E.err.id; }), dit: JEU.dit, dernier: JEU.dernier }; };
+    var jConfirme = 0;
+    je.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-j]") : null; if (!t || t.disabled) return; var a = t.getAttribute("data-j");
+      if (a === "o" || a === "n") JEU.repond(a); else if (a === "suivant") JEU.suivant(); else if (a === "rejoue") JEU.demarre();
+      else if (a === "quitte") { if (Date.now() - jConfirme > 3000) { jConfirme = Date.now(); t.textContent = "Quitter la partie?"; setTimeout(function () { if (t.isConnected) t.textContent = "Quitter"; }, 3000); return; } jConfirme = 0; JEU.quitte(); }
+      else if (a === "fiche") { JEU.ferme(); ouvre(); } else if (a === "ferme") JEU.ferme(); });
     // ---- 3D : pochette couchee sur le dessus du power pack (comme inter_pochettes_dessus_v220.js), recto du formulaire en texture
     var fait = false, essais = 0;
     function construit(b64) { var Gr = mobiles.groupe; if (!Gr || fait) return; fait = true;
@@ -22674,7 +22835,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "252-6e73f87f", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "253-6e73f87f", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
@@ -23627,6 +23788,8 @@
     if (R && R.ACTIF && R.actif && R.compte) bien.push("Ronde d'entretien : " + R.compte() + " arrêts sur " + R.ARRETS.length + " vus");   // v221
     if (K.demarre) bien.push("Groupe démarré");
     if (ok) bien.push(ok + (ok > 1 ? " graisseurs graissés" : " graisseur graissé") + " juste à la graisse propre");
+    var J253 = window.__inspection252 && window.__inspection252.jeu, D253 = J253 && J253.dernier;   // v253 : jeu d'inspection SSE
+    if (D253 && D253.points > 0) bien.push("Jeu d'inspection SSE : " + D253.points + " points sur " + D253.max + ", " + D253.trouvees + (D253.trouvees > 1 ? " erreurs trouvées" : " erreur trouvée") + " sur " + D253.sur);
     return { points: Math.max(0, pts), erreurs: L.length, dangers: nD, groupes: ordre.map(function (k) { return g[k]; }), bien: bien, vide: !L.length && !bien.length }; };
 
   // ---- fenetre de fin de partie
