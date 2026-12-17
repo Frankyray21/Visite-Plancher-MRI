@@ -289,7 +289,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 253</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 254</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -334,7 +334,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 253</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 254</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -355,7 +355,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 253</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 254</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer ?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -13173,7 +13173,7 @@
   //  sur trois, moins de gouttes, une seule couche de normales. Aucun son, aucune poussiere ni voile : gouttes et eclaboussures d'eau seulement.
   // K.ACTIF = false : rien (le plancher se nettoie comme en v138). Sans souris : I.eau.arrose(x, z), I.eau.vanne(true|false), I.eau.etat().
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
-    var K = { ACTIF: true, SOL_NX: 280, PENTE: 0.015, DEVERS: 0.015, CHENAL: { larg: 0.30, prof: 10 }, JET_T: 1.8, V_JET: 18.0, Q_JET: 0.85, R_SOURCE: 0.08, LAVE_R: 0.32, LAVE_K: 5.0, tenu: false, tenuT0: 0, relache: -1,
+    var K = { ACTIF: true, SOL_NX: 280, PENTE: 0.015, DEVERS: 0.015, CHENAL: { larg: 0.30, prof: 10 }, JET_T: 1.8, V_JET: 18.0, DIFFUS: { V: 0.55, TAN: 0.70, RMAX: 0.42, LAVE: 0.65 } /* v254 : buse en diffus (cone d environ 70 degres, catalogue) : vitesse -55 %, demi-ouverture tan 35 deg, lavage -65 % */, Q_JET: 0.85, R_SOURCE: 0.08, LAVE_R: 0.32, LAVE_K: 5.0, tenu: false, tenuT0: 0, relache: -1,
       REBORD: 0.861, NIVEAU0: 0.69, MONTEE: 0.0105, Q_DEBORD: 0.55, HUMIDE_T: 1.0,
       jetPret: false, bacPret: false, ouvert: false, niveau: 0.69, debit: 0, mouillePar: 0, jets: 0, ouvertures: 0, compile: 0, ms: {}, ancresManquantes: 0 };
     I.eau = K; I.etat.eau = "attente"; if (!K.ACTIF) return;
@@ -13312,7 +13312,7 @@
       "if (uEauMode < 0.5) {",   // jet : vEauS = abscisse de la parcelle (m, fixe dans l eau), vEauUv.x = 0 au bec, 1 a l impact
       "  float u = vEauUv.x; vec2 st = vec2(vEauS * 1.7, vEauUv.y * 1.0); float n1 = texture2D(uEauN, st).b, n2 = texture2D(uEauN, st * vec2(3.1, 2.0) + 0.21).b;",
       "  float aere = smoothstep(0.10, 0.90, u); float fil = texture2D(uEauN, vec2(vEauS * 0.6, vEauUv.y * 3.0)).b; float trous = smoothstep(0.42, 0.60, n1 * 0.45 + fil * 0.55 + (1.0 - u) * 0.9 - 0.25); float face = abs(dot(normalize(vViewPosition), normalize(vNormal)));",
-      "  float rupt = smoothstep(0.40, 0.80, u); diffuseColor.a = mix(0.30, 0.65, aere) * (0.75 + 0.5 * n2) * mix(1.0, 0.40, face) * mix(1.0, trous, rupt); eauVis = mix(1.0, trous, rupt);",
+      "  float rupt = smoothstep(mix(0.40, 0.0, uEauDebit), mix(0.80, 0.30, uEauDebit), u); diffuseColor.a = mix(0.30, 0.65, aere) * (0.75 + 0.5 * n2) * mix(1.0, 0.40, face) * mix(1.0, trous, rupt) * mix(1.0, 0.15, uEauDebit); eauVis = mix(1.0, trous, rupt) * mix(1.0, 0.25, uEauDebit);",   /* v254 : uEauDebit = reglage de la buse (0 concentre, 1 diffus) */
       "  diffuseColor.rgb = mix(vec3(0.46, 0.54, 0.60), vec3(0.74, 0.79, 0.83), aere); eauPertV = vec3(n1 - 0.5, n2 - 0.5, 0.0) * 1.1; eauScint = smoothstep(0.80, 0.95, texture2D(uEauN, vec2(vEauS * 4.0 - uEauT * 2.0, vEauUv.y * 2.0 + 0.3)).b) * eauVis;",
       "} else if (uEauMode < 1.5) {",   // lames : vEauUv.x = travers (m), vEauS = descente le long de la paroi (m depuis le bord interieur du rebord) ; eau de forage, trouble
       "  float d = vEauS, v0 = 0.22, tau = d < 0.06 ? d / v0 : 0.06 / v0 + (sqrt(v0 * v0 + 19.62 * (d - 0.06)) - v0) / 9.81;",
@@ -13332,7 +13332,7 @@
       "} else if (uEauMode < 2.5) { float efr = 1.0 - abs(dot(normalize(vViewPosition), normalize(vNormal))); diffuseColor.a = 0.08 + 0.42 * efr * efr; diffuseColor.rgb = vec3(0.55, 0.62, 0.68); eauScint = smoothstep(0.55, 0.9, 1.0 - efr) * 0.08;",
       "} else if (uEauMode > 3.5) { float erb = texture2D(uEauN, vec2(vEauS * 3.0, vEauUv.y * 2.0)).b; float efr4 = 1.0 - abs(dot(normalize(vViewPosition), normalize(vNormal))); diffuseColor.a = 0.16 + 0.12 * erb; diffuseColor.rgb = vec3(0.10, 0.11, 0.11); eauScint = max(smoothstep(0.70, 0.92, texture2D(uEauN, vec2(vEauS * 6.0 - uEauT * 2.5, vEauUv.y * 3.0)).b) * 0.9, smoothstep(0.55, 0.95, efr4) * 0.45); eauPertV = vec3(erb - 0.5, 0.0, 0.0) * 0.8;",
       "} else { float efc = abs(dot(normalize(vViewPosition), normalize(vNormal))); float enh = texture2D(uEauN, vec2(vEauS * 2.3 - uEauT * 0.6, vEauUv.y * 4.0)).b, enh2 = texture2D(uEauN, vec2(vEauS * 6.0, vEauUv.y * 7.0 + 0.4)).b;",
-      "  diffuseColor.a = 0.20 * smoothstep(0.30, 0.75, enh * 0.7 + enh2 * 0.3) * (1.0 - efc * 0.55) * (1.0 - vEauUv.x * 0.55); diffuseColor.rgb = vec3(0.70, 0.76, 0.80); eauVis = clamp(diffuseColor.a * 2.5, 0.0, 1.0); eauScint = smoothstep(0.88, 0.97, enh2) * 0.7 * (1.0 - vEauUv.x * 0.5); eauPertV = vec3(enh - 0.5, enh2 - 0.5, 0.0) * 1.4; }",
+      "  diffuseColor.a = 0.20 * smoothstep(0.30, 0.75, enh * 0.7 + enh2 * 0.3) * (1.0 - efc * 0.55) * (1.0 - vEauUv.x * 0.55) * (1.0 - 0.85 * uEauDebit); diffuseColor.rgb = vec3(0.70, 0.76, 0.80); eauVis = clamp(diffuseColor.a * 2.5, 0.0, 1.0); eauScint = smoothstep(0.88, 0.97, enh2) * 0.7 * (1.0 - vEauUv.x * 0.5); eauPertV = vec3(enh - 0.5, enh2 - 0.5, 0.0) * 1.4; }",
       "roughnessFactor = 0.05; metalnessFactor = 0.0;"].join("\n");
     var EAU_NORMALE = "normal = normalize(normal + eauPertV);";
     var EAU_SORTIE = ["vec3 eV = normalize(vViewPosition); vec3 eR = inverseTransformDirection(reflect(-eV, normal), viewMatrix);",
@@ -13363,10 +13363,10 @@
           this.n[q] = nx; this.n[q + 1] = ny; this.n[q + 2] = nz; this.p[q] = P[a * 3] + nx * R[a]; this.p[q + 1] = P[a * 3 + 1] + ny * R[a]; this.p[q + 2] = P[a * 3 + 2] + nz * R[a]; this.uv[k * 2] = U[a]; this.uv[k * 2 + 1] = b / nr; this.s[k] = S[a]; } }
       var A = this.g.attributes; A.position.needsUpdate = A.normal.needsUpdate = A.uv.needsUpdate = A.eauS.needsUpdate = true; };
     // ---------------------------------------------------------------- gouttes (eclaboussures, gouttes du jet, gouttes du rebord)
-    var NG = 240, gGeo = new THREE.IcosahedronGeometry(1, 1); gGeo.setAttribute("eauS", new THREE.BufferAttribute(new Float32Array(gGeo.attributes.position.count), 1));
+    var NG = 420 /* v254 : 240 avant le jet diffus */, gGeo = new THREE.IcosahedronGeometry(1, 1); gGeo.setAttribute("eauS", new THREE.BufferAttribute(new Float32Array(gGeo.attributes.position.count), 1));
     var matG = matEau(2), gouttes = new THREE.InstancedMesh(gGeo, matG, NG); gouttes.name = "Eau_gouttes"; gouttes.frustumCulled = false; gouttes.count = 0; gouttes.renderOrder = 3; gouttes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     var GP = new Float32Array(NG * 3), GV = new Float32Array(NG * 3), GR = new Float32Array(NG), GVIE = new Float32Array(NG), GSOL = new Float32Array(NG), ng = 0, mG = new THREE.Matrix4(), qG = new THREE.Quaternion(), vG = new V3(), sG = new V3(), Y1 = new V3(0, 1, 0);
-    function goutte(x, y, z, vx, vy, vz, r, sol) { if (ng >= (leger() ? 70 : NG)) return; var k = ng++; GP[k * 3] = x; GP[k * 3 + 1] = y; GP[k * 3 + 2] = z; GV[k * 3] = vx; GV[k * 3 + 1] = vy; GV[k * 3 + 2] = vz; GR[k] = r; GVIE[k] = 0; GSOL[k] = sol; }
+    function goutte(x, y, z, vx, vy, vz, r, sol) { if (ng >= (leger() ? 120 : NG)) return; var k = ng++; GP[k * 3] = x; GP[k * 3 + 1] = y; GP[k * 3 + 2] = z; GV[k * 3] = vx; GV[k * 3 + 1] = vy; GV[k * 3 + 2] = vz; GR[k] = r; GVIE[k] = 0; GSOL[k] = sol; }
     function solIci(x, z) { if (x > 0.02 && x < JX && Math.abs(z) < 2.438) return 0.231; var s = sol && sol.hauteur ? sol.hauteur(x, z) : null; return s === null ? -0.335 : s; }
     function gouttesPas(dt) { var k = 0;
       for (var n = 0; n < ng; n++) { var x = GP[n * 3], y = GP[n * 3 + 1], z = GP[n * 3 + 2], vx = GV[n * 3], vy = GV[n * 3 + 1] + G * dt, vz = GV[n * 3 + 2]; x += vx * dt; y += vy * dt; z += vz * dt; var vie = GVIE[n] + dt;
@@ -13476,12 +13476,13 @@
       // ou vise-t-on : le point du plancher sous le pointeur (ou le centre de l'ecran au toucher)
       if (B && B.enMain && I.salete && I.salete.pointe) { var p = I.salete.pointe(); if (p.ok) { J.vise.set(p.x, 0.231, p.z); J.visee = true; }
         else { vQ.set(0, 0, -1).applyQuaternion(cam.quaternion); var yS = -0.335, tt = vQ.y < -0.05 ? (yS - cam.position.y) / vQ.y : 4.0; tt = Math.min(tt, 6.0); J.vise.copy(cam.position).addScaledVector(vQ, tt); J.visee = true; } }
-      if (B && B.enMain && B.bec && J.visee) { if (!B.dirVoulue) B.dirVoulue = new V3(); visee(B.bec, J.vise, K.V_JET, B.dirVoulue); }
+      var kD = (B && B.reglage) || 0, vJet = K.V_JET * (1 - K.DIFFUS.V * kD);   // v254 : buse tournee vers le diffus : l eau sort moins vite (porte moins loin)
+      if (B && B.enMain && B.bec && J.visee) { if (!B.dirVoulue) B.dirVoulue = new V3(); visee(B.bec, J.vise, K.V_JET, B.dirVoulue); }   /* on pointe la buse comme pour le jet concentre : en diffus l eau retombe plus court (pas de tir en cloche) */
       var vivant = J.on || t - J.tStop < 0.7; jetT.m.visible = vivant && B && B.enMain; haloT.m.visible = jetT.m.visible; if (!jetT.m.visible) { J.touche = false; plancher.U.uEauImpact.value.z = Math.max(0, plancher.U.uEauImpact.value.z - dt * 3); return; }
       // historique du bec et de la direction de la lance (une parcelle garde ce qu'avait la lance a sa sortie)
       J.bec.copy(B.bec); J.becOk = true; jetG.position.set(0, 0, 0);   /* v241 : bec du trace (voir Eau_jet_groupe) */
       var e = hist[hI]; e[0] = t; e[1] = B.bec.x; e[2] = B.bec.y; e[3] = B.bec.z; e[4] = B.dirLance.x; e[5] = B.dirLance.y; e[6] = B.dirLance.z; hI = (hI + 1) % HN;
-      var tete = J.on || J.tStop > J.t0 ? Math.min(t - J.t0, 0.6) : 0, queue = J.on ? 0 : t - J.tStop, n = jetT.nl, v = K.V_JET, tauHit = 0.6, hit = false, hx = 0, hy = 0, hz = 0;
+      var tete = J.on || J.tStop > J.t0 ? Math.min(t - J.t0, 0.6) : 0, queue = J.on ? 0 : t - J.tStop, n = jetT.nl, v = vJet, tauHit = 0.6, hit = false, hx = 0, hy = 0, hz = 0;
       // trouve l'impact (pas fins)
       var prev = null; for (var s = 0; s <= 60; s++) { var tau = s / 60 * 0.6; if (!histoire(t - tau, HE)) break; var px = HE[1] + HE[4] * v * tau, py = HE[2] + HE[5] * v * tau + 0.5 * G * tau * tau, pz = HE[3] + HE[6] * v * tau, ys = solIci(px, pz);
         if (py <= ys + 0.004 && s > 0) { var f = prev ? (prev[1] - prev[3]) / ((prev[1] - prev[3]) - (py - ys)) : 1; tauHit = prev ? prev[4] + (tau - prev[4]) * f : tau; hx = prev ? prev[0] + (px - prev[0]) * f : px; hz = prev ? prev[2] + (pz - prev[2]) * f : pz; hy = ys; hit = true; break; } prev = [px, py, pz, ys, tau]; }
@@ -13490,21 +13491,27 @@
       if (t1 - t0 < 0.004) { jetT.m.visible = false; haloT.m.visible = false; J.touche = false; return; }
       for (var a = 0; a <= n; a++) { var tau2 = t0 + (t1 - t0) * a / n; histoire(t - tau2, HE); var vx = HE[4] * v, vy = HE[5] * v + G * tau2, vz = HE[6] * v;
         JP3[a * 3] = HE[1] + HE[4] * v * tau2; JP3[a * 3 + 1] = HE[2] + HE[5] * v * tau2 + 0.5 * G * tau2 * tau2; JP3[a * 3 + 2] = HE[3] + HE[6] * v * tau2; JT3[a * 3] = vx; JT3[a * 3 + 1] = vy; JT3[a * 3 + 2] = vz;
-        var pe = (t - tau2) * v; JR[a] = 0.0105 + tau2 * 0.17 + Math.min(1, tau2 * 9) * (Math.sin(pe * 31.0) * 0.0009 + Math.sin(pe * 83.0 + 1.3) * 0.0006); JU[a] = tau2 / Math.max(tauHit, 0.05); JS[a] = (t - tau2) * v; }
+        var pe = (t - tau2) * v; JR[a] = 0.0105 + tau2 * 0.17 + Math.min(1, tau2 * 9) * (Math.sin(pe * 31.0) * 0.0009 + Math.sin(pe * 83.0 + 1.3) * 0.0006) + kD * Math.min(K.DIFFUS.RMAX, K.DIFFUS.TAN * v * tau2);   /* v254 : cone du jet diffus */ JU[a] = tau2 / Math.max(tauHit, 0.05); JS[a] = (t - tau2) * v; }
       if (t0 < 0.002) { JR[0] = 0.0040; }
       jetT.pose(JP3, JT3, JR, JU, JS);
-      for (var ah = 0; ah <= n; ah++) JRH[ah] = JR[ah] * (2.1 + 0.5 * Math.sin(JS[ah] * 9.0 + t * 3.0)) + 0.004; haloT.pose(JP3, JT3, JRH, JU, JS); haloT.m.visible = jetT.m.visible;
+      for (var ah = 0; ah <= n; ah++) JRH[ah] = JR[ah] * (2.1 - 0.95 * kD + 0.5 * (1 - kD) * Math.sin(JS[ah] * 9.0 + t * 3.0)) + 0.004; matJ.userData.U.uEauDebit.value = kD; matH.userData.U.uEauDebit.value = kD; haloT.pose(JP3, JT3, JRH, JU, JS); haloT.m.visible = jetT.m.visible;
       J.touche = hit && tete >= tauHit - 1e-3 && queue < tauHit; J.tauHit = tauHit;
       var IM = plancher.U.uEauImpact.value;
-      if (J.touche) { J.impact.set(hx, hy, hz); if (!J.objet) { IM.x = hx; IM.y = hz; IM.z = Math.min(1, IM.z + dt * 6); IM.w = 0.075; } else IM.z = Math.max(0, IM.z - dt * 3);
+      if (J.touche) { J.impact.set(hx, hy, hz); var rD = kD * Math.min(K.DIFFUS.RMAX, K.DIFFUS.TAN * v * tauHit); if (!J.objet) { IM.x = hx; IM.y = hz; IM.z = Math.min(1, IM.z + dt * 6); IM.w = 0.075 + rD; } else IM.z = Math.max(0, IM.z - dt * 3);
         var surDeck = !J.objet && hx > 0.02 && hx < JX && Math.abs(hz) < 2.438, N = J.objet ? null : surDeck ? plancher : sol && sol.nappe;
-        var boue = 0; if (surDeck && I.salete && I.salete.lave && etape >= (I.salete.ETAPE || 18)) boue = I.salete.lave(hx, hz, K.LAVE_R, Math.min(1, K.LAVE_K * dt)) || 0;
-        if (N) { var hd = Math.hypot(HE[4], HE[6]) || 1; N.source(hx, hz, K.R_SOURCE, K.Q_JET * 0.6, dt, boue * 0.5 + 0.02 * dt, 1); N.source(hx + HE[4] / hd * 0.16, hz + HE[6] / hd * 0.16, K.R_SOURCE * 1.3, K.Q_JET * 0.4, dt, boue * 0.5, 0.6); }
+        var boue = 0; if (surDeck && I.salete && I.salete.lave && etape >= (I.salete.ETAPE || 18)) boue = I.salete.lave(hx, hz, K.LAVE_R + rD, Math.min(1, K.LAVE_K * (1 - K.DIFFUS.LAVE * kD) * dt)) || 0;   /* v254 : diffus, plus large et moins fort */
+        if (N) { var hd = Math.hypot(HE[4], HE[6]) || 1; N.source(hx, hz, K.R_SOURCE + rD, K.Q_JET * 0.6, dt, boue * 0.5 + 0.02 * dt, 1); N.source(hx + HE[4] / hd * 0.16, hz + HE[6] / hd * 0.16, K.R_SOURCE * 1.3, K.Q_JET * 0.4, dt, boue * 0.5, 0.6); }
         // eclaboussures : gouttes renvoyees vers l'exterieur et un peu vers le haut, plus nombreuses quand le jet arrive en biais
-        var vxI = HE[4] * v, vzI = HE[6] * v, nb = leger() ? 5 : 16; if (J.objet) { tacheTouchee(J.impact, J.normale, dt); var nn = J.normale; for (var g3 = 0; g3 < nb; g3++) { var rx = (Math.random() - 0.5) * 2.4, ry = (Math.random() - 0.5) * 2.4, rz = (Math.random() - 0.5) * 2.4; goutte(hx + nn.x * 0.01, hy + nn.y * 0.01, hz + nn.z * 0.01, nn.x * 2.2 + rx, nn.y * 2.2 + ry + 0.6, nn.z * 2.2 + rz, 0.0008 + Math.random() * 0.0016, -99); } nb = 0; }
+        var vxI = HE[4] * v, vzI = HE[6] * v, nb = Math.round((leger() ? 5 : 16) * (1 - 0.6 * kD)); if (J.objet) { tacheTouchee(J.impact, J.normale, dt); var nn = J.normale; for (var g3 = 0; g3 < nb; g3++) { var rx = (Math.random() - 0.5) * 2.4, ry = (Math.random() - 0.5) * 2.4, rz = (Math.random() - 0.5) * 2.4; goutte(hx + nn.x * 0.01, hy + nn.y * 0.01, hz + nn.z * 0.01, nn.x * 2.2 + rx, nn.y * 2.2 + ry + 0.6, nn.z * 2.2 + rz, 0.0008 + Math.random() * 0.0016, -99); } nb = 0; }
         for (var g2 = 0; g2 < nb; g2++) { if (Math.random() > 0.9 * dt * 60) continue; var an = Math.atan2(vzI, vxI) + (Math.random() - 0.5) * 3.2, vr = 1.0 + Math.random() * 3.2;
           var ras = g2 % 2 === 1; goutte(hx, hy + 0.004, hz, Math.cos(an) * vr * (ras ? 1.5 : 1) + vxI * 0.12, ras ? 0.08 + Math.random() * 0.3 : 0.5 + Math.random() * 1.5, Math.sin(an) * vr * (ras ? 1.5 : 1) + vzI * 0.12, 0.0012 + Math.random() * 0.0018, -99); }
       } else IM.z = Math.max(0, IM.z - dt * 3);
+      // v254 : jet diffus, nuage de gouttes lancees du bec dans le cone (demi-angle K.DIFFUS.TAN), qui retombent seules (et mouillent ou elles tombent)
+      if (J.on && kD > 0.05) { var nD = (leger() ? 3 : 9) * kD, ax = HE[4], ay = HE[5], az = HE[6]; histoire(t, HE); ax = HE[4]; ay = HE[5]; az = HE[6];
+        oA.set(ay, -ax, 0); if (oA.lengthSq() < 1e-4) oA.set(0, az, -ay); oA.normalize(); oB.set(ax, ay, az).cross(oA).normalize();
+        for (var gd = 0; gd < nD; gd++) { if (gd + 1 > nD && Math.random() > nD - gd) break; var ra = K.DIFFUS.TAN * kD * Math.sqrt(Math.random()), ph = Math.random() * 6.2832, cr = Math.cos(ph) * ra, sr = Math.sin(ph) * ra, vv = v * (0.75 + 0.3 * Math.random());
+          oD.set(ax + oA.x * cr + oB.x * sr, ay + oA.y * cr + oB.y * sr, az + oA.z * cr + oB.z * sr).normalize().multiplyScalar(vv);
+          goutte(HE[1] + oD.x * 0.004, HE[2] + oD.y * 0.004, HE[3] + oD.z * 0.004, oD.x, oD.y, oD.z, 0.0009 + Math.random() * 0.0018, -99); } }
       // gouttes qui se detachent du bout du jet
       for (var gq = 0, ngq = leger() ? 1 : 3; gq < ngq; gq++) if (t1 > 0.04 && Math.random() < dt * 40) { var tq = t0 + (t1 - t0) * (0.12 + Math.random() * 0.85); histoire(t - tq, HE); goutte(HE[1] + HE[4] * v * tq + (Math.random() - 0.5) * 0.02, HE[2] + HE[5] * v * tq + 0.5 * G * tq * tq, HE[3] + HE[6] * v * tq + (Math.random() - 0.5) * 0.02, HE[4] * v * 0.9 + (Math.random() - 0.5) * 0.6, HE[5] * v + G * tq + (Math.random() - 0.5) * 0.5, HE[6] * v * 0.9 + (Math.random() - 0.5) * 0.6, 0.0008 + Math.random() * 0.0012, -99); } }
     // ---------------------------------------------------------------- le sol pres du bac : relief tire des triangles de Galerie_Sol, nappe, nuanceur
@@ -21198,18 +21205,48 @@
     // dans l axe du boyau : (de l arriere vers le bec, axe -y du groupe) collet serti du boyau (acier) de +0,10 a +0,05, raccord a griffes de +0,05 a 0,
     // ecrou six pans de laiton visse sous le raccord (0 a -0,024), filets, corps de la lance, bague de prise, cone et bec (K.BEC_LOCAL). Le boyau
     // entre dans le collet (K.ARRIERE_LOCAL). Meme lance au support et en main.
-    K.BEC_LOCAL = new THREE.Vector3(0, -0.252, 0); K.ARRIERE_LOCAL = new THREE.Vector3(0, 0.092, 0);
-    function lance() { var g = new THREE.Group(), gr = griffes(0.0167); gr.rotation.x = Math.PI; gr.position.y = 0.0; g.add(gr); g.name = "Lance_arrosage";
-      var col = cyl(0.0215, 0.05, "y", M.galva, 16); col.position.y = 0.075; g.add(col);                                                  // collet serti du boyau
-      [0.058, 0.074, 0.090].forEach(function (y) { var s = cyl(0.0222, 0.0035, "y", M.acierFin, 16); s.position.y = y; g.add(s); });           // sertissage
-      var ec = cyl(0.0205, 0.024, "y", M.laiton, 6); ec.position.y = -0.012; g.add(ec);                                                   // ecrou visse au raccord
-      for (var k = 0; k < 4; k++) { var f = cyl(0.0158, 0.0022, "y", M.laiton, 14); f.position.y = -0.027 - k * 0.0042; g.add(f); }      // filets apparents
-      var c = cyl(0.0138, 0.135, "y", M.laiton, 14); c.position.y = -0.0995; g.add(c);                                                    // corps
-      var m = cyl(0.0188, 0.034, "y", M.laiton, 14); m.position.y = -0.120; g.add(m);                                                     // bague de prise
-      var b = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.0138, 0.0078, 0.07, 14), M.laiton)); b.position.y = -0.202; g.add(b);     // cone
-      var bc = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.0078, 0.0078, 0.014, 14), M.laiton)); bc.position.y = -0.244; g.add(bc);  // bec
-      var tr = new THREE.Mesh(new THREE.CircleGeometry(0.0046, 14), uni(0x050505, 0.9, 0)); tr.rotation.x = Math.PI / 2; tr.position.y = -0.2512; g.add(tr);   // orifice
-      return g; }
+    // v254 (utilisateur, capture du catalogue a l appui : « ajoute cette nouvelle buse a eau et permet en tournant de faire jet d eau concentre ou
+    // diffus ») : la lance de laiton faite ici (v139, raccord a griffes) est remplacee par la buse reglable du catalogue (pieces-3d « bout-boyau-eau »,
+    // d apres la photo de l utilisateur) : embout cannele enfonce dans le boyau, six-pans, contre-ecrou, ecrou tournant, corps, manchon a deux bandes de
+    // prise et pare-chocs de caoutchouc. buse_eau.txt : deux noeuds, Buse_fixe et Buse_manchon (manchon et pare-chocs) ; repere du modele : axe y, 0 au
+    // bout du pare-chocs, embout de 0,132 a 0,160. Ici l origine de la lance est au pied de l embout (y 0,132 du modele) : le boyau couvre l embout
+    // (K.ARRIERE_LOCAL), le bec est au bout du pare-chocs (K.BEC_LOCAL). Reglage (K.reglage, 0 concentre a 1 diffus, suit K.diffus en K.T_REGLAGE s) :
+    // le manchon tourne d un demi-tour et recule de 2,5 mm, comme au catalogue (feuille P02) ; inter_eau.js ouvre le jet en cone.
+    K.AVANCE_BUSE = 0.10; /* la buse (13 cm devant le boyau) est plus courte que l ancienne lance (25 cm) : on la tient 10 cm plus loin, le bec reste a la meme place */ K.BUSE = { f: "buse_eau.txt", n: 679888, Y0: 0.132, TOUR: Math.PI, RECUL: 0.0025 }; K.T_REGLAGE = 0.6; K.reglage = 0; K.diffus = false; K.reglages = 0;
+    K.BEC_LOCAL = new THREE.Vector3(0, -0.132, 0); K.ARRIERE_LOCAL = new THREE.Vector3(0, 0.001, 0);
+    var lances = [], buseModele = null;
+    function regleLance(g) { var m = g.userData.manchon; if (!m) return; m.rotation.y = -K.BUSE.TOUR * K.reglage; m.position.y = -K.BUSE.RECUL * K.reglage; }
+    function habille(g) { if (!buseModele || g.userData.buse) return; var c = buseModele.clone(true); c.name = "Buse_eau"; c.position.y = -K.BUSE.Y0; g.add(c); g.userData.buse = c; g.userData.manchon = c.getObjectByName("Buse_manchon");
+      var tenue = false, p = g; while (p) { if (p.name === "Boyau_en_main") tenue = true; p = p.parent; } c.traverse(function (o) { if (o.isMesh) { o.castShadow = !tenue && !g.userData.tenue; o.receiveShadow = true; o.frustumCulled = !g.userData.tenue; } }); regleLance(g); }
+    function lance(tenue) { var g = new THREE.Group(); g.name = "Lance_arrosage"; g.userData.tenue = !!tenue; lances.push(g); habille(g); return g; }
+    K.lances = lances;
+    setTimeout(function () { telecharge(K.BUSE.f, K.BUSE.n, function () {}).then(function (gltf) { var r = gltf.scene;
+      r.traverse(function (o) { if (!o.isMesh) return; var m = o.material; if (m && m.metalness > 0.35) { m.metalness = 0.35; m.roughness = Math.max(m.roughness, 0.45); } });   // comme les pieces de la v185 (pas de carte d environnement ici)
+      buseModele = r; lances.forEach(habille); K.buse = "chargee";
+      // copie de la lance tenue faite avant l arrivee du fichier (a17_lavage.js) : on l habille aussi
+      var a = scene.getObjectByName("Lavage_lance_a17"); if (a && !a.getObjectByName("Buse_eau")) { var c = r.clone(true); c.position.y = -K.BUSE.Y0; a.add(c); } })
+      .catch(function (e) { K.buse = "erreur : " + String(e && e.message || e); }); }, 6000);   // apres le gros du chargement (le boyau sert a l etape 18)
+    // tourner la buse : jet concentre <-> diffus (bouton JET, touche B) ; le manchon tourne a l image (voir __avantRendu plus bas)
+    K.tourneBuse = function (d) { if (!K.enMain) return false; K.diffus = d === undefined ? !K.diffus : !!d; K.reglages++; majJet();
+      I.message(K.diffus ? "Buse tournée : jet diffus (large, de près)." : "Buse revissée : jet concentré (porte loin).", 2200); return true; };
+    var btnJet = null;
+    function majJet() { if (!btnJet) return; btnJet.setAttribute("aria-pressed", K.diffus ? "true" : "false"); btnJet.querySelector("span").textContent = K.diffus ? "Diffus" : "Concentré"; btnJet.title = (K.diffus ? "Jet diffus" : "Jet concentré") + " : tourner la buse (B)"; }
+    function creeJet() { if (btnJet || !document.body) return; var st = document.createElement("style"); st.textContent = [
+      "#btn-jet254{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:306px;z-index:6;display:flex;flex-direction:column;align-items:center;gap:5px;width:84px;min-width:0;min-height:0;padding:0!important;margin:0;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}",
+      "#btn-jet254[hidden]{display:none!important}",
+      "#btn-jet254 svg{width:52px;height:52px;padding:11px;box-sizing:border-box;border-radius:50%;background:rgba(14,16,20,.62);border:1.5px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;box-shadow:0 4px 14px rgba(0,0,0,.55);pointer-events:none;transition:transform .25s}",
+      "#btn-jet254 .cone{display:none}#btn-jet254[aria-pressed=true] .cone{display:inline}#btn-jet254[aria-pressed=true] .fil{display:none}#btn-jet254[aria-pressed=true] svg{transform:rotate(180deg) scaleY(-1)}",
+      "#btn-jet254:active svg{background:var(--signal,#f2b705);stroke:var(--signal-encre,#14171a)}",
+      "#btn-jet254 span{font:700 12px/1.1 var(--f-titre,sans-serif);letter-spacing:.05em;text-transform:uppercase;color:#fff;text-shadow:0 1px 2px #000,0 0 6px #000,0 0 10px rgba(0,0,0,.8);pointer-events:none}",
+      "@media (min-width:641px) and (pointer:fine){#btn-jet254{bottom:284px;right:28px}}"].join("\n"); document.head.appendChild(st);
+      btnJet = document.createElement("button"); btnJet.id = "btn-jet254"; btnJet.type = "button"; btnJet.hidden = true; btnJet.setAttribute("aria-label", "Tourner la buse : jet concentré ou diffus (touche B)");
+      // pictogramme : la buse (rectangle et pare-chocs) a gauche ; a droite un filet droit (concentre) ou un cone (diffus)
+      btnJet.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 9.5h6v5h-6z"/><path d="M7.5 8.5v7"/><path class="fil" d="M10 12h12"/><g class="cone"><path d="M10 12l11-6"/><path d="M10 12h12"/><path d="M10 12l11 6"/></g></svg><span>Concentré</span>';
+      ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach(function (t) { btnJet.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+      btnJet.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); K.tourneBuse(); });
+      document.body.appendChild(btnJet); K.boutonJet = btnJet; majJet(); }
+    window.addEventListener("keydown", function (e) { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !e.key || e.key.toLowerCase() !== "b") return;
+      var c = e.target && e.target.tagName; if (c === "INPUT" || c === "TEXTAREA" || c === "SELECT" || (e.target && e.target.isContentEditable)) return; if (K.tourneBuse()) e.preventDefault(); });
     function boyau(sortie) { var B = K.BOYAU, st = B.style === 2 ? 1 : 0, n = B.tours[st], a = B.a[st], b = B.b[st], g = new THREE.Group(), boucles = [], i, k; g.name = "Boyau_arrosage";
       // support : plaque contre la paroi et selle demi-ronde
       var pl = boite(0.16, 0.20, 0.012, M.support); pl.position.set(B.x, B.y - 0.05, B.z + 0.05); g.add(pl); [1, -1].forEach(function (s) { var t = cyl(0.009, K.PAROI - B.z - 0.05, "z", M.crochet, 8); t.position.set(B.x + s * 0.05, B.y - 0.05, (K.PAROI + B.z + 0.05) / 2); g.add(t); });
@@ -21226,7 +21263,7 @@
       // bout libre : sort du flanc gauche de la boucle de devant, passe par-dessus la selle et retombe devant, lance pendue
       var bn = boucles[n - 1], zf = bn.z - 0.045, q = new THREE.Group(); q.name = "Boyau_bout_libre";
       var bout = tube([[bn.x - bn.b * 0.985, bn.y - 0.08, bn.z], [bn.x - bn.b * 1.0, bn.y + 0.06, bn.z - 0.004], [bn.x - bn.b * 0.80, B.y - 0.04, bn.z - 0.02], [B.x - 0.07, B.y + 0.045, zf], [B.x + 0.05, B.y + 0.04, zf - 0.008], [B.x + 0.115, B.y - 0.10, zf - 0.012], [B.x + 0.125, B.y - 0.30, zf - 0.012]], B.r, M.boyau, 48);
-      q.add(bout); var L = lance(); L.position.set(B.x + 0.125, B.y - 0.345, zf - 0.012); q.add(L); g.add(q);
+      q.add(bout); var L = lance(); L.position.set(B.x + 0.125, B.y - 0.301, zf - 0.012); q.add(L); g.add(q);   /* v254 : le bout du boyau (y - 0,30) couvre l embout cannele de la buse */
       g.userData = { boucles: boucles, bout: q, lance: L, n: n, haut: B.y + 0.06, bas: b0.y - a * 1.06, gauche: B.x - b * 1.1, droite: B.x + b * 1.1, devant: zf - 0.04 }; return g; }
     // ---------------------------------------------------------------- construction (quand la galerie est la)
     I.prepare(function () { if (typeof chantier === "undefined" || typeof ETAPE_EQ === "undefined") return false; var roc = [], bb = new THREE.Box3(); scene.traverse(function (o) { if (o.isMesh && /^Galerie_Roc/.test(o.name)) roc.push(o); }); if (!roc.length) return false; if (K.construit) return true; K.construit = true;
@@ -21242,7 +21279,7 @@
       // v139 (agent eau) : la lance tenue est posee dans le monde, vissee au raccord, son axe pointe la ou part le jet (K.dirLance, reglee par
       // inter_eau.js : tir balistique vers le point vise) ; le boyau sort du collet DANS L AXE de la lance puis retombe vers le plancher (refait a
       // chaque image, memes sommets). Camera seule : aucun mouvement du corps.
-      var tenu = new THREE.Group(); tenu.name = "Boyau_en_main"; var Lm = lance(); tenu.add(Lm); K.lanceTenue = Lm;
+      var tenu = new THREE.Group(); tenu.name = "Boyau_en_main"; var Lm = lance(true); tenu.add(Lm); K.lanceTenue = Lm;
       var NB = 30, RB = 10, gB = new THREE.BufferGeometry(), pB = new Float32Array((NB + 1) * (RB + 1) * 3), nB = new Float32Array(pB.length), uB = new Float32Array((NB + 1) * (RB + 1) * 2), iB = [];
       for (var a = 0; a <= NB; a++) for (var b = 0; b <= RB; b++) { uB[(a * (RB + 1) + b) * 2] = a / NB * 4; uB[(a * (RB + 1) + b) * 2 + 1] = b / RB; if (a < NB && b < RB) { var q0 = a * (RB + 1) + b; iB.push(q0, q0 + RB + 1, q0 + 1, q0 + 1, q0 + RB + 1, q0 + RB + 2); } }
       gB.setAttribute("position", new THREE.BufferAttribute(pB, 3)); gB.setAttribute("normal", new THREE.BufferAttribute(nB, 3)); gB.setAttribute("uv", new THREE.BufferAttribute(uB, 2)); gB.setIndex(iB);
@@ -21269,10 +21306,14 @@
       K.poseEnMain = function (dt) { vPos.set(K.MAIN[0], K.MAIN[1], K.MAIN[2]).applyQuaternion(cam.quaternion).add(cam.position);
         if (!(K.dirVoulue && K.dirVoulue.lengthSq() > 0.5)) K.dirDefaut(vT); else vT.copy(K.dirVoulue);
         if (K.dirLance.lengthSq() < 0.5) K.dirLance.copy(vT); else { var f = 1 - Math.exp(-(dt || 0.016) * 9); K.dirLance.lerp(vT, f).normalize(); }
-        Lm.position.copy(vPos); Lm.quaternion.copy(qL.setFromUnitVectors(Y_, K.dirLance)); Lm.updateMatrixWorld(true); Lm.localToWorld(K.bec.copy(K.BEC_LOCAL)); tuyauEnMain(); };
+        Lm.position.copy(vPos).addScaledVector(K.dirLance, K.AVANCE_BUSE); Lm.quaternion.copy(qL.setFromUnitVectors(Y_, K.dirLance)); Lm.updateMatrixWorld(true); Lm.localToWorld(K.bec.copy(K.BEC_LOCAL)); tuyauEnMain(); };
       // v241 : pose du boyau tenu juste avant le dessin de l image (window.__avantRendu, boucle principale), plus dans I.anime qui passe APRES le dessin :
       // la lance etait dessinee avec la camera de l image d avant (meme retard d une image que le pistolet, corrige en v231).
-      (window.__avantRendu = window.__avantRendu || []).push(function (dt) { var vu = K.enMain && etape >= K.ETAPE_BOYAU && !(etat && etat.haut); if (tenu.visible !== vu) tenu.visible = vu; if (!vu) return; K.poseEnMain(dt); });
+      (window.__avantRendu = window.__avantRendu || []).push(function (dt) { var vu = K.enMain && etape >= K.ETAPE_BOYAU && !(etat && etat.haut); if (tenu.visible !== vu) tenu.visible = vu;
+        // v254 : reglage de la buse (manchon tourne a vue) et bouton JET, seulement boyau en main
+        var cible = K.diffus ? 1 : 0; if (K.reglage !== cible) { var pas = (dt || 0.016) / K.T_REGLAGE; K.reglage = cible > K.reglage ? Math.min(1, K.reglage + pas) : Math.max(0, K.reglage - pas); lances.forEach(regleLance); }
+        if (vu && !btnJet) creeJet(); if (btnJet && btnJet.hidden === vu) btnJet.hidden = !vu;
+        if (!vu) return; K.poseEnMain(dt); });
       function etatBoyau() { var U = gb.userData; U.bout.visible = !K.enMain; for (var k = 0; k < U.boucles.length; k++) U.boucles[k].m.visible = !K.enMain || k < U.n - 3; I.etat.tuyauterie = K.enMain ? "boyau en main" : "pret"; }
       K.prend = function () { if (K.enMain) return false; K.enMain = true; K.prises++; etatBoyau(); if (!(I.eau && I.eau.jetPret)) I.message("Boyau d'arrosage en main : vise le plancher sale pour le laver.", 4500);   /* v139d : avec l eau, pas de message (il recouvrait l invite) : le bouton ARROSER et l invite suffisent */ return true; };
       K.raccroche = function (muet) { if (!K.enMain) return false; K.enMain = false; etatBoyau(); if (!muet) I.message("Boyau d'arrosage raccroché.", 2500); return true; };
@@ -22835,7 +22876,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "253-6e73f87f", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "254-f8c3d6d2", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
