@@ -16975,7 +16975,7 @@
     K.FICHIER = "carte_p02.txt";
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'); if (!r || !b) return; var m = manque(), t = el.querySelector(".c-tard");
       if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + " : tu peux démarrer le groupe.</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
-      r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie à droite." : "Tout est rempli : signe la carte.";
+      r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie dans la section « Planification »." : "Tout est rempli : signe la carte.";
       b.textContent = "Signer la carte"; b.classList.toggle("ok", !m.length); if (t) t.hidden = false; }
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
     function resigner() { if (!K.remplie) return; K.remplie = false; K.heure = ""; var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = ""; }   // carte modifiee : a resigner
@@ -23933,6 +23933,12 @@
   /* formulaire SSE : la case « Corrigée » vide s'affichait en carre noir (theme sombre de la page) : elle semblait cochee ; et son mot tombait plus bas */
   #insp252 .s-feuille { color-scheme: light; }
   #insp252 .v-ch label.v-cor { display: flex; align-items: center; min-height: 44px; padding-top: 0; font-size: 15px; }
+  /* carte de travail au doigt : une page sous l'autre, comme au telephone ; cote a cote, les cases Oui / Non faisaient 37 x 22 px (20 px de haut et page coupee en debout) */
+  @media (pointer: coarse) and (min-width: 561px) {
+    #carte192 .c-feuille { width: min(1080px, 100%); }
+    #carte192 .c-pages { flex-direction: column; } #carte192 .c-pages.ext .c-page.d { order: -1; }
+    #carte192 .c-page { flex: none; width: 100%; min-width: 0; }
+  }
 </style>
 </body>
 </html>
