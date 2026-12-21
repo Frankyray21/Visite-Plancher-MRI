@@ -23277,9 +23277,9 @@
   // ---------------------------------------------------------------- saleté des planches (inter_salete.js)
   var saleReset = false, aLave = false;
   function salete() { return I.salete && typeof I.salete.lave === "function" ? I.salete : null; }
-  function saletePrete() { var S = salete(); if (!S) { A.dirt = "inter_salete absent"; return; } if (!saleReset) { try { S.resalit(); } catch (e) {} saleReset = true; } S.propre = true; A.dirt = "resalie puis lavée (K.lave), message « Plancher nettoyé » coupé"; }
+  function saletePrete() { var S = salete(); if (!S) { A.dirt = "inter_salete absent"; return; } if (!saleReset) { A.etaitPropre = !!S.propre; try { S.resalit(); } catch (e) {} saleReset = true; } S.propre = true; A.dirt = "resalie puis lavée (K.lave), message « Plancher nettoyé » coupé"; }
   function laveIci(x, z, r, k) { var S = salete(); if (!S) return; try { A.lave += S.lave(x, z, r, k) || 0; aLave = true; } catch (e) { err(e, "lave"); } }
-  function rendSalete() { var S = salete(); if (!S || !aLave) return; try { S.resalit(); S.propre = false; } catch (e) {} aLave = false; saleReset = false; }
+  function rendSalete() { var S = salete(); if (!S || !aLave) return; try { if (A.etaitPropre) { S.propre = true; S.lave((PL.x0 + PL.x1) / 2, 0, 20, 1); } else { S.resalit(); S.propre = false; } } catch (e) {} aLave = false; saleReset = false; }   // v255 : plancher deja nettoye par le joueur : il le reste
 
   // ---------------------------------------------------------------- trajectoire du jet (u = 0 → 1 pendant [T0, T1])
   function cible(u, out) { var s, z, x;
@@ -23327,7 +23327,8 @@
       var v = enVideo(), K = I.demontage;
       if (!v) { cacheTout(); rendSalete(); rendB(); tPrec = null; if (G && (A.film || frontFait >= 0)) videFilm(); return; }
       if (!K || !K.T) return;
-      if (!K.ouvert) { poseB(); cacheTout(); tPrec = null; return; }
+      if (!K.ouvert) { poseB(); cacheTout(); tPrec = null; rendSalete();   // v255 : ecran quitte : la salete revient (le plancher restait « propre », plus rien a laver en place prete) et la pellicule est neuve a la reouverture
+        if (G && (A.film || frontFait >= 0)) { videFilm(); film.visible = true; A.finiPropre = false; } return; }
       var vp = VP(), m = vp && vp.maintenant ? vp.maintenant() : null, n = NV(), b = n && n.BLOCS && n.BLOCS[n.i];
       var ecranDem = true;   /* variante SITE : l'ecran est ouvert (K.ouvert) */
       var s = sceneVisite(); if (!s) return;
