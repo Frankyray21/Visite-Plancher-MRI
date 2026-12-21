@@ -3472,7 +3472,7 @@
         var halo = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), basique(0.06, 0.06, 0.065)); halo.rotation.x = PI / 2; halo.position.set(x, 3.47, 0); es.add(halo); });
       [-11.9, 11.9].forEach(function (x) { var p = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.2), basique(0.12, 0.08, 0.04)); p.rotation.y = x < 0 ? PI / 2 : -PI / 2; p.position.set(x, 1.0, 0); es.add(p); });
       // cube de 64 px avec ses mipmaps (pas de PMREM : son nuanceur cube_uv coutait +1,3 s de compilation au chargement, mesure sur ordinateur)
-      var hdr = renderer.capabilities.isWebGL2, rt = new THREE.WebGLCubeRenderTarget(64, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+      var hdr = renderer.capabilities.isWebGL2, rt = lumiere.envRT = lumiere.envRT || new THREE.WebGLCubeRenderTarget(64, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
       var cc = new THREE.CubeCamera(0.05, 40, rt); cc.position.set(0, 0, 0); es.add(cc); var auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; cc.update(renderer, es); renderer.shadowMap.autoUpdate = auto;
       es.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); return rt.texture; }
     // La carte est fabriquee apres la mesure de fluidite de la page (100 images apres l'arrivee du travailleur), et jamais en mode allege :
@@ -3606,6 +3606,11 @@
       scene.traverse(function (o) { if (!o.isMesh || !o.material) return; [].concat(o.material).forEach(function (m) { if (lumiere.env && m.envMap === lumiere.env) { m.envMap = null; m.needsUpdate = true; } }); });
       lumiere.aoMats.forEach(function (m) { m.needsUpdate = true; });   // l enveloppe n injecte plus rien (lumiere.allege) ; on ne la retire pas : elle peut porter celle des matieres
       lumiere.aoMats = []; LUMIERE.PIEDS_PAROI = false; LUMIERE.REFLETS = false; lumiere.env = null; lumiere.contacts.forEach(function (c) { c.ombre.visible = false; }); lumiere.contacts = []; LUMIERE.OMBRES_CONTACT = false; }
+    // v255 : contexte WebGL perdu puis rendu (tablette mise en veille, memoire video reprise) : three.js renvoie mailles et textures, mais pas les images
+    // que la page a dessinees une seule fois. On refait la carte des reflets (dans la meme cible), les ombres de contact et le reflet des flaques.
+    renderer.domElement.addEventListener("webglcontextrestored", function () { if (lumiere.env) { try { environnement(); } catch (e) {} }
+      lumiere.contacts.forEach(function (c) { scene.remove(c.ombre); }); lumiere.contacts = []; equipVus.length = 0;
+      if (window.__visiteRoc) window.__visiteRoc.dernierCube = null; });
     lumiere.t0 = performance.now();
     function lumBoucle(t) { var dt = Math.min(0.1, (t - dernierL) / 1000); dernierL = t; lumiere.k++;
       // reflets et ombres de contact seulement une fois la mesure de fluidite faite (rien de plus a compiler ni a rendre pendant la mesure, ni jamais sur un appareil lent)
