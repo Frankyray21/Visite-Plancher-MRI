@@ -23939,6 +23939,9 @@
     #carte192 .c-pages { flex-direction: column; } #carte192 .c-pages.ext .c-page.d { order: -1; }
     #carte192 .c-page { flex: none; width: 100%; min-width: 0; }
   }
+  /* liste de la ronde et fiche de l'etape ouvertes : la liste (devant) couvrait le × de la fiche, sur une tablette de moins de 1140 px ou avec le panneau d'angle */
+  @media (max-width: 1139px) { body:has(#fiche:not([hidden]):not(.reduite)) #ronde213 ul { max-height: max(60px, calc(100vh - 620px)); } }
+  @media (min-width: 960px) { body:has(#angle147:not([style*="display: none"])):has(#fiche:not([hidden]):not(.reduite)) #ronde213 ul { max-height: max(60px, calc(100vh - 620px)); } }
 </style>
 </body>
 </html>
