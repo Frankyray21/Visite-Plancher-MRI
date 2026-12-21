@@ -17208,6 +17208,7 @@
       "@media (max-width:480px){#fiche199 .f-feuille{padding:12px 10px 0}#fiche199 .f-tete,#fiche199 .f-l{grid-template-columns:26px 1fr 44px 30px}#fiche199 .f-ent{grid-template-columns:1fr}#fiche199 .f-pied{margin:12px -10px 0;padding:8px 10px 10px}#fiche199 .f-reste{flex-basis:100%}#fiche199 .f-signe{flex:1 1 auto}}",
       "#fiche199 .f-ronde{flex:none;border:0;background:transparent;color:#1f6fd0;font-weight:700;font-size:15px;padding:12px 8px;cursor:pointer;text-decoration:underline}",
       "#fiche199 .f-vu{font-style:normal;font-size:11px;font-weight:600;color:#1f6fd0;white-space:nowrap}",   // v218 : item vu pendant la ronde d'entretien
+      "@media (pointer:coarse){#fiche199 .f-l{min-height:42px}#fiche199 .f-l p{display:flex;align-items:center;flex-wrap:wrap;gap:0 4px}}",   // v255
       "html.fiche199 #hud88,html.fiche199 #hud88 *{visibility:hidden!important}"].join("\n");   /* v249 : idem */ document.head.appendChild(st);
 
     var el = document.createElement("div"); el.id = "fiche199"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Fiche d'inspection MA4657056");
@@ -17514,7 +17515,7 @@
     // ---- erreurs qu'on peut montrer dans la scene sans rien inventer : un element reel est retire (rendu invisible), puis remis
     var ERREURS = [
       { id: "lampes", item: "s2", cache: ["Entree_s00_020", "Entree_s00_026"], dit: "Les deux lumières clignotantes de la barricade de l’entrée ne sont pas en place." },
-      { id: "affiche100", item: "l1", cache: ["chaudieres-5-gal_bac-affiche"], dit: "Le bac de rétention des chaudières d’huile n’a plus son affiche « 100 litres maximum »." },
+      { id: "affiche100", item: "l1", horsTirage: true /* v255 : collee cote tub (22 cm de jeu), on ne peut pas la lire de l'allee ; a remettre si elle change de face */, cache: ["chaudieres-5-gal_bac-affiche"], dit: "Le bac de rétention des chaudières d’huile n’a plus son affiche « 100 litres maximum »." },
       { id: "zenith", item: "l3", cache: ["Piece_trousseZenith"], dit: "La trousse de déversement (baril Zenith, galerie près de la palette) n’est pas là." },
       { id: "poubelle", item: "e7", cache: ["Piece_poubelle"], dit: "Pas de poubelle avec couvercle dans la place de travail." },
       { id: "interverrou", item: "s1", cache: ["Affiche_Important_Interverrouillage"], dit: "L’affiche « Important : interverrouillage » manque sur la porte de la cage." },
@@ -17626,6 +17627,7 @@
       "#insp252 .v-choix button{display:block;width:100%;text-align:left;margin:0 0 8px;border:2px solid #1d1d1b;background:#fff;color:#1d1d1b;border-radius:8px;padding:12px 14px;cursor:pointer;font-size:15px}",
       "#insp252 .v-choix button b{display:block;font-size:16px}",
       "@media (max-width:699px){#insp252 .s-haut h2{font-size:14px}#jeu253{bottom:max(8px,env(safe-area-inset-bottom));padding:10px 12px}#jeu253 .j-q{font-size:15px}#insp252{padding:0}#insp252 .s-feuille{border-radius:0;height:100%;box-sizing:border-box}#insp252 .s-page{min-width:720px}#insp252 .s-volet{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:12px 12px 0 0;max-height:72vh;padding-bottom:max(14px,env(safe-area-inset-bottom))}#insp252 .s-feuille.v-ouvert .s-pied{display:none}#insp252 .s-reste{flex-basis:100%}#insp252 .v-ch{grid-template-columns:1fr}}",
+      "@media (pointer:coarse){#jeu253 .j-x{padding:11px 15px}#jeu253 summary{padding:9px 0}#jeu253 details{margin-top:2px}}",   // v255
       "html.insp252 #hud88,html.insp252 #hud88 *,html.insp252 #ronde213,html.insp252 #guide220{visibility:hidden!important}",
       // guidage vers un element de la scene (meme habillage que inter_carte_guide_v220.js)
       "#guide252{position:fixed;left:0;top:0;z-index:7;pointer-events:none;color:#fff;font:600 13px/1.2 var(--f-texte,system-ui),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.7)}",
@@ -17720,9 +17722,9 @@
     function remplie() { return !!K.com || CHAMPS.some(function (c) { return Object.keys(K[c]).some(function (k) { return !!K[c][k]; }); }); }
     function meDeCote() { if (K.fictif) return; K.fictif = true; K.vraie = null; if (!remplie()) return; K.vraie = { com: K.com }; CHAMPS.forEach(function (c) { K.vraie[c] = K[c]; }); }
     function rendFiche() { if (!K.fictif) return; var V = K.vraie; K.fictif = false; K.vraie = null; K.res = null; efface(true); if (V) { K.com = V.com; CHAMPS.forEach(function (c) { K[c] = V[c]; }); } }
-    // v255 : la ronde d'entretien et le guidage de la carte s'arretent (deux series de reperes bleus et deux fleches a la fois)
-    function seulMode() { if (I.ronde && I.ronde.actif && I.ronde.arrete) I.ronde.arrete(); var Gc = I.carteRemplir && I.carteRemplir.guideur; if (Gc && Gc.arrete) Gc.arrete(); }
-    function tire(n) { var L = ERREURS.filter(placable), o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
+    // v255 : le guidage de la carte s'arrete (deux fleches a la fois) ; v256 : la ronde se masque d'elle-meme (fictif(), inter_ronde_entretien) et reprend apres
+    function seulMode() { var Gc = I.carteRemplir && I.carteRemplir.guideur; if (Gc && Gc.arrete) Gc.arrete(); }
+    function tire(n) { var L = ERREURS.filter(function (e) { return !e.horsTirage && placable(e); }), o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
     function demarreSit(mode, ids) { if (JEU.on || JEU.fin) JEU.quitte(true); finSit(true); seulMode(); meDeCote(); efface(true); var err = ids ? ids.map(function (i) { return ERREURS.filter(function (e) { return e.id === i; })[0]; }).filter(Boolean) : tire(3);
       err.forEach(function (e) { e.cache.forEach(function (n) { var o = objet(n); if (o && o.visible) { o.visible = false; caches.push(o); } }); });
       K.sit = { mode: mode, err: err, debut: Date.now() }; K.res = null; K.bilan.situations = (K.bilan.situations || 0) + 1;
@@ -17783,8 +17785,9 @@
     var ICONE = '<svg viewBox="0 0 24 30" aria-hidden="true"><g class="ig-loin"><circle cx="12" cy="24" r="4.6" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/></g><g class="ig-pres"><path d="M12 29.4C9 25 3.4 18.6 3.4 12.2a8.6 8.6 0 0 1 17.2 0c0 6.4-5.6 12.8-8.6 17.2z" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></g></svg>';
     var doigt = window.matchMedia && matchMedia("(pointer: coarse)").matches, pins = {};
     function centre(o) { o.updateMatrixWorld(true); var b = new THREE.Box3(), v = o.visible; o.visible = true; b.setFromObject(o); o.visible = v; return b.isEmpty() ? o.getWorldPosition(new V3()) : b.getCenter(new V3()); }
-    function pin(n, i) { var cle = n + "_" + i; if (pins[cle]) return pins[cle]; var x = parId[n], o = objet(cibles(x)[i]); if (!o) return null;
-      var p = new THREE.Object3D(); p.name = "Guide252_" + cle; p.position.copy(centre(o)); if (/^Plancher$|Galerie_Soutenement/.test(o.name)) p.position.set(o.name === "Plancher" ? 4 : 10, o.name === "Plancher" ? 0.4 : 3.9, 0);
+    function pin(n, i) { var cle = n + "_" + i, x = parId[n], o = objet(cibles(x)[i]), p = pins[cle]; if (!o) return p || null;
+      if (p) { if (!/^Plancher$|Galerie_Soutenement|^Entree_s00_001$/.test(o.name)) { p.position.copy(centre(o)); p.updateMatrixWorld(true); } return p; }   // v255 : l'objet a pu etre deplace
+      p = new THREE.Object3D(); p.name = "Guide252_" + cle; p.position.copy(centre(o)); if (/^Plancher$|Galerie_Soutenement/.test(o.name)) p.position.set(o.name === "Plancher" ? 4 : 10, o.name === "Plancher" ? 0.4 : 3.9, 0);
       if (o.name === "Entree_s00_001") p.position.y = 1.6; scene.add(p); p.updateMatrixWorld(true); pins[cle] = p; var b = 0.08;
       I.zone({ o: p, prio: 3, niveau: "obligation", icone: ICONE, marque: "guide inspection " + cle, b: new THREE.Box3(new V3(-b, -b, -b), new V3(b, b, b)),
         fiche: function () { return '<div class="r213-l"><div>' + esc(x.q) + '</div></div><div class="fl-plus">' + (doigt ? "Touche" : "Clique") + (JEU.on ? " : j’y suis" : " : vu, retour au formulaire") + "</div>"; },
@@ -17792,7 +17795,7 @@
       return p; }
     G.va = function (n) { var x = parId[n]; if (!x || !cibles(x).length) return false; var Gc = I.carteRemplir && I.carteRemplir.guideur; if (Gc && Gc.arrete) Gc.arrete(); G.actif = n; G.retour = null; G.vus = cibles(x).map(function () { return false; }); G.pts = cibles(x).map(function (c, i) { return pin(n, i); }).filter(Boolean);
       if (K.ouvert) ferme(); I.message("Suis la flèche bleue : " + x.q, 4500); boucle(); return true; };
-    function vu(i) { G.vus[i] = true; if (JEU.on) { JEU.arrive(); return; } if (G.vus.some(function (v) { return !v; })) { I.message("Encore un endroit à voir.", 3000); return; }
+    function vu(i) { if (JEU.on) { JEU.arrive(); return; } G.vus[i] = true; if (G.vus.some(function (v) { return !v; })) { I.message("Encore un endroit à voir.", 3000); return; }
       G.retour = G.actif; G.actif = null; I.message("Vu. Retourne au formulaire SSE (dessus du power pack) pour répondre.", 4500); boucle(); }
     G.arrete = function () { G.actif = null; G.retour = null; maj(); };
     var ge = document.createElement("div"); ge.id = "guide252"; ge.hidden = true;
@@ -17829,7 +17832,7 @@
     //  - POINTAGE = REGLE DU JEU (pas une norme) : conforme juste +5 ; erreur trouvee +20 (+10 si item rouge) ; erreur manquee -10 (-20 si item rouge) ;
     //    fausse alerte -5 ; resultat : etoiles (90 %, 60 %, 30 % du maximum), record de l'appareil (localStorage « jeu253-record »), ligne
     //    « Bien fait » du bilan securite (inter_pointage_v216.js). API de test : window.__inspection252.jeu (demarre(ids), arrive, repond(v), suivant, quitte).
-    var JEU = { ACTIF: true, PARCOURS: ["s2", "e7", "l3", "l1", "q11", "e6", "u5", "u3", "s1", "q16", "q3", "q15"], N_ERR: 3, PROCHE: 4.5, ATTENTE: 45,
+    var JEU = { ACTIF: true, PARCOURS: ["s2", "e7", "l3", "q11", "e6", "u5", "u3", "s1", "q16", "q3", "q15"], N_ERR: 3, PROCHE: 4.5, ATTENTE: 45,
       P: { bon: 5, trouve: 20, rouge: 10, manque: -10, manqueRouge: -20, fausse: -5 }, CLE: "jeu253-record",
       on: false, fin: false, etapes: [], i: 0, points: 0, max: 0, ici: false, attente: false, dit: null, d: null, t0: 0, tEtape: 0, tic: 0, parties: 0, dernier: null };
     K.jeu = JEU;
@@ -17841,11 +17844,11 @@
     function jTire(L, n) { L = L.slice(); var o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
     function jDistance() { var best = Infinity; (JEU.pts || []).forEach(function (p) { p.getWorldPosition(vJ);
       var d = Math.sqrt((vJ.x - cam.position.x) * (vJ.x - cam.position.x) + (vJ.z - cam.position.z) * (vJ.z - cam.position.z)); if (d < best) best = d; }); return best; }
-    function jRecord() { try { var r = JSON.parse(localStorage.getItem(JEU.CLE) || "null"); return r && typeof r.points === "number" ? r : null; } catch (e) { return null; } }
+    function jRecord() { try { var r = JSON.parse(localStorage.getItem(JEU.CLE) || "null"); return r && r.points > 0 ? r : null; } catch (e) { return null; } }
     function jEtoiles(p, max) { var r = max > 0 ? Math.max(0, p) / max : 0; return r >= 0.9 ? 3 : r >= 0.6 ? 2 : r >= 0.3 ? 1 : 0; }
     function jSigne(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n); }
     function jDuree(s) { var m = Math.floor(s / 60); return (m ? m + " min " : "") + (s % 60) + " s"; }
-    function jEtat() { if (JEU.ici) return "Tu y es. Regarde bien autour : est-ce conforme?";
+    function jEtat() { if (JEU.ici) return "Tu y es. Regarde bien à la flèche bleue : est-ce conforme?";
       if (JEU.attente) return "Tu peux répondre d’ici quand tu l’as bien regardé.";
       return "Suis la flèche bleue" + (doigt ? " · touche le repère bleu en arrivant" : " · clique le repère bleu en arrivant"); }
     function jDessine() { var garde = JEU.on && JEU.infoI === JEU.i && !!je.querySelector("details[open]"); JEU.infoI = JEU.i;
@@ -17868,7 +17871,7 @@
       h += '<div class="j-et" aria-label="' + R.etoiles + ' étoiles sur 3">' + new Array(R.etoiles + 1).join("★") + "<s>" + new Array(4 - R.etoiles).join("★") + "</s></div>";
       h += "<h3>" + R.points + " points sur " + R.max + "</h3><p style=\"margin:0 0 4px\">" + R.trouvees + " erreur" + (R.trouvees > 1 ? "s" : "") + " trouvée" + (R.trouvees > 1 ? "s" : "") + " sur " + R.sur +
         " · " + R.bons + " bonne" + (R.bons > 1 ? "s" : "") + " réponse" + (R.bons > 1 ? "s" : "") + " sur " + R.n + " · " + jDuree(R.secondes) + "</p>";
-      h += '<p style="margin:0 0 10px;color:#f2b705;font-weight:700">' + (R.record ? "Nouveau record de cet appareil!" : "Record de cet appareil : " + R.ancien + " points") + "</p>";
+      if (R.record || R.ancien !== null) h += '<p style="margin:0 0 10px;color:#f2b705;font-weight:700">' + (R.record ? "Nouveau record de cet appareil!" : "Record de cet appareil : " + R.ancien + " points") + "</p>";
       h += '<div class="j-bs"><button type="button" class="j-suiv" data-j="rejoue">Rejouer (nouvelles erreurs)</button><button type="button" class="j-suiv gris" data-j="fiche">Voir le formulaire rempli</button></div><ul>';
       JEU.etapes.forEach(function (E) { var x = parId[E.id];
         h += '<li class="' + (E.ok ? "ok" : "ko") + '"><i>' + (E.ok ? "✓" : "✕") + "</i><div>" + esc(x.q) + "<small>" + esc(E.err ? E.err.dit : E.rep === "n" ? "Fausse alerte : conforme dans cette partie." : "Conforme.") + "</small></div><em>" + jSigne(E.pts) + "</em></li>"; });
@@ -17881,7 +17884,7 @@
       var s = je.querySelector(".j-etat"), t = jEtat(); if (s && s.textContent !== t) s.textContent = t; }
     function jAllerA(i) { JEU.i = i; JEU.ici = false; JEU.attente = false; JEU.dit = null; JEU.d = null; JEU.tEtape = Date.now(); var E = JEU.etapes[i], x = parId[E.id];
       G.actif = E.id; G.retour = null; G.vus = cibles(x).map(function () { return false; }); G.pts = G.vus.map(function (v, k) { return pin(E.id, k); }).filter(Boolean); JEU.pts = G.pts.slice();
-      JEU.d = jDistance(); if (JEU.d < JEU.PROCHE) { JEU.ici = true; G.actif = null; } else boucle(); jDessine(); }
+      JEU.d = jDistance(); if (JEU.d < JEU.PROCHE) JEU.ici = true; boucle(); jDessine(); }   // v256 : la fleche montre l'element jusqu'a la reponse
     JEU.demarre = function (ids) { if (!JEU.ACTIF) return null; if (JEU.on || JEU.fin) JEU.quitte(true); if (K.ouvert) ferme(); finSit(true); seulMode(); meDeCote(); efface(true); K.res = null; K.vue = null;
       var ordre0 = JEU.PARCOURS.filter(function (id) { return parId[id] && cibles(parId[id]).length; });
       var cand = ERREURS.filter(function (e) { return ordre0.indexOf(e.item) >= 0 && placable(e); });
@@ -17896,7 +17899,7 @@
       document.documentElement.classList.add("jeu253"); clearInterval(JEU.tic); JEU.tic = setInterval(jTic, 300);
       I.message(JEU.etapes.length + " endroits, " + err.length + " erreurs cachées.", 4000);
       jAllerA(0); return { etapes: ordre.slice(), erreurs: err.map(function (e) { return e.id; }), max: JEU.max }; };
-    JEU.arrive = function () { if (!JEU.on || JEU.ici || JEU.dit) return false; JEU.ici = true; G.actif = null; jDessine(); return true; };
+    JEU.arrive = function () { if (!JEU.on || JEU.ici || JEU.dit) return false; JEU.ici = true; jDessine(); return true; };
     JEU.repond = function (v) { if (!JEU.on || JEU.dit || (v !== "o" && v !== "n")) return null; var E = JEU.etapes[JEU.i], x = parId[E.id], e = E.err, P = JEU.P, pts, ok, titre, texte;
       if (e && v === "n") { ok = true; pts = P.trouve + (x.r ? P.rouge : 0); titre = "Bien vu : non conforme"; texte = e.dit; }
       else if (e) { ok = false; pts = x.r ? P.manqueRouge : P.manque; titre = "Manqué : il y avait une erreur ici"; texte = e.dit; }
@@ -17909,7 +17912,7 @@
     function jFin() { var err = JEU.etapes.filter(function (E) { return E.err; }), rec = jRecord(), secondes = Math.round((Date.now() - JEU.t0) / 1000);
       jRestaure(); G.arrete(); clearInterval(JEU.tic); JEU.on = false;
       JEU.dernier = { points: JEU.points, max: JEU.max, trouvees: err.filter(function (E) { return E.ok; }).length, sur: err.length, bons: JEU.etapes.filter(function (E) { return E.ok; }).length,
-        n: JEU.etapes.length, secondes: secondes, etoiles: jEtoiles(JEU.points, JEU.max), record: !rec || JEU.points > rec.points, ancien: rec ? rec.points : null };
+        n: JEU.etapes.length, secondes: secondes, etoiles: jEtoiles(JEU.points, JEU.max), record: JEU.points > (rec ? rec.points : 0), ancien: rec ? rec.points : null };
       if (JEU.dernier.record) try { localStorage.setItem(JEU.CLE, JSON.stringify({ points: JEU.points, max: JEU.max, date: new Date().toISOString().slice(0, 10) })); } catch (e) {}
       // le formulaire garde les reponses du jeu ; repere ✓ / ! sur chaque ligne jouee (comme apres « Vérifier mes réponses »)
       K.res = { items: {}, trouvees: [], manquees: [], autres: [], jeu: true }; JEU.etapes.forEach(function (E) { K.res.items[E.id] = E.ok ? "ok" : "ko"; });
@@ -18702,6 +18705,8 @@
     var vS = new V3();
     function chaineVue(o) { while (o) { if (!o.visible) return false; if (o === scene) return true; o = o.parent; } return false; }
     function trouve(noms) { var l = noms.split(/[|+]/), o = null; for (var i = 0; i < l.length && !o; i++) o = scene.getObjectByName(l[i]); return o; }
+    // v255 : erreurs fictives en place (jeu SSE ou situation, inter_inspection_sse_v252.js) : la ronde attend, elle cocherait la vraie fiche sur un objet retire
+    function fictif() { var S = I.inspectionSSE; return !!(S && (S.sit || S.jeu && S.jeu.on)); }
     var poses = 0;
     function poseReperes() { var reste = 0;
       ARRETS.forEach(function (a) { if (a.auto) return; a.rep.forEach(function (r, i) { var cle = a.id + i; if (K.cible[cle]) return; var o = trouve(r[0]); if (!o) { reste++; return; }
@@ -18712,7 +18717,7 @@
           p.position.copy(o.worldToLocal(c.add(new V3().fromArray(r[1])))); o.add(p); p.updateMatrixWorld(true); K.cible[cle] = p; poses++;
           var t = a.nom + " : " + a.items.map(function (k) { return k + ". " + item(k).q; }).join(" ; "), TX = [t, t], b = 0.06;
           I.zone({ o: p, prio: 2, niveau: "obligation", icone: ICONE, fiche: function () { return ficheHtml(a); }, marque: "ronde " + cle, b: new THREE.Box3(new V3(-b, -b, -b), new V3(b, b, b)),
-            actif: function () { return K.actif && !K.vus[cle] && chaineVue(o); }, texte: function () { return TX; }, agit: function () { vu(a, i); } });
+            actif: function () { return K.actif && !K.vus[cle] && !fictif() && chaineVue(o); }, texte: function () { return TX; }, agit: function () { vu(a, i); } });
         } catch (e) { K.erreurs.push(cle + " : " + String(e && e.message || e)); } }); });
       return reste === 0; }
     function vu(a, i) {
@@ -18744,6 +18749,7 @@
       "html.fiche199 #ronde213,html.carte192 #ronde213{visibility:hidden}",
       // v249 (revue complete) : pistolet branche, la fiche de pompage (#graisse194) se posait sur la liste de la ronde (meme coin, a droite) et la liste
       // se lisait au travers : la liste se replie le temps du pompage, il reste la barre du titre (compte des arrets)
+      "@media (pointer:coarse){#ronde213 .r-tete{padding:4px 4px 4px 10px}#ronde213 .r-tete .r-x{width:38px;height:38px}}",   // v255
       "body.graisse194 #ronde213 ul,body.graisse194 #ronde213 .r-barre{display:none}",
       "@media (max-width:699px){#ronde213{width:min(240px,calc(100vw - 24px));font-size:12px}#ronde213.replie{width:auto}#ronde213 .r-long{display:none}#ronde213 ul{max-height:42vh}}"].join("\n"); document.head.appendChild(st);
     var el = document.createElement("div"); el.id = "ronde213"; el.hidden = true; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Ronde d'entretien");
@@ -18766,7 +18772,7 @@
       if (t.getAttribute("data-a") === "ferme") { K.arrete(); return; } K.replie = !K.replie; dessine(); });
     document.body.appendChild(el);
     function place() { var hd = document.getElementById("haut-droit"), y = 96; try { if (hd && hd.offsetParent !== null) { var r = hd.getBoundingClientRect(); if (r.bottom > 0) y = Math.round(r.bottom + 10); } } catch (e) {} el.style.top = y + "px"; }
-    K.demarre = function () { var S255 = I.inspectionSSE; if (S255 && (S255.sit || (S255.jeu && S255.jeu.on))) { I.message("Termine d'abord l'inspection SSE en cours : des éléments ont été retirés exprès de la place de travail.", 5000); return false; }   // v255
+    K.demarre = function () { if (fictif()) { I.message("Termine d'abord le jeu ou la situation fictive : des erreurs sont placées dans la place de travail.", 5000); return false; }
       if (!poseReperes() && !poses) { I.message("La ronde se fait une fois l'équipement en place.", 4000); return false; }
       if (!K.actif) { K.actif = true; K.replie = doigt && innerWidth < 700; K.bilan.debut = K.bilan.debut || new Date().toISOString(); }
       el.hidden = false; dernier = ""; place(); dessine();
@@ -18776,7 +18782,7 @@
     // v249 (revue complete) : la liste ne se montre que si l'equipement de la ronde est dans la scene (ronde lancee en visite libre, puis
     // « Construire le plancher » : elle restait affichee sur la galerie vide) ; elle revient telle quelle au retour a la place prete
     function enPlace() { for (var c in K.cible) if (chaineVue(K.cible[c])) return true; return false; }
-    I.anime(function () { if (!K.actif || (k++ % 20)) return; var la = enPlace(); if (el.hidden === la) el.hidden = !la; if (!la) return; place();
+    I.anime(function () { if (!K.actif || (k++ % 20)) return; var la = enPlace() && !fictif(); if (el.hidden === la) el.hidden = !la; if (!la) return; place();
       var g = graisseFait(), s = Object.keys(K.vus).length + "|" + nGraisse().join("/") + "|" + K.replie;
       if (g && !K.graisse) { K.graisse = true; var a = ARRETS.filter(function (x) { return x.auto; })[0]; if (cocheFiche(a)) I.message("Graisseurs tous faits : item 16 coché ✔ sur la fiche.", 4000); }
       if (s !== avant) { avant = s; dessine(); } });
