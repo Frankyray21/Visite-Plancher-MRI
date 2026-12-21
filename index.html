@@ -23915,6 +23915,21 @@
   @media (min-width: 700px) and (max-width: 959px) { body:not(.coffre88-ecran):has(#jeu253:not([hidden])) #inter-aide { left: 16px !important; transform: none !important; max-width: calc(100vw - 312px) !important; } }
   /* panneau « Angle de forage » ouvert et fiche de l'etape rouverte (ecran couche) : la fiche se range a droite du panneau au lieu de passer dessous */
   @media (min-width: 960px) { body:has(#angle147:not([style*="display: none"])):has(#fiche:not([hidden])) #bas { left: 398px; } }
+  /* cibles d'au moins 40 px au doigt */
+  @media (pointer: coarse) {
+    html.pj-verre .outils-fiche button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+    .fiche #etape-num, .fiche #etape-titre { padding-right: 104px; }
+    #a147r { height: 40px; margin: 0 !important; }
+    #ronde213 .r-tete .r-x { width: 40px; height: 40px; margin: -7px -8px -7px -4px; }
+    #guide220 .g-x, #guide252 .g-x { min-height: 44px; padding-left: 18px; padding-right: 18px; }
+    #insp252 .s-vue, #insp252 .v-bilan li button { min-height: 40px; }
+    #insp252 .v-f { width: 40px; height: 40px; }
+    #jeu253 .j-x { min-height: 40px; padding: 6px 14px; }
+    #jeu253 details { margin-top: 0; } #jeu253 summary { padding: 12px 0; }
+    #fiche199 .f-l p { padding-top: 11px; padding-bottom: 11px; }
+    #fiche199 .f-choix button { min-height: 40px; min-width: 56px; }
+    body.c88-verre #coffre88 .ligne { min-height: 40px; }
+  }
 </style>
 </body>
 </html>
