@@ -17127,6 +17127,7 @@
       "@media (max-width:480px){#fiche199 .f-feuille{padding:12px 10px 0}#fiche199 .f-tete,#fiche199 .f-l{grid-template-columns:26px 1fr 44px 30px}#fiche199 .f-ent{grid-template-columns:1fr}#fiche199 .f-pied{margin:12px -10px 0;padding:8px 10px 10px}#fiche199 .f-reste{flex-basis:100%}#fiche199 .f-signe{flex:1 1 auto}}",
       "#fiche199 .f-ronde{flex:none;border:0;background:transparent;color:#1f6fd0;font-weight:700;font-size:15px;padding:12px 8px;cursor:pointer;text-decoration:underline}",
       "#fiche199 .f-vu{font-style:normal;font-size:11px;font-weight:600;color:#1f6fd0;white-space:nowrap}",   // v218 : item vu pendant la ronde d'entretien
+      "@media (pointer:coarse){#fiche199 .f-l{min-height:42px}#fiche199 .f-l p{display:flex;align-items:center;flex-wrap:wrap;gap:0 4px}}",   // v255
       "html.fiche199 #hud88,html.fiche199 #hud88 *{visibility:hidden!important}"].join("\n");   /* v249 : idem */ document.head.appendChild(st);
 
     var el = document.createElement("div"); el.id = "fiche199"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Fiche d'inspection MA4657056");
@@ -17543,6 +17544,7 @@
       "#insp252 .v-choix button{display:block;width:100%;text-align:left;margin:0 0 8px;border:2px solid #1d1d1b;background:#fff;color:#1d1d1b;border-radius:8px;padding:12px 14px;cursor:pointer;font-size:15px}",
       "#insp252 .v-choix button b{display:block;font-size:16px}",
       "@media (max-width:699px){#insp252 .s-haut h2{font-size:14px}#jeu253{bottom:max(8px,env(safe-area-inset-bottom));padding:10px 12px}#jeu253 .j-q{font-size:15px}#insp252{padding:0}#insp252 .s-feuille{border-radius:0;height:100%;box-sizing:border-box}#insp252 .s-page{min-width:720px}#insp252 .s-volet{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:12px 12px 0 0;max-height:72vh;padding-bottom:max(14px,env(safe-area-inset-bottom))}#insp252 .s-feuille.v-ouvert .s-pied{display:none}#insp252 .s-reste{flex-basis:100%}#insp252 .v-ch{grid-template-columns:1fr}}",
+      "@media (pointer:coarse){#jeu253 .j-x{padding:11px 15px}#jeu253 summary{padding:9px 0}#jeu253 details{margin-top:2px}}",   // v255
       "html.insp252 #hud88,html.insp252 #hud88 *,html.insp252 #ronde213,html.insp252 #guide220{visibility:hidden!important}",
       // guidage vers un element de la scene (meme habillage que inter_carte_guide_v220.js)
       "#guide252{position:fixed;left:0;top:0;z-index:7;pointer-events:none;color:#fff;font:600 13px/1.2 var(--f-texte,system-ui),sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.7)}",
@@ -18643,6 +18645,7 @@
       "html.fiche199 #ronde213,html.carte192 #ronde213{visibility:hidden}",
       // v249 (revue complete) : pistolet branche, la fiche de pompage (#graisse194) se posait sur la liste de la ronde (meme coin, a droite) et la liste
       // se lisait au travers : la liste se replie le temps du pompage, il reste la barre du titre (compte des arrets)
+      "@media (pointer:coarse){#ronde213 .r-tete{padding:4px 4px 4px 10px}#ronde213 .r-tete .r-x{width:38px;height:38px}}",   // v255
       "body.graisse194 #ronde213 ul,body.graisse194 #ronde213 .r-barre{display:none}",
       "@media (max-width:699px){#ronde213{width:min(240px,calc(100vw - 24px));font-size:12px}#ronde213.replie{width:auto}#ronde213 .r-long{display:none}#ronde213 ul{max-height:42vh}}"].join("\n"); document.head.appendChild(st);
     var el = document.createElement("div"); el.id = "ronde213"; el.hidden = true; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Ronde d'entretien");
