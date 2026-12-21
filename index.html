@@ -18287,6 +18287,9 @@
     // en morceaux de K.MORCEAU m (index seulement, positions partagees, jamais dessines) : le rayon ne teste que les morceaux qu'il traverse.
     // Meme resultat (memes triangles, meme matiere, meme cote), aucune maille ni texture changee. Les morceaux se preparent une maille par image.
     K.MORCEAU = 0.25;
+    // v255 : on ne passe pas derriere la foreuse (entre elle et la paroi). Le palier E du poteau avant, cote paroi, n'etait visible d'aucune place ou l'on
+    // marche : la ronde (item 16, tous les graisseurs) ne pouvait pas se finir ; le C ne l'etait que du bout arriere. Leur repere parait a K.BRAS m, au sol.
+    K.COTE_PAROI = { Graisseur_E_2_fixe: true, Graisseur_C_0_fixe: true }; K.BRAS = 1.5;
     var morceaux = [], aRanger = null, rangeFini = false, tmpH = [];
     function range(m) { var g = m.geometry, P = g && g.attributes && g.attributes.position;
       if (!P || m.isSkinnedMesh || Array.isArray(m.material) || g.morphAttributes && g.morphAttributes.position) { morceaux.push({ m: m, p: null }); return; }
@@ -18307,7 +18310,7 @@
       var vu = null, mv = null, touche = false;
       for (var i = 0; i < morceaux.length && !touche; i++) { var q = morceaux[i]; if (q.m !== mv) { mv = q.m; vu = chaineVue(mv) && mv.layers.test(rcC.layers); } if (!vu) continue;
         tmpH.length = 0; if (q.p) { q.p.matrixWorld.copy(mv.matrixWorld); q.p.raycast(rcC, tmpH); } else mv.raycast(rcC, tmpH); if (tmpH.length) touche = true; }
-      tmpH.length = 0; o.userData.cache = touche; return touche; };
+      tmpH.length = 0; if (touche && K.COTE_PAROI[o.name] && Math.hypot(vC1.x - etat.x, vC1.z - etat.z) <= K.BRAS) touche = false; o.userData.cache = touche; return touche; };
     function anime() { var I = window.__inter71; if (!I || !I.anime) { setTimeout(anime, 1000); return; }
       I.anime(function () { if (!rangeFini) rangeUn(); if (!enMainPermis() || !caches.length || (kImg++ % (rangeFini ? 2 : 6))) return;   /* v255 : un graisseur toutes les 2 images (morceaux ranges : rayon peu couteux) ; avant, en tournant autour de la foreuse, un repere mettait jusqu a 90 images a paraitre */ try { K.cache(caches[kCache++ % caches.length]); } catch (e) {} }); }
     anime();
