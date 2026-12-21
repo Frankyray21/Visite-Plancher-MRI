@@ -19413,7 +19413,7 @@
       coupeInstallation();
       I.anime(function (dt) { if (tCol > 0) { tCol -= dt; if (tCol <= 0) finChangement(); } if (!K.installationCoupee && I.rackOuvre) coupeInstallation();
         if (!K.ouvert) return; var dep = typeof modeDeplacer !== "undefined" && modeDeplacer;
-        if (dep || !I.vu(rack) || (I.rackInstallation && I.rackInstallation.ouvert) || Math.hypot(rack.position.x - etat.x, rack.position.z - etat.z) > K.PORTEE_FERME) { ferme(); return; }
+        if (dep || !I.vu(rack) || (I.rackInstallation && I.rackInstallation.ouvert) || (I.examen && I.examen.actif) || (I.coffreVue && I.coffreVue.ecran) /* v255 : un seul mode a la fois */ || Math.hypot(rack.position.x - etat.x, rack.position.z - etat.z) > K.PORTEE_FERME) { ferme(); return; }
         place(); });
       K.regle = regle; K.ouvre = ouvre; K.ferme = ferme; K.etat = "pret"; I.etat.rackTiges = "pret (" + K.n + " tiges)"; return true; });
   })();
