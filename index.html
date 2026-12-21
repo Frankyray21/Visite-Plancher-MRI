@@ -6002,8 +6002,11 @@
     function poseSecours(T, d0, r, ec) { var dist = Math.max(K.VG_DIST_MIN, Math.min(9, distPour(r, K.VG_FOV, ec))), p = T.clone().addScaledVector(d0, dist);
       p.x = Math.max(0.4, Math.min(17.6, p.x)); p.y = Math.max(0.3, Math.min(3.6, p.y)); p.z = Math.max(-1.9, Math.min(1.9, p.z)); var dir = p.clone().sub(T); dist = Math.max(0.5, dir.length()); dir.normalize();
       return { p: p, dist: dist, dir: dir, fov: Math.max(K.VG_FOV, Math.min(K.VG_FOV_MAX, fovPour(r, dist, ec))), vis: -1 }; }
+    // v255 : « reduire les animations » demande sur l'appareil : les longs vols deviennent des fondus au noir (mal des transports)
+    var MQ_DOUX = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    K.doux = function () { return !!(MQ_DOUX && MQ_DOUX.matches); };
     // trajet du vol : ligne droite si elle est libre, sinon par l'axe de la galerie ; null -> fondu au noir
-    function cheminVol(p0, p1) { var r = K.VG_VOL_RAYON; if (segLibre(p0, p1, r)) return [p0.clone(), p1.clone()];
+    function cheminVol(p0, p1) { var r = K.VG_VOL_RAYON; if (K.doux() && p0.distanceTo(p1) > 0.5) return null; if (segLibre(p0, p1, r)) return [p0.clone(), p1.clone()];
       for (var a = 0; a < K.VG_AXE_Y.length; a++) for (var b = 0; b < K.VG_AXE_Z.length; b++) { var y = K.VG_AXE_Y[a], z = K.VG_AXE_Z[b], A0 = new THREE.Vector3(Math.max(0.3, Math.min(21.2, p0.x)), y, z), A1 = new THREE.Vector3(Math.max(0.3, Math.min(21.2, p1.x)), y, z);
         if (segLibre(p0, A0, r) && segLibre(A0, A1, r) && segLibre(A1, p1, r)) { var L = [p0.clone(), A0, A1, p1.clone()];
           var cu = new THREE.CatmullRomCurve3(L, false, "centripetal"), ok = true, pts = cu.getSpacedPoints(48); for (var i = 1; i < pts.length && ok; i++) if (!segLibre(pts[i - 1], pts[i], r * 0.9)) ok = false;
@@ -10531,11 +10534,11 @@
   // Camera aux yeux : yeux de la marche lisses et plafonnes autour de leur moyenne (balancement), plus l'ecart du a la flexion (ppO0 -> yeux apres flexion).
   function ppCamera(dt) { var g = avatar.groupe, f = ppO0.f, l = ppO0.l, h = ppO0.h; ppOeil(ppO1);
     var R = PP.ref; if (!R) R = PP.ref = { f: f, l: l, h: h, sf: f, sl: l, sh: h };
-    var kr = Math.min(1, dt * 0.6), ks = Math.min(1, dt * PP.LISSE);
+    var kr = Math.min(1, dt * 0.6), ks = Math.min(1, dt * PP.LISSE), doux = CAMK.doux && CAMK.doux(), aH = doux ? 0 : PP.AMP_H, aV = doux ? 0 : PP.AMP_V;   // v255 : animations reduites : pas de balancement de la tete
     R.f += (f - R.f) * kr; R.l += (l - R.l) * kr; R.h += (h - R.h) * kr;
     R.sf += (f - R.sf) * ks; R.sl += (l - R.sl) * ks; R.sh += (h - R.sh) * ks;
-    var cf = R.f + Math.max(-PP.AMP_H, Math.min(PP.AMP_H, R.sf - R.f)) + (ppO1.f - f) - PP.RECUL * (PP.sFlex || 0), cl = Math.max(-PP.AMP_H, Math.min(PP.AMP_H, R.sl - R.l)) + (ppO1.l - l) /* yeux dans le plan du milieu du corps */,
-      ch = R.h + Math.max(-PP.AMP_V, Math.min(PP.AMP_V, R.sh - R.h)) + (ppO1.h - h);
+    var cf = R.f + Math.max(-aH, Math.min(aH, R.sf - R.f)) + (ppO1.f - f) - PP.RECUL * (PP.sFlex || 0), cl = Math.max(-aH, Math.min(aH, R.sl - R.l)) + (ppO1.l - l) /* yeux dans le plan du milieu du corps */,
+      ch = R.h + Math.max(-aV, Math.min(aV, R.sh - R.h)) + (ppO1.h - h);
     var fx = -Math.sin(capAvatar), fz = -Math.cos(capAvatar), yD = PP.HAUTEUR_FIXE ? pieds + 1.62 : g.position.y + ch, y = yD - (PP.accH || 0), sl = Math.sin(etat.lacet), cl2 = Math.cos(etat.lacet);
     cam.position.set(g.position.x + fx * cf - fz * cl - sl * PP.AVANT, y, g.position.z + fz * cf + fx * cl - cl2 * PP.AVANT);
     var Dn = PP.dernier || (PP.dernier = {}); Dn.f = cf; Dn.l = cl; Dn.h = ch; Dn.y = cam.position.y - pieds; Dn.fov = PP.fov; Dn.flex = PP.sFlex; PP.accDebout = yD - pieds;
