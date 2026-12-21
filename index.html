@@ -11132,7 +11132,7 @@
     K.matMonde = function (a) { return new M4().makeTranslation(K.POS[0], K.POS[1], K.POS[2]).multiply(new M4().makeRotationY(Math.PI)).multiply(pose(valeurs(a)).Mat); };
     /* v189 : meme chose pour n'importe quel os (graisseurs de la foreuse fixe, inter_graissage_v189.js) */
     K.matOs = function (a, nom) { var J = pose(valeurs(a)); return new M4().makeTranslation(K.POS[0], K.POS[1], K.POS[2]).multiply(new M4().makeRotationY(Math.PI)).multiply(J[nom] || J.Traineau); };
-    function applique(a) { if (!S) return; S.position.fromArray(K.POS); S.updateMatrixWorld(true); var J = pose(valeurs(a)), D = {}, t = new M4();
+    function applique(a) { if (!S) { K.angle = a; return; } /* v255 : curseur bougé pendant le chargement : l'angle choisi s'applique à l'arrivée de la foreuse */ S.position.fromArray(K.POS); S.updateMatrixWorld(true); var J = pose(valeurs(a)), D = {}, t = new M4();
       OS.forEach(function (o) { var j = J[o.name]; D[o.name] = j ? new M4().multiplyMatrices(W, j).multiply(Wi).multiply(REPOS[o.name]) : REPOS[o.name].clone(); });
       OS.forEach(function (o) { var pw = o.parent && o.parent.isBone ? D[o.parent.name] : o.parent.matrixWorld; t.copy(pw).invert().multiply(D[o.name]); t.decompose(o.position, o.quaternion, o.scale); });
       S.position.set(K.POS[0] + (a > 0 ? K.RECUL_HAUT : 0), K.POS[1], K.POS[2]); S.updateMatrixWorld(true);
