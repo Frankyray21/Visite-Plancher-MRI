@@ -12143,7 +12143,7 @@
     function retour(p) { racine.updateMatrixWorld(true); table.updateMatrixWorld(true); var pts = chemin(p, p.place), ka = pts.ka, kb = pts.kb; pts.reverse(); pts.ka = ka; pts.kb = kb; pts[0] = p.o.getWorldPosition(new THREE.Vector3()); p.etat = "vol";
       var qFin = racine.getWorldQuaternion(new THREE.Quaternion()).multiply(p.qC);
       vole(p, pts, qFin, function () { p.parent0.add(p.o); p.o.position.copy(p.pos0); p.o.quaternion.copy(p.quat0); metHD(p, false); p.place = null; p.etat = "coffre"; K.sorties--; majBouton(); I.collisions(table, false); I.collisions(table, true); }, true); }
-    function rangeTout() { var n = 0; K.pieces.forEach(function (p) { if (p.etat === "examen") { p.rangeApres = true; I.finExamen(); n++; } if (p.etat === "table" || p.etat === "presente") { range(p); n++; } }); if (n && !C.veutOuvert) I.ouvreCoffre(); return n; }
+    function rangeTout() { var n = 0; K.pieces.forEach(function (p) { if (p.etat === "examen") { p.rangeApres = true; I.finExamen(); n++; } if (p.etat === "table" || p.etat === "presente") { range(p); n++; } else if (p.etat === "attente" && p.attente === "range") n++; /* v255 : coffre referme pendant le rangement : le bouton rouvre le coffre et la piece rentre */ }); if (n && !C.veutOuvert) I.ouvreCoffre(); return n; }
     function presente(p) { var X = I.examen; if (X && X.ACTIF && I.examine && p.etat === "table") { if (I.examine(p.o, ficheExamen(p), { racine: table, sortie: new THREE.Vector3(0, 0.15, 0), remplit: remplitExamen(), fin: function () { p.etat = "table"; p.examenDe = null; if (p.rangeApres) { p.rangeApres = false; range(p); } } })) p.etat = "examen"; return; }
       if (K.presente && K.presente !== p) K.presente.veut = false; p.veut = !p.veut; if (p.veut) { K.presente = p;
         table.updateMatrixWorld(true); v1.copy(cam.position); table.worldToLocal(v1); var dx = v1.x - p.place.c.x, dz = v1.z - p.place.c.z, a = Math.atan2(dx, dz); if (a > Math.PI / 2) a -= Math.PI; else if (a < -Math.PI / 2) a += Math.PI; p.lacet = a;
@@ -12283,6 +12283,7 @@
     var st = document.createElement("style"); st.textContent = [
       // ecran du coffre : le reste de l'interface s'efface (la ligne des credits reste)
       "body.coffre88-ecran #haut-gauche,body.coffre88-ecran #haut-droit,body.coffre88-ecran #bas{visibility:hidden!important}",
+      "body.coffre88-ecran #btn-arroser,body.coffre88-ecran #btn-jet254,body.coffre88-ecran #btn-ranger229{display:none!important}",   // v255 : boutons de l'outil en main, par-dessus la liste du coffre
       "body.coffre88-suivi #bas{visibility:hidden!important}",   // (version 101) suivi jusqu'a la table : la fiche d'etape s'efface le temps du vol et de la vue tenue
       "body.coffre88-ecran #hud88 .viseur{display:none!important}body.coffre88-ecran:not(.coffre88-examen) #inter-aide{top:calc(96px + env(safe-area-inset-top,0px))!important}",
       // (version 99) examen dans l'ecran du coffre : le panneau de sous-piece passe au-dessus de la liste ; ecran etroit ou bas : la barre « Retour » laisse la place aux boutons de l'examen
@@ -12633,12 +12634,14 @@
     function relance(b) { try { var ev = new PointerEvent("pointerdown", { pointerId: b.id, pointerType: b.type, isPrimary: b.primaire, clientX: b.x, clientY: b.y, button: 0, buttons: 1, bubbles: true, cancelable: true }); ev.coffre88 = true; canvas.dispatchEvent(ev); } catch (e) { quitteEcran(); } }
     function pieceDe(z) { if (!K || !K.lignes) return null; var t = ""; try { t = z.texte()[0] || ""; } catch (e) {} var k = t.lastIndexOf(" : "); if (k < 0) return null; var nom = t.slice(k + 3).toLowerCase();
       return K.lignes.filter(function (L) { return L.nom.toLowerCase() === nom; })[0] || null; }
+    // v255 : la visee traverse les portes : un toucher sur la porte ouverte actionnait le poste de premiers soins cache derriere. Ici, seulement le coffre et ses pieces.
+    function duCoffre(z) { if (pieceDe(z)) return true; for (var o = z.o; o; o = o.parent) if (o === racine || o.name === "Scie_au_tiroir") return true; return false; }
     window.addEventListener("pointerdown", function (e) { if (e.coffre88 || e.target !== canvas || e.button > 0 || !V.ecran || !focus() || (I.examen && I.examen.actif)) return;
       bas = { id: e.pointerId, type: e.pointerType, primaire: e.isPrimary, x: e.clientX, y: e.clientY, t: performance.now(), glisse: false }; e.stopPropagation(); }, true);
     window.addEventListener("pointermove", function (e) { if (!bas || e.pointerId !== bas.id || bas.glisse) return; if (Math.hypot(e.clientX - bas.x, e.clientY - bas.y) > V.SEUIL) { if (V.GLISSER_REND) { var b = bas; bas = null; relance(b); } else bas.glisse = true; } }, true);
     window.addEventListener("pointerup", function (e) { if (!bas || e.pointerId !== bas.id) return; var b = bas; bas = null; e.stopPropagation(); if (b.glisse || performance.now() - b.t > 500 || !I.viseEcran) return;
       if (V.tiroir && V.STYLE !== "verre") { tiroir(false); return; }   // un toucher sur la scene referme d'abord la liste
-      var r = canvas.getBoundingClientRect(), z = I.viseEcran((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)); if (!z) return;
+      var r = canvas.getBoundingClientRect(), z = I.viseEcran((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)); if (!z || !duCoffre(z)) return;
       V.taps++; var L = pieceDe(z); I.actionne(z); if (L) choisit(L.rep, false); }, true);
     window.addEventListener("pointercancel", function (e) { if (bas && e.pointerId === bas.id) bas = null; }, true);
     window.addEventListener("keydown", function (e) { if (e.key !== "Escape" || !V.ecran || (I.examen && I.examen.actif)) return; if (V.tiroir && V.STYLE !== "verre") tiroir(false); else ferme(); });
@@ -14708,7 +14711,7 @@
     function examine(o, fiche, opt) { if (!o || E.actif) { if (E.actif) fin(); return false; } opt = opt || {}; E.n++;
       o.updateMatrixWorld(true); var b = new THREE.Box3(), mi = new THREE.Matrix4().copy(o.matrixWorld).invert(), m = new THREE.Matrix4(), bb = new THREE.Box3();
       o.traverse(function (x) { if (!x.isMesh || !x.geometry) return; if (!x.geometry.boundingBox) x.geometry.computeBoundingBox(); bb.copy(x.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(mi, x.matrixWorld)); b.union(bb); });
-      if (b.isEmpty()) return false; var ech = o.getWorldScale(new THREE.Vector3());
+      if (b.isEmpty()) return false; relacheDoigts(); var ech = o.getWorldScale(new THREE.Vector3());
       sauve = { parent: o.parent, pos: o.position.clone(), quat: o.quaternion.clone(), qMonde: o.getWorldQuaternion(new THREE.Quaternion()), echelle: ech, racine: opt.racine || null, fin: opt.fin || null,
         r: b.getSize(new THREE.Vector3()).multiply(ech).length() / 2, mailles: [], dims: b.getSize(new THREE.Vector3()).multiply(ech).toArray().sort(function (a, c) { return c - a; }) };
       o.traverse(function (x) { if (x.isMesh) sauve.mailles.push(x); });
@@ -14764,6 +14767,9 @@
 
     // ---- evenements : arretes en phase de capture pendant l'examen seulement
     var doigts = {}, nDoigts = 0, glisse = null, pince = 0;
+    // v255 : les evenements du canevas sont arretes pendant l'examen : un doigt deja pose (manche de marche, regard) ne recevait plus son lever, et le visiteur
+    // marchait tout seul, sans pouvoir reprendre le manche ; un doigt encore pose sur la piece a la fermeture bloquait la rotation des examens suivants.
+    function relacheDoigts() { doigts = {}; nDoigts = 0; glisse = null; pince = 0; manche.id = null; manche.dx = manche.dy = 0; vueManche.hidden = true; regard.id = null; Object.keys(touches).forEach(function (k) { touches[k] = false; }); }
     function surCanevas(e) { return e.target === canvas; }
     function stop(e) { e.stopImmediatePropagation(); if (e.cancelable && e.type !== "pointerdown") e.preventDefault(); }
     function ecart() { var k = Object.keys(doigts); return k.length < 2 ? 0 : Math.hypot(doigts[k[0]].x - doigts[k[1]].x, doigts[k[0]].y - doigts[k[1]].y); }
@@ -14789,6 +14795,7 @@
       if (e.key === "Escape" || e.key === "Esc") { stop(e); if (E.panneau) fermeFiche(); else fin(); return; }
       if (E.panneau === "fiche" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { stop(e); suivante(e.key === "ArrowRight" ? 1 : -1); return; } if (e.key === "+" || e.key === "=") { stop(e); zoom(0.25); return; } if (e.key === "-") { stop(e); zoom(-0.25); return; }
       if (e.key === "Tab" || (t === "BUTTON" && (e.key === "Enter" || e.key === " "))) return; stop(e); }, true);
+    window.addEventListener("resize", function () { setTimeout(relayout, 80); });   // v255 : tablette tournee pendant l examen : boutons, bulle et piece remis en place
     I.examine = examine; I.finExamen = fin; I.relayoutExamen = relayout;   /* (version 99) */ I.zoomExamen = function (k) { if (!sauve) return null; E.kVise = Math.max(0, Math.min(1, k)); E.k = E.kVise; E.d = E.dVise = distance(E.k); E.fov = E.fovVise; cam.updateProjectionMatrix(); return { fov: +E.fov.toFixed(2), fovLu: E.fovLu, d: +E.d.toFixed(3), pres: +E.dPres.toFixed(3), loin: +E.dLoin.toFixed(3), r: +sauve.r.toFixed(3), proche: +cam.near.toFixed(3), obstacle: E.obstacle === null ? null : +E.obstacle.toFixed(2), libre: +E.frac.toFixed(2) }; };
     I.ficheSousPiece = function (rep) { return selectionne(rep); }; I.sousPieceSuivante = function (d) { suivante(d || 1); return E.sel; }; I.nomenclature = function (oui) { return nomenclature(oui !== false); }; I.fermeFiche = function () { fermeFiche(); };
     I.eclateExamen = function (oui, duree) { return eclate(!!oui, duree); };
@@ -19239,8 +19246,9 @@
       var T = new THREE.Vector3().fromArray(c.tgt).applyMatrix4(rack.matrixWorld), P = new THREE.Vector3().fromArray(c.pos).applyMatrix4(rack.matrixWorld), d = P.clone().sub(T), L = d.length();
       try { cadreK({ tgt: T.toArray(), dir: d.normalize().toArray(), r: Math.max(0.5, L * 0.42) }); } catch (e) { K.erreurs++; } }
     // la vue guidee rendue (clic, glisser, fleche, ou fermeture) : le visiteur reste ou il etait a l'ouverture (libere() de la page le poserait a la camera)
+    function notePlace() { K.pos = { x: etat.x, z: etat.z, y: pieds }; }   // v255 : pieds (et non camera - 1,62 m, faux si l on est accroupi)
     function garde() { if (!K.pos) return; etat.x = K.pos.x; etat.z = K.pos.z; try { if (COLLISIONS && COLLISIONS.pose) COLLISIONS.pose(K.pos.x, K.pos.z, K.pos.y, "rack_installation"); } catch (e) {} }
-    I.anime(function (dt) { var g = typeof guide !== "undefined" ? guide : null; if (K.ouvert && K.avaitGuide && !g) garde(); K.avaitGuide = !!g;
+    I.anime(function (dt) { var g = typeof guide !== "undefined" ? guide : null; if (K.ouvert && K.avaitGuide && !g) garde(); else if (K.ouvert && !g) notePlace(); /* v255 : il a marche */ K.avaitGuide = !!g;
       if (!K.ouvert) return; if (typeof modeDeplacer !== "undefined" && modeDeplacer) { ferme(); return; }
       var ex = !!(I.examen && I.examen.actif); if (ex !== !!K.ficheCachee) { K.ficheCachee = ex; montre(fiche, !ex); }   // la fiche du rack laisse la place au mode examen
       for (var i = 0; i < K.anims.length; i++) { var a = K.anims[i]; if (a.t >= a.d) continue; a.t = Math.min(a.d, a.t + dt); var u = I.adouci(Math.max(0, a.t) / a.d); a.o.position.z = a.o.userData.base.z + a.dz * (1 - u); } });
@@ -19249,7 +19257,7 @@
     function entre() { var g = K.groupe; rack.add(g); g.position.set(0, 0, 0); g.quaternion.identity(); creeFiche();
       ficheOrig = document.getElementById("fiche"); ouvrirOrig = document.getElementById("btn-fiche-ouvrir");
       montre(ficheOrig, false); montre(ouvrirOrig, false);
-      K.pos = { x: etat.x, z: etat.z, y: cam.position.y - 1.62 }; montre(fiche, true); K.ouvert = true; K.etape = -1; etape(0); }
+      notePlace(); montre(fiche, true); K.ouvert = true; K.etape = -1; etape(0); }
     function ouvre() { if (K.ouvert) return; if (K.groupe) { entre(); return; } if (K.etat === "charge") return; if (typeof telecharge !== "function") { K.etat = "telecharge absent"; return; }
       K.etat = "charge"; I.message("Installation du rack : chargement…", 2500);
       telecharge(K.f, K.n, function () {}).then(function (gltf) { var g = gltf.scene.getObjectByName("Rack_installation") || gltf.scene.children[0];
@@ -19422,7 +19430,7 @@
     var centreFil = new THREE.Vector3(), vuFil = true;
     function majFilets(n) { if (!FIL.prefixe) return; var c = FIL.prefixe[Math.max(0, Math.min(FIL.prefixe.length - 1, n))]; FIL.pins.count = FIL.boites.count = c; FIL.pins.visible = FIL.boites.visible = c > 0 && vuFil; }
     I.anime(function () { if (!FIL.pins || typeof cam === "undefined") return; FIL.pins.geometry.boundingSphere.center && centreFil.copy(FIL.pins.geometry.boundingSphere.center).applyMatrix4(rack.matrixWorld);
-      var pres = cam.getWorldPosition(v).distanceTo(centreFil) < FIL.PORTEE + FIL.pins.geometry.boundingSphere.radius; if (pres !== vuFil) { vuFil = pres; majFilets(K.n); } });
+      var pres = !(I.rackInstallation && I.rackInstallation.ouvert) /* v255 : ses etapes ont leurs propres tiges */ && cam.getWorldPosition(v).distanceTo(centreFil) < FIL.PORTEE + FIL.pins.geometry.boundingSphere.radius; if (pres !== vuFil) { vuFil = pres; majFilets(K.n); } });
     // ---- nombre de tiges
     var tCol = 0;
     function regle(n) { if (!tiges.length) return false; n = Math.max(0, Math.min(K.capacite, Math.round(+n || 0))); if (n === K.n) return true; K.n = n;
@@ -19518,7 +19526,7 @@
       coupeInstallation();
       I.anime(function (dt) { if (tCol > 0) { tCol -= dt; if (tCol <= 0) finChangement(); } if (!K.installationCoupee && I.rackOuvre) coupeInstallation();
         if (!K.ouvert) return; var dep = typeof modeDeplacer !== "undefined" && modeDeplacer;
-        if (dep || !I.vu(rack) || (I.rackInstallation && I.rackInstallation.ouvert) || Math.hypot(rack.position.x - etat.x, rack.position.z - etat.z) > K.PORTEE_FERME) { ferme(); return; }
+        if (dep || !I.vu(rack) || (I.rackInstallation && I.rackInstallation.ouvert) || (I.examen && I.examen.actif) || (I.coffreVue && I.coffreVue.ecran) /* v255 : un seul mode a la fois */ || Math.hypot(rack.position.x - etat.x, rack.position.z - etat.z) > K.PORTEE_FERME) { ferme(); return; }
         place(); });
       K.regle = regle; K.ouvre = ouvre; K.ferme = ferme; K.etat = "pret"; I.etat.rackTiges = "pret (" + K.n + " tiges)"; return true; });
   })();
@@ -21419,7 +21427,7 @@
         Lm.position.copy(vPos).addScaledVector(K.dirLance, K.AVANCE_BUSE); Lm.quaternion.copy(qL.setFromUnitVectors(Y_, K.dirLance)); Lm.updateMatrixWorld(true); Lm.localToWorld(K.bec.copy(K.BEC_LOCAL)); tuyauEnMain(); };
       // v241 : pose du boyau tenu juste avant le dessin de l image (window.__avantRendu, boucle principale), plus dans I.anime qui passe APRES le dessin :
       // la lance etait dessinee avec la camera de l image d avant (meme retard d une image que le pistolet, corrige en v231).
-      (window.__avantRendu = window.__avantRendu || []).push(function (dt) { var vu = K.enMain && etape >= K.ETAPE_BOYAU && !(etat && etat.haut); if (tenu.visible !== vu) tenu.visible = vu;
+      (window.__avantRendu = window.__avantRendu || []).push(function (dt) { var vu = K.enMain && etape >= K.ETAPE_BOYAU && !(etat && etat.haut) && !(I.examen && I.examen.actif) && !(I.coffreVue && I.coffreVue.ecran) /* v255 : la buse ne flotte plus devant la piece examinee ni devant le coffre */; if (tenu.visible !== vu) tenu.visible = vu;
         // v254 : reglage de la buse (manchon tourne a vue) et bouton JET, seulement boyau en main
         var cible = K.diffus ? 1 : 0; if (K.reglage !== cible) { var pas = (dt || 0.016) / K.T_REGLAGE; K.reglage = cible > K.reglage ? Math.min(1, K.reglage + pas) : Math.max(0, K.reglage - pas); lances.forEach(regleLance); }
         if (vu && !btnJet) creeJet(); if (btnJet && btnJet.hidden === vu) btnJet.hidden = !vu;
@@ -21432,7 +21440,7 @@
       K._fab = boyau; K.sortieBoyau = dB.userData.sortie;   // essais : autre style de rangement
       K.zone = I.zone({ o: gb, prio: 1, marque: "boyau d'arrosage", b: zb, actif: function () { return etape >= K.ETAPE_BOYAU && gb.visible; }, texte: function () { return K.enMain ? RANGE : PREND; }, agit: function () { if (K.enMain) K.raccroche(); else K.prend(); } });
       // le boyau ne quitte pas le chantier : il se raccroche tout seul si l'on recule avant l'etape 18
-      I.anime(function () { if (K.enMain && etape < K.ETAPE_BOYAU) K.raccroche(true); });
+      I.anime(function () { if (K.enMain && (etape < K.ETAPE_BOYAU || (window.__graissage && window.__graissage.enMain))) K.raccroche(true); });   // v255 : pistolet a graisse pris boyau en main : le boyau se raccroche (deux outils tenus a la fois, bouton ARROSER avec le pistolet)
       etatBoyau(); I.etat.tuyauterie = "pret"; return true; });
   })();
   // ---- inter_ranger_outil_v229.js (version 229, 2026-12-02). Utilisateur : « lorsque j'ai graisse gun ou hose pour arroser ajoute bouton pour retirer
