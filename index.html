@@ -13258,10 +13258,11 @@
     Nappe.prototype.cellule = function (x, z) { var i = Math.floor((x - this.x0) / this.d), j = Math.floor((z - this.z0) / this.d); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; };
     Nappe.prototype.etend = function (i, j, b) { if (i < b[0]) b[0] = i; if (i > b[1]) b[1] = i; if (j < b[2]) b[2] = j; if (j > b[3]) b[3] = j; };
     // ajoute du debit q (L/s) pendant dt autour de (x, z), rayon r (gaussienne), avec de la boue (masse) et de la mousse
-    Nappe.prototype.source = function (x, z, r, q, dt, boue, mousse) { var d = this.d, R = Math.ceil(r * 1.8 / d), ci = Math.floor((x - this.x0) / d), cj = Math.floor((z - this.z0) / d), poids = [], tot = 0, a, b;
-      for (b = -R; b <= R; b++) for (a = -R; a <= R; a++) { var i = ci + a, j = cj + b; if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue; var k = j * this.nx + i; if (this.bloc[k]) continue; var dd = Math.hypot(this.x0 + (i + 0.5) * d - x, this.z0 + (j + 0.5) * d - z), p = Math.exp(-dd * dd / (r * r)); if (p < 0.02) continue; poids.push(k, p, i, j); tot += p; }
+    var POIDS = new Float64Array(20000);   // v255 : tampon reutilise (en jet diffus, environ 9 000 nombres par image)
+    Nappe.prototype.source = function (x, z, r, q, dt, boue, mousse) { var d = this.d, R = Math.ceil(r * 1.8 / d), ci = Math.floor((x - this.x0) / d), cj = Math.floor((z - this.z0) / d), poids = POIDS, np = 0, tot = 0, a, b;
+      for (b = -R; b <= R; b++) for (a = -R; a <= R; a++) { var i = ci + a, j = cj + b; if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue; var k = j * this.nx + i; if (this.bloc[k]) continue; var dd = Math.hypot(this.x0 + (i + 0.5) * d - x, this.z0 + (j + 0.5) * d - z), p = Math.exp(-dd * dd / (r * r)); if (p < 0.02 || np > 19996) continue; poids[np++] = k; poids[np++] = p; poids[np++] = i; poids[np++] = j; tot += p; }
       if (!tot) return; var mm = q * dt * 1e-3 / (d * d) * 1000;   // mm d'eau sur une cellule
-      for (var n = 0; n < poids.length; n += 4) { var k2 = poids[n], f = poids[n + 1] / tot; this.h[k2] += mm * f; if (boue) this.m[k2] += boue * f; if (mousse) this.a[k2] = Math.max(this.a[k2], mousse * poids[n + 1]); this.etend(poids[n + 2], poids[n + 3], this.bb); this.etend(poids[n + 2], poids[n + 3], this.bw); }
+      for (var n = 0; n < np; n += 4) { var k2 = poids[n], f = poids[n + 1] / tot; this.h[k2] += mm * f; if (boue) this.m[k2] += boue * f; if (mousse) this.a[k2] = Math.max(this.a[k2], mousse * poids[n + 1]); this.etend(poids[n + 2], poids[n + 3], this.bb); this.etend(poids[n + 2], poids[n + 3], this.bw); }
       this.actif = true; this.humide = true; };
     Nappe.prototype.pas = function (dt) { var o = this.o, nx = this.nx, nz = this.nz, h = this.h, t = this.t, w = this.w, m = this.m, a = this.a, fl = this.fl, fm = this.fm, bl = this.bloc, dr = this.dr, ret = o.ret, c = o.c;
       if (!this.actif) return; var b = this.bb, i0 = Math.max(0, b[0] - 1), i1 = Math.min(nx - 1, b[1] + 1), j0 = Math.max(0, b[2] - 1), j1 = Math.min(nz - 1, b[3] + 1), i, j, k;
@@ -13295,7 +13296,7 @@
       for (j = z0b; j <= z1b; j++) for (i = x0b; i <= x1b; i++) { k = j * nx + i; q = k * 4; var vv = Math.hypot(vx[k], vz[k]); P2[q] = Math.min(255, dep[k] * 170); P2[q + 1] = Math.max(0, Math.min(255, 128 + vx[k] * 255)); P2[q + 2] = Math.max(0, Math.min(255, 128 + vz[k] * 255)); P2[q + 3] = Math.min(255, vv * 510); }
       this.tex2.needsUpdate = true; this.tex.needsUpdate = true; this.U.uEauOn.value = 1; };
     Nappe.prototype.vide = function () { this.dep.fill(0); this.vx.fill(0); this.vz.fill(0); this.accG.fill(0); this.pix2.fill(0); this.tex2.needsUpdate = true; this.depots = false; this.h.fill(0); this.w.fill(0); this.m.fill(0); this.a.fill(0); this.pix.fill(0); this.tex.needsUpdate = true; this.actif = false; this.humide = false; this.bb = [this.nx, 0, this.nz, 0]; this.bw = [this.nx, 0, this.nz, 0]; this.U.uEauOn.value = 0; };
-    K.Nappe = Nappe; K.solN = function () { return sol.nappe; }; K.jetVisible = function () { return !!(jetT && jetT.m.visible); };
+    K.Nappe = Nappe; K.solN = function () { return sol.nappe; }; K.jetEtat = function () { return J; }; K.jetVisible = function () { return !!(jetT && jetT.m.visible); };
     // ---------------------------------------------------------------- nappe du plancher (planches de 8 po en travers, dessus a 0,229 m, joints tous les 0,2032 m depuis x 9,754)
     var JP = 0.2032, JX = 9.754;
     var plancher = new Nappe({ x0: 0, z0: -2.44, d: 0.04, nx: 244, nz: 122, y: [0.20, 0.27], joint: [JP, JX], ret: 0.11, c: 0.24, abs: 0.10, evap: 0.003, sech: 1 / 150, boueT: 0.10, sombre: 0.50, boue: [0.040, 0.034, 0.027], trouble: [0.062, 0.050, 0.036], depotT: 200, goutteSeuil: 2.5, goutte: function (N, i, j, k) { filet(N, i, j); } });
@@ -13889,9 +13890,9 @@
           var me = new THREE.Mesh(geo, m); me.name = "Eau_eclaboussure"; me.visible = false; me.renderOrder = 4; me.frustumCulled = false; scene.add(me); S.m.push(me); S.ph.push(i * 5.3); }
         K.spl = S.m.length; K.faits++; } catch (e) { K.erreur = String(e).slice(0, 200); } fin(); }); }
     var vC = new THREE.Vector3(), vB = new THREE.Vector3();
-    I.anime(function (dt) { if (!S.m.length || !K.ECLABOUSSURE) return; var E = I.eau, e = E && E.etat ? E.etat() : null, B = I.boyau;
-      var on = !!(e && e.jet && e.touche); S.vie = Math.max(0, Math.min(1, S.vie + (on ? dt * 8 : -dt * 4))); if (S.vie <= 0) { for (var i = 0; i < S.m.length; i++) S.m[i].visible = false; return; }
-      if (on) S.p = e.impact; var p = S.p; if (!p) return; var dx = 0, dz = 0; if (B && B.bec) { dx = p[0] - B.bec.x; dz = p[2] - B.bec.z; var l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; }
+    I.anime(function (dt) { if (!S.m.length || !K.ECLABOUSSURE) return; var E = I.eau, e = E && E.jetEtat ? E.jetEtat() : null, B = I.boyau;   /* v255 : sans refaire tout l etat (K.etat) a chaque image */
+      var on = !!(e && e.on && e.touche); S.vie = Math.max(0, Math.min(1, S.vie + (on ? dt * 8 : -dt * 4))); if (S.vie <= 0) { for (var i = 0; i < S.m.length; i++) S.m[i].visible = false; return; }
+      if (on) S.p = e.impact.toArray(S.p || []); var p = S.p; if (!p) return; var dx = 0, dz = 0; if (B && B.bec) { dx = p[0] - B.bec.x; dz = p[2] - B.bec.z; var l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; }
       S.t = (S.t || 0) + dt; vC.copy(cam.position);
       for (i = 0; i < S.m.length; i++) { var me = S.m[i], f = Math.floor((S.t * K.SPL.ips + S.ph[i]) % 16), sc = K.SPL.taille * (0.8 + 0.25 * i) * S.vie;
         S.tex[i].offset.set((f % 4) * 0.25, 0.75 - Math.floor(f / 4) * 0.25);
