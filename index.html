@@ -22987,8 +22987,8 @@
     function demande() { var c = SW.controller || (PWA.reg && PWA.reg.active); if (c) try { c.postMessage({ pwa: "etat?" }); } catch (e) {} }
     SW.addEventListener("message", function (ev) { var d = ev.data || {}; if (!d.pwa) return;
       if (d.pwa === "progres") { if ((d.version !== PWA.VERSION && SW.controller) || (d.essai && d.essai === PWA.essaiRate)) return; PWA.etat = "charge"; PWA.fait = d.fait; PWA.total = d.total; affiche(); }
-      else if (d.pwa === "pret") { if (d.version === PWA.VERSION || !SW.controller) setTimeout(demande, 300); attente(PWA.reg); }
-      else if (d.pwa === "echec") { if (d.version !== PWA.VERSION && SW.controller) return; PWA.erreur = d.raison; PWA.essaiRate = d.essai; if (PWA.etat !== "pret") { PWA.etat = "echec"; affiche(); } }
+      else if (d.pwa === "pret") { PWA.majRatee = false; if (d.version === PWA.VERSION || !SW.controller) setTimeout(demande, 300); attente(PWA.reg); }
+      else if (d.pwa === "echec") { if (d.version !== PWA.VERSION && SW.controller) { PWA.majRatee = true; return; } PWA.erreur = d.raison; PWA.essaiRate = d.essai; if (PWA.etat !== "pret") { PWA.etat = "echec"; affiche(); } }
       else if (d.pwa === "etat") { PWA.verif = d; if (d.complet) { PWA.etat = "pret"; PWA.total = d.total; PWA.fait = d.total; affiche();
           try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(function (p) { PWA.persistant = p; }, function () {}); } catch (e) {} }
         else if (PWA.etat !== "charge") { PWA.etat = "echec"; PWA.fait = d.fait; PWA.total = d.total; affiche(); } } });
@@ -22997,10 +22997,12 @@
       w.addEventListener("statechange", function () { attente(reg); if (w.state === "activated" || w.state === "installed") demande(); if (w.state === "redundant" && PWA.etat !== "pret" && !SW.controller) { PWA.etat = "echec"; affiche(); } }); }
     var ecoute = false;
     function enregistre(encore) { if (PWA.reg && !encore) return;
+      // v255 : la version active a perdu des fichiers (cache vide en partie) : sans ce mot elle ne se reinstalle pas, et « Reessayer » restait sur « Preparation… »
+      if (encore && PWA.verif && !PWA.verif.complet && PWA.reg && PWA.reg.active) try { PWA.reg.active.postMessage({ pwa: "repare" }); } catch (e) {}
       SW.register("sw.js", { scope: "./" }).then(function (reg) { var nouveau = reg !== PWA.reg; PWA.reg = reg; suit(reg); if (nouveau) reg.addEventListener("updatefound", function () { suit(reg); }); demande();
         if (encore && !reg.installing && !reg.waiting) try { reg.update(); } catch (e) {}
         // une tentative ratee (reseau coupe pendant le telechargement) est reprise quand le reseau revient
-        if (!ecoute) { ecoute = true; window.addEventListener("online", function () { if (PWA.etat !== "pret") enregistre(true); }); }
+        if (!ecoute) { ecoute = true; window.addEventListener("online", function () { if (PWA.etat !== "pret" || PWA.majRatee) enregistre(true); }); }   // v255 : une mise a jour ratee aussi
       }, function (e) { PWA.erreur = String(e && e.message || e); PWA.etat = "echec"; affiche(); }); }
     PWA.reessaie = function () { enregistre(true); };
     // ---- v188 (utilisateur, 2026-11-26 : « Go » a la proposition « proposer le hors ligne sur telephone au lieu de le telecharger tout seul ») :
