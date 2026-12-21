@@ -8288,7 +8288,8 @@
           if (APPDBG) APPDBG.push([+wx.toFixed(3), +wz.toFixed(3), +s.toFixed(3)]);
           if (s < -9) { APP.vide = true; return APP; } S[nS] = s; YBs[nS] = rl.dy + f.ya[q]; nS++; if (s - YBs[nS - 1] > need) need = s - YBs[nS - 1]; if (s > -0.05) sol = false; if (nS >= APPS.length) break; } }
       if (!nS) { APP.vide = true; return APP; } for (var k = 0; k < nS; k++) { var g = need + YBs[k] - S[k]; if (g > ec) ec = g; }
-      APP.y = need; APP.ecart = ec; APP.sol = sol; APP.ok = ec <= (sol ? CST.ECART_APPUI_SOL : CST.ECART_APPUI) + 1e-6; return APP; }
+      APP.y = need; APP.ecart = ec; APP.sol = sol; APP.ok = ec <= (sol || surTable ? CST.ECART_APPUI_SOL : CST.ECART_APPUI) + 1e-6;   // sur la table : rebords des boites a carottes (4 cm)
+      return APP; }
     var APPS = new Float64Array(4000), APPY = new Float64Array(4000), APPDBG = null;
     function basReduit(f) { if (f._basR) return f._basR; var L = f.bas, best = [L[0], L[0], L[0], L[0]]; L.forEach(function (q) { if (f.cu[q] < f.cu[best[0]]) best[0] = q; if (f.cu[q] > f.cu[best[1]]) best[1] = q; if (f.cv[q] < f.cv[best[2]]) best[2] = q; if (f.cv[q] > f.cv[best[3]]) best[3] = q; });
       f._basR = best.concat([L[Math.floor(L.length / 2)]]); return f._basR; }
@@ -8310,7 +8311,8 @@
       stats.prepare = { groupe: +(T1 - T0).toFixed(1), saisit: +(T2 - T1).toFixed(1), nettoie: +(T3 - T2).toFixed(1), extra: +(T4 - T3).toFixed(1), fantomes: +(T5 - T4).toFixed(1) };
       var o = m.o; G.x0 = G.x = o.position.x; G.y0 = G.y = o.position.y; G.z0 = G.z = o.position.z; G.r0 = G.r = o.rotation.y; G.basRel = 1e9;
       G.comps.forEach(function (cp) { if (cp.porte) G.basRel = Math.min(G.basRel, cp.rel.dy + cp.f.ymin); }); if (G.basRel > 1e8) G.basRel = G.comps[0].f.ymin; G.niv = G.y + G.basRel;
-      G.surTable = G.k === "knocker" && appuiTable(G.x, G.z) > -9 && Math.abs(appuiTable(G.x, G.z) - G.y) < 0.05; G.comps[0].appuiSolide = G.surTable;
+      G.surTable = G.k === "knocker" && !!lienKnocker && appuiTable(G.x, G.z) > -9;   // v255 : lie a la table = pose dessus (le dossier, plus haut que lui, trompait la mesure de hauteur : il tombait au plancher, a travers la table)
+      G.comps[0].appuiSolide = G.surTable;
       var T6 = performance.now(); G.tolere = tolerance(G); G.tolereQuoi = G.tolere ? nomTouche() : null; G.t1 = 0; G.tBoyaux = 0; stats.prepare.tolerance = +(performance.now() - T6).toFixed(1);
       // le recouvrement de la place d'origine (validee par l'utilisateur) reste toujours permis : on peut y revenir
       var or = m.origine, aOrigine = !or || (Math.abs(G.x - or.x) < 1e-3 && Math.abs(G.z - or.z) < 1e-3 && Math.abs(G.r - or.r) < 1e-4);
@@ -8333,6 +8335,8 @@
       if (G.k === "cloture") { tx = borne(tx, m.lim[0], m.lim[1]); tz = G.z; } else if (G.k === "rackOutils") { tx = borne(tx, m.lim[0], m.lim[1]); tz = G.z; }
       else { tx = borne(tx, CST.LIM[0], CST.LIM[1]); tz = borne(tz, CST.LIM[2], CST.LIM[3]); }
       verifieSortis(G);
+      // v255 : le core knocker se porte a la main : vers la table, sur elle ou en la quittant, on le pose au point vise s'il y tient (sinon il reste ou il est)
+      if (G.k === "knocker") { var ici = G.surTable, la = appuiTable(tx, tz) > -9; if (ici || la) { if (Math.hypot(tx - x, tz - z) < 0.0015) return false; G.surTable = la; if (essaiPose(G, tx, tz, G.r)) { accepte(G, tx, tz, G.r); applique(G); return true; } G.surTable = ici; dit(G, PZ.cause); return false; } }
       for (var it = 0; it < 40 && stats.essais - e0 < CST.ESSAIS_MAX && performance.now() - t0 < CST.BUDGET_MS; it++) {
         if (G.k === "rackOutils") tz = z; var dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz); if (d < 0.0015) break;
         var s = Math.min(1, CST.SOUS_PAS / d);
