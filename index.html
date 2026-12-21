@@ -402,7 +402,10 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var erreur = function (msg) { var e = $("erreur"); e.textContent = msg; e.hidden = false; };
+  // v255 : la premiere page couvre #erreur ; quand la page s'arrete avant son demarrage (three.js ou WebGL absent), le message s'ecrit aussi sur elle, avec un bouton (pas de bouton du navigateur dans l'app installee)
+  var erreur = function (msg) { var e = $("erreur"), a = $("accueil"), t = $("acc-etat"), b; e.textContent = msg; e.hidden = false; if (!a || !t) return;
+    t.textContent = msg; t.className = "acc-err"; a.classList.add("acc-erreur"); if ($("acc-recharge")) return;
+    b = document.createElement("button"); b.type = "button"; b.id = "acc-recharge"; b.style.flex = "none"; b.textContent = "Recharger"; b.addEventListener("click", function () { window.location.reload(); }); t.parentNode.insertBefore(b, t.nextSibling); };
   if (!window.THREE || !THREE.GLTFLoader) { erreur("La bibliothèque 3D n'a pas pu se charger. Vérifie ta connexion puis recharge la page."); return; }
 
   // Reperes de la scene (metres, Y vers le haut). Les trois modeles partagent le meme repere que le niveau Unreal : X, Z, Y d'Unreal divises par 100.
