@@ -16974,7 +16974,7 @@
         .catch(function (e) { K.chargement = false; K.erreur = String(e && e.message || e); var a = el.querySelector(".c-attente"); if (a) a.textContent = "Carte introuvable (" + K.erreur + ")."; }); }
     K.FICHIER = "carte_p02.txt";
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'); if (!r || !b) return; var m = manque(), t = el.querySelector(".c-tard");
-      if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + " : tu peux démarrer le groupe.</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
+      if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + (typeof FOREUSE !== "undefined" && FOREUSE.type === "dr" ? "." : " : tu peux démarrer le groupe.") + "</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
       r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie à droite." : "Tout est rempli : signe la carte.";
       b.textContent = "Signer la carte"; b.classList.toggle("ok", !m.length); if (t) t.hidden = false; }
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
@@ -16986,6 +16986,7 @@
       var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = K.heure; majPied();
       setTimeout(function () { ferme(); // v211 : depuis la fiche d'inspection (v199), le groupe refuse aussi tant que les verifications avant demarrage ne sont pas faites : le message le dit
         var F = I.ficheInspection, rf = F && F.ACTIF && F.bloque ? F.bloque() : "";
+        if (typeof FOREUSE !== "undefined" && FOREUSE.type === "dr") { I.message("Carte de travail signée à " + K.heure + "." + (rf === "avant" ? " Fais maintenant les vérifications avant démarrage de la fiche d'inspection (2e pochette)." : rf === "rouge" ? " Un item rouge de la fiche d'inspection est non conforme : arrêt des travaux et appel au superviseur." : ""), 5000); return; }   // v255 : le groupe de la DR1500-U n'a pas de bouton vert dans le jeu
         I.message("Carte de travail signée à " + K.heure + (rf === "avant" ? ". Fais maintenant les vérifications avant démarrage de la fiche d'inspection (2e pochette), puis démarre le groupe (bouton vert)."
           : rf === "rouge" ? ". Un item rouge de la fiche d'inspection est non conforme : arrêt des travaux et appel au superviseur." : ". Tu peux démarrer le groupe hydraulique (bouton vert)."), 5000); }, 900); }
     // le clavier, la souris et le toucher restent dans la carte (le visiteur ne marche pas pendant qu'il ecrit)
