@@ -402,7 +402,10 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var erreur = function (msg) { var e = $("erreur"); e.textContent = msg; e.hidden = false; };
+  // v255 : la premiere page couvre #erreur ; quand la page s'arrete avant son demarrage (three.js ou WebGL absent), le message s'ecrit aussi sur elle, avec un bouton (pas de bouton du navigateur dans l'app installee)
+  var erreur = function (msg) { var e = $("erreur"), a = $("accueil"), t = $("acc-etat"), b; e.textContent = msg; e.hidden = false; if (!a || !t) return;
+    t.textContent = msg; t.className = "acc-err"; a.classList.add("acc-erreur"); if ($("acc-recharge")) return;
+    b = document.createElement("button"); b.type = "button"; b.id = "acc-recharge"; b.style.flex = "none"; b.textContent = "Recharger"; b.addEventListener("click", function () { window.location.reload(); }); t.parentNode.insertBefore(b, t.nextSibling); };
   if (!window.THREE || !THREE.GLTFLoader) { erreur("La bibliothèque 3D n'a pas pu se charger. Vérifie ta connexion puis recharge la page."); return; }
 
   // Reperes de la scene (metres, Y vers le haut). Les trois modeles partagent le meme repere que le niveau Unreal : X, Z, Y d'Unreal divises par 100.
@@ -501,7 +504,14 @@
   // Chargement des modeles
   var chargeur = new THREE.GLTFLoader(), restant = 2;
   // Les modeles sont publies en texte (base 64) : on les telecharge avec suivi de progression, on les decode, puis le chargeur glTF les lit.
-  function telecharge(fichier, total, progres) {
+  // v255 : reseau instable : deux nouveaux essais avant d'abandonner (l'equipement manquait en silence apres une seule coupure). Pas pour un fichier absent (404).
+  function telecharge(fichier, total, progres, essai) { essai = essai || 0;
+    return telechargeUneFois(fichier, total, progres).catch(function (e) { if (essai >= 2 || (e && e.message === "404")) { if (!/^(galerie|plancher|foreuse|t1_)/.test(fichier)) signaleManque(); throw e; }
+      return new Promise(function (ok) { setTimeout(ok, essai ? 4000 : 1200); }).then(function () { return telechargeBase(fichier, total, progres, essai + 1); }); }); }
+  var telechargeBase = telecharge, manqueDit = false;   // la fonction d'origine, avant que la premiere page l'enveloppe
+  function signaleManque() { if (manqueDit) return; if (ACC.ouvert || !window.__inter71 || !window.__inter71.message) { setTimeout(signaleManque, 1000); return; } manqueDit = true;
+    window.__inter71.message("Une partie de l'équipement n'a pas pu se charger. Vérifie la connexion, puis recharge la page.", 9000); }
+  function telechargeUneFois(fichier, total, progres) {
     return fetch(fichier).then(function (r) { if (!r.ok) throw new Error(String(r.status));
       if (!r.body || !r.body.getReader) return r.text();
       var lecteur = r.body.getReader(), dec = new TextDecoder(), morceaux = [], recu = 0;
@@ -601,7 +611,8 @@
   function chargeForeuse(emmene) { var b = $("btn-foreuse"); if (foreuse) { if (emmene && etape < 18) montre(18, false); return; } if (foreuseDemandee) return; foreuseDemandee = true; b.disabled = true; b.textContent = "Foreuse : 0 %";
     if (!FOREUSE.type) FOREUSE.fixe(FOREUSE.memo || "stm"); var TF = FOREUSE.TYPES[FOREUSE.type], progF = function (p) { b.textContent = "Foreuse : " + p + " %"; };
     (FOREUSE.type === "stm" ? telecharge("foreuse.txt", 3658744, progF) : telecharge(TF.f, TF.n, progF)).then(function (gltf) { foreuse = gltf.scene; foreuse.position.z = -0.45; foreuse.visible = etape >= 18; ombres(foreuse, true); scene.add(foreuse); foreuse.updateMatrixWorld(true); var bf = { b: new THREE.Box3().setFromObject(foreuse), o: foreuse }; boites.push(bf); try { if (FOREUSE.avantMobile) FOREUSE.avantMobile(bf); } catch (e) { FOREUSE.erreur = String(e && e.stack || e).slice(0, 400); } creeMobileForeuse(bf); majBoutonForeuse(); if (emmene && etape < 18) montre(18, false); })
-      .catch(function () { foreuseDemandee = false; b.disabled = false; b.textContent = "Foreuse : réessayer"; }); }
+      .catch(function () { foreuseDemandee = false; b.disabled = false; b.textContent = "Foreuse : réessayer";
+        if (!ACC.ouvert && window.__inter71 && window.__inter71.message) window.__inter71.message("La foreuse n'a pas pu se charger. Vérifie la connexion, puis reviens d'une étape et avance de nouveau.", 9000); }); }   /* v255 : le bouton « réessayer » est caché depuis la v123 */
   $("btn-foreuse").addEventListener("click", function () { chargeForeuse(true); });
 
   // ---- patch_accueil_v123.js : premiere page a deux choix (« Place de travail prete » / « Construire le plancher »)
@@ -2853,17 +2864,20 @@
     avatar.marche.setEffectiveWeight(allure); avatar.repos.setEffectiveWeight(1 - allure); avatar.marche.timeScale = Math.max(0.3, Math.min(2.4, vitesseAvatar / (MARCHE_LIBRE.foulee * ECHELLE_AVATAR / MARCHE_LIBRE.duree))); avatar.mixer.update(dt); if (!avatar.doigts) { doigtsDetendus(avatar.modele); avatar.doigts = true; } if (VIE.actif) respire(avatar.modele, 1 - allure, VIE.t + 0.9); }
 
   // v255 : dans un champ, la glissiere du vol ou le lecteur video, les fleches et Espace servent au champ (et ne font pas marcher) ; Espace actionne le bouton qui a le focus
-  window.addEventListener("keydown", function (e) { var n = e.target && e.target.tagName || ""; if (/^(INPUT|TEXTAREA|SELECT|VIDEO)$/.test(n)) return; touches[e.code] = true;
-    if (/^Arrow/.test(e.code) || (e.code === "Space" && !/^(BUTTON|SUMMARY)$/.test(n))) e.preventDefault(); });
+  // v256 : un raccourci (Ctrl, Cmd, Alt) ne fait pas marcher non plus
+  window.addEventListener("keydown", function (e) { if (e.ctrlKey || e.metaKey || e.altKey) return; var n = e.target && e.target.tagName || ""; if (/^(INPUT|TEXTAREA|SELECT|VIDEO)$/.test(n)) return; touches[e.code] = true;
+    if (/^Arrow/.test(e.code) || (e.code === "Space" && !/^(BUTTON|SUMMARY|A)$/.test(n))) e.preventDefault(); });
   // v255 : en capture, avant la prise en main qui arrete les relachements ; et tout est relache quand la page perd le clavier (Alt+Tab, tablette des
   // procedures) : la touche se relachait ailleurs et le visiteur marchait tout seul au retour
-  window.addEventListener("keyup", function (e) { touches[e.code] = false; }, true);
+  window.addEventListener("keyup", function (e) { touches[e.code] = false; if (e.key === "Meta") relacheTouches(); }, true);   // Mac : le relachement d'une touche n'arrive pas tant que Cmd est tenue
   function relacheTouches() { for (var k in touches) touches[k] = false; }
-  window.addEventListener("blur", relacheTouches); document.addEventListener("visibilitychange", function () { if (document.hidden) relacheTouches(); });
+  window.addEventListener("blur", relacheTouches);
+  // v256 : la manette et le regard aussi (application mise en arriere-plan, doigt pose : le relachement n'arrive jamais)
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) return; relacheTouches(); [saisi && saisi.id, manche.id, regard.id].forEach(function (id) { if (id !== null && id !== undefined) fin({ pointerId: id }); }); });
   var vueManche = $("manche"), pastille = vueManche.firstElementChild;
   canvas.addEventListener("pointerdown", function (e) {
     canvas.setPointerCapture(e.pointerId); libere();
-    if (modeDeplacer && saisit(e)) return;
+    if (modeDeplacer && !saisi && saisit(e)) return;   // v255 : un 2e doigt ne vole plus la saisie (le 1er objet restait en plan, sa boite de collision a l'ancienne place)
     var aGauche = e.pointerType === "touch" && e.clientX < window.innerWidth * 0.45;
     if (aGauche && manche.id === null) { manche.id = e.pointerId; manche.ox = e.clientX; manche.oy = e.clientY; manche.dx = manche.dy = 0; vueManche.style.left = e.clientX + "px"; vueManche.style.top = e.clientY + "px"; pastille.style.transform = ""; vueManche.hidden = false; }
     else if (regard.id === null) { regard.id = e.pointerId; regard.x = e.clientX; regard.y = e.clientY; }
@@ -2875,11 +2889,20 @@
     else if (e.pointerId === regard.id) { etat.lacet -= (e.clientX - regard.x) * 0.0052; etat.tangage = Math.max(PP.actif ? -PP.TANGAGE_BAS : -1.25, Math.min(1.25, etat.tangage - (e.clientY - regard.y) * 0.0045)); regard.x = e.clientX; regard.y = e.clientY; }
   });
   function fin(e) { if (saisi && e.pointerId === saisi.id) { lache(); return; } if (e.pointerId === manche.id) { manche.id = null; manche.dx = manche.dy = 0; vueManche.hidden = true; } if (e.pointerId === regard.id) regard.id = null; }
-  canvas.addEventListener("pointerup", fin); canvas.addEventListener("pointercancel", fin);
+  canvas.addEventListener("pointerup", fin); canvas.addEventListener("pointercancel", fin); canvas.addEventListener("lostpointercapture", fin);   // v255 : doigt perdu sans pointerup ; sans effet apres un pointerup normal
   if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) $("guide").innerHTML = "<span><b>Vue guidée</b> · clique ou appuie sur une flèche pour reprendre la main</span>";
 
   function taille() { var w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   window.addEventListener("resize", taille); taille();
+  // v255 : contexte WebGL perdu (memoire de la tablette, retour d'une autre app) : l'ecran restait noir ou fige, sans un mot. three.js reprend seul si le navigateur
+  // rend le contexte (le panneau se retire) ; sinon le bouton recharge la page, directement dans la place de travail si on y etait.
+  (function () { var P = null, minut = null;
+    canvas.addEventListener("webglcontextlost", function () { clearTimeout(minut); minut = setTimeout(function () { if (!P) { P = document.createElement("div"); P.className = "plaque"; P.id = "perte-3d"; P.setAttribute("role", "alert");
+          P.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;box-sizing:border-box;width:min(88vw,380px);padding:18px;text-align:center"; var t = document.createElement("p"), b = document.createElement("button");
+          t.style.margin = "0 0 14px"; t.textContent = "L'affichage 3D s'est interrompu sur cet appareil. Recharge la page pour le retrouver."; b.type = "button"; b.textContent = "Recharger";
+          b.addEventListener("click", function () { try { if (ACC.mode === "pret" && FOREUSE.type) window.sessionStorage.setItem("visite-foreuse", FOREUSE.type + "-pret"); } catch (e) {} window.location.reload(); }); P.appendChild(t); P.appendChild(b); document.body.appendChild(P); }
+        P.hidden = false; }, 1500); });
+    canvas.addEventListener("webglcontextrestored", function () { clearTimeout(minut); if (P) P.hidden = true; }); })();
 
   var fluidite = { depart: 0, n: 0, somme: 0, fait: false, moyenne: 0, allege: false };
   // v251 ALLEGE_MEMOIRE (ouverture lente sur tablette, 15 dec.) : un appareil lent passe en mode allege apres 100 images mesurees, une fois les
