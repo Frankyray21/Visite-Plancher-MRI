@@ -8197,7 +8197,8 @@
         while (a < b) { var mm = (a + b) >> 1; if (E.c[mm] < cc) a = mm + 1; else b = mm; } if (a >= E.n || E.c[a] !== cc) continue; var o = a * st, v = E.v;
         if ((v[o] <= hi && v[o + 1] >= lo) || (v[o + 2] <= hi && v[o + 3] >= lo) || (v[o + 4] <= hi && v[o + 5] >= lo) || (v[o + 6] <= hi && v[o + 7] >= lo)) return c; }
       return "un objet"; }
-    var NOMS = { "l'operateur": "l'opérateur", "la lampe sur trepied": "la lampe sur trépied", "Galerie_Grillage_Front": "le grillage du front", "objet": "un objet" };
+    var NOMS = { "l'operateur": "l'opérateur", "la lampe sur trepied": "la lampe sur trépied", "Galerie_Grillage_Front": "le grillage du front", "objet": "un objet",
+      Dead_man: "la poignée d'homme mort", Cable_600V_v172: "le câble 600 V", Boyau_arrosage: "le boyau d'arrosage", Tuyauterie_services: "la tuyauterie", Pince_monseigneur_chantier: "la pince monseigneur", Boulon_debout_chaine_v195: "le boulon d'ancrage", Pompe_boyaux: "les boyaux de la pompe", Foreuse_boyaux_au_sol: "les boyaux de la foreuse", Conduit_ventilation: "le conduit de ventilation" };   // v255 : plus de nom de fichier dans les messages
     function nomCle(k) { if (!k) return "un obstacle"; if (typeof k === "string") return NOMS[k] || k; if (k.piece) { var s = k.piece.s; return s === 14 ? "l'escalier" : s === 15 ? "le garde-corps" : s === 16 ? "la main courante" : s === 0 ? "la barricade" : "le plancher"; } if (/^Galerie_Soutenement/.test(k.nom || "")) return "la paroi"; return NOMS[k.nom] || k.nom || "un objet"; }
     function nomTouche() { return nomCle(RES.cle); }
     // compte par obstacle (cle) ; les cases deja recoupees au debut du deplacement sont gardees par obstacle (G.cases) : on tolere de rester
