@@ -21245,7 +21245,7 @@
       ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach(function (t) { btnJet.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
       btnJet.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); K.tourneBuse(); });
       document.body.appendChild(btnJet); K.boutonJet = btnJet; majJet(); }
-    window.addEventListener("keydown", function (e) { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !e.key || e.key.toLowerCase() !== "b") return;
+    window.addEventListener("keydown", function (e) { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !e.key || e.key.toLowerCase() !== "b" || !btnJet || btnJet.hidden) return;   /* v255 : comme le bouton, pas en vue de haut */
       var c = e.target && e.target.tagName; if (c === "INPUT" || c === "TEXTAREA" || c === "SELECT" || (e.target && e.target.isContentEditable)) return; if (K.tourneBuse()) e.preventDefault(); });
     function boyau(sortie) { var B = K.BOYAU, st = B.style === 2 ? 1 : 0, n = B.tours[st], a = B.a[st], b = B.b[st], g = new THREE.Group(), boucles = [], i, k; g.name = "Boyau_arrosage";
       // support : plaque contre la paroi et selle demi-ronde
