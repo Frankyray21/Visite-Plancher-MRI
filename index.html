@@ -14636,7 +14636,7 @@
     function examine(o, fiche, opt) { if (!o || E.actif) { if (E.actif) fin(); return false; } opt = opt || {}; E.n++;
       o.updateMatrixWorld(true); var b = new THREE.Box3(), mi = new THREE.Matrix4().copy(o.matrixWorld).invert(), m = new THREE.Matrix4(), bb = new THREE.Box3();
       o.traverse(function (x) { if (!x.isMesh || !x.geometry) return; if (!x.geometry.boundingBox) x.geometry.computeBoundingBox(); bb.copy(x.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(mi, x.matrixWorld)); b.union(bb); });
-      if (b.isEmpty()) return false; var ech = o.getWorldScale(new THREE.Vector3());
+      if (b.isEmpty()) return false; relacheDoigts(); var ech = o.getWorldScale(new THREE.Vector3());
       sauve = { parent: o.parent, pos: o.position.clone(), quat: o.quaternion.clone(), qMonde: o.getWorldQuaternion(new THREE.Quaternion()), echelle: ech, racine: opt.racine || null, fin: opt.fin || null,
         r: b.getSize(new THREE.Vector3()).multiply(ech).length() / 2, mailles: [], dims: b.getSize(new THREE.Vector3()).multiply(ech).toArray().sort(function (a, c) { return c - a; }) };
       o.traverse(function (x) { if (x.isMesh) sauve.mailles.push(x); });
@@ -14692,6 +14692,9 @@
 
     // ---- evenements : arretes en phase de capture pendant l'examen seulement
     var doigts = {}, nDoigts = 0, glisse = null, pince = 0;
+    // v255 : les evenements du canevas sont arretes pendant l'examen : un doigt deja pose (manche de marche, regard) ne recevait plus son lever, et le visiteur
+    // marchait tout seul, sans pouvoir reprendre le manche ; un doigt encore pose sur la piece a la fermeture bloquait la rotation des examens suivants.
+    function relacheDoigts() { doigts = {}; nDoigts = 0; glisse = null; pince = 0; manche.id = null; manche.dx = manche.dy = 0; vueManche.hidden = true; regard.id = null; Object.keys(touches).forEach(function (k) { touches[k] = false; }); }
     function surCanevas(e) { return e.target === canvas; }
     function stop(e) { e.stopImmediatePropagation(); if (e.cancelable && e.type !== "pointerdown") e.preventDefault(); }
     function ecart() { var k = Object.keys(doigts); return k.length < 2 ? 0 : Math.hypot(doigts[k[0]].x - doigts[k[1]].x, doigts[k[0]].y - doigts[k[1]].y); }
