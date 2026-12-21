@@ -23270,8 +23270,8 @@
   function remplitFilm(k) { var touche = false; for (var j = 0; j < NX * NZ * 4; j += 4) { var v = Math.min(255, filmA[j + 1] + Math.ceil(k * (255 - filmA[j + 1]))); if (v > filmA[j + 1]) { filmA[j] = filmA[j + 1] = filmA[j + 2] = v; filmA[j + 3] = 255; touche = true; } }
     if (touche) filmTex.needsUpdate = true; }
   var frontFait = -1;
-  function effaceFilmJusqua(xF) { var W = PL.x1 - PL.x0, dx = W / NX, ixF = Math.min(NX, Math.floor((xF - PL.x0) / dx)); if (ixF <= frontFait) return; frontFait = ixF;
-    for (var iz = 0; iz < NZ; iz++) for (var ix = 0; ix < ixF; ix++) { var j = (iz * NX + ix) * 4; filmA[j] = filmA[j + 1] = filmA[j + 2] = 0; } filmTex.needsUpdate = true; }
+  function effaceFilmJusqua(xF, xA) { var W = PL.x1 - PL.x0, dx = W / NX, ixF = Math.min(NX, Math.floor((xF - PL.x0) / dx)), ixA = Math.max(0, Math.floor((xA - PL.x0) / dx)); if (ixF === frontFait) return; frontFait = ixF;
+    for (var iz = 0; iz < NZ; iz++) for (var ix = ixA; ix < ixF; ix++) { var j = (iz * NX + ix) * 4; filmA[j] = filmA[j + 1] = filmA[j + 2] = 0; } filmTex.needsUpdate = true; }
   function videFilm() { filmA.fill(0); filmTex.needsUpdate = true; frontFait = -1; A.film = 0; }
 
   // ---------------------------------------------------------------- saleté des planches (inter_salete.js)
@@ -23352,8 +23352,9 @@
         else { A.phase = "mouille"; boyau.visible = false; lance.visible = false; montreJet(false); }
         film.material.opacity = (A.reglages.opacite === null ? 0.35 : A.reglages.opacite) - 0.25 * cl((tv - T1) / T_SECHE, 0, 1);
         // les planches partent du fond (x 0) vers la sortie pendant K.T.b : la pellicule s'efface avec elles (un peu en avance)
-        var Tb = K.T.b, front = PL.x0 + (PL.x1 - PL.x0) * cl((K.t - Tb[0]) / (Tb[1] - Tb[0] - (K.DUREE || 600)), 0, 1) + 0.25;
-        if (K.t > Tb[0]) effaceFilmJusqua(front); if (front >= PL.x1) { A.phase = "fini"; film.visible = false; } else film.visible = true;
+        // v255 : section 2 (entree) d'abord, puis section 1, comme les planches (v198) : l'eau restait suspendue au-dessus de la section 2 deja enlevee
+        var Ts = K.T.sections, sec1 = K.t >= Ts[2], xA = sec1 ? PL.x0 : K.X_SECTION, xB = sec1 ? K.X_SECTION : PL.x1, t0 = sec1 ? Ts[2] : Ts[0], front = xA + (xB - xA) * cl((K.t - t0) / (Ts[1] - Ts[0] - (K.DUREE || 600)), 0, 1) + 0.25;
+        if (K.t > Ts[0]) effaceFilmJusqua(front, xA); if (sec1 && front >= xB + 0.25 - 1e-6) { A.phase = "fini"; film.visible = false; } else film.visible = true;
       }
       tPrec = tv;
     } catch (e) { err(e, "image"); }
