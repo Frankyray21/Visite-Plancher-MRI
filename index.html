@@ -8466,6 +8466,9 @@
 
     // ------------------------------------------------------------------ les trois gestes du mode Deplacer
     var D = null;
+    // v255 : un 2e doigt pose sur un autre equipement pendant un glisser remplacait la prise : le premier objet restait ou il etait sans verification de
+    // passage ni retrace des conduits. Tant que le doigt qui tient l'objet est pose, le 2e sert a regarder ou marcher ; doigt perdu : l'objet est depose.
+    var saisitBase = saisit; saisit = function (e) { if (saisi && saisi.id !== e.pointerId) { if (canvas.hasPointerCapture && canvas.hasPointerCapture(saisi.id)) return false; lache(); } return saisitBase(e); };
     function glisse(e) { if (!saisi.libre) { if (Math.hypot(e.clientX - saisi.x0, e.clientY - saisi.y0) < 8) return; saisi.libre = true; }
       var r = canvas.getBoundingClientRect(), m = saisi.m; ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)); rayonSouris.setFromCamera(ndc, cam); if (!rayonSouris.ray.intersectPlane(planSaisie, pSaisie)) return;
       var t0 = performance.now(); if (!D || D.m !== m) { D = prepare(m); if (!D) { message("Préparation des collisions… réessaie dans un instant."); return; } }
