@@ -12211,6 +12211,7 @@
     var st = document.createElement("style"); st.textContent = [
       // ecran du coffre : le reste de l'interface s'efface (la ligne des credits reste)
       "body.coffre88-ecran #haut-gauche,body.coffre88-ecran #haut-droit,body.coffre88-ecran #bas{visibility:hidden!important}",
+      "body.coffre88-ecran #btn-arroser,body.coffre88-ecran #btn-jet254,body.coffre88-ecran #btn-ranger229{display:none!important}",   // v255 : boutons de l'outil en main, par-dessus la liste du coffre
       "body.coffre88-suivi #bas{visibility:hidden!important}",   // (version 101) suivi jusqu'a la table : la fiche d'etape s'efface le temps du vol et de la vue tenue
       "body.coffre88-ecran #hud88 .viseur{display:none!important}body.coffre88-ecran:not(.coffre88-examen) #inter-aide{top:calc(96px + env(safe-area-inset-top,0px))!important}",
       // (version 99) examen dans l'ecran du coffre : le panneau de sous-piece passe au-dessus de la liste ; ecran etroit ou bas : la barre « Retour » laisse la place aux boutons de l'examen
@@ -21314,7 +21315,7 @@
         Lm.position.copy(vPos).addScaledVector(K.dirLance, K.AVANCE_BUSE); Lm.quaternion.copy(qL.setFromUnitVectors(Y_, K.dirLance)); Lm.updateMatrixWorld(true); Lm.localToWorld(K.bec.copy(K.BEC_LOCAL)); tuyauEnMain(); };
       // v241 : pose du boyau tenu juste avant le dessin de l image (window.__avantRendu, boucle principale), plus dans I.anime qui passe APRES le dessin :
       // la lance etait dessinee avec la camera de l image d avant (meme retard d une image que le pistolet, corrige en v231).
-      (window.__avantRendu = window.__avantRendu || []).push(function (dt) { var vu = K.enMain && etape >= K.ETAPE_BOYAU && !(etat && etat.haut); if (tenu.visible !== vu) tenu.visible = vu;
+      (window.__avantRendu = window.__avantRendu || []).push(function (dt) { var vu = K.enMain && etape >= K.ETAPE_BOYAU && !(etat && etat.haut) && !(I.examen && I.examen.actif) && !(I.coffreVue && I.coffreVue.ecran) /* v255 : la buse ne flotte plus devant la piece examinee ni devant le coffre */; if (tenu.visible !== vu) tenu.visible = vu;
         // v254 : reglage de la buse (manchon tourne a vue) et bouton JET, seulement boyau en main
         var cible = K.diffus ? 1 : 0; if (K.reglage !== cible) { var pas = (dt || 0.016) / K.T_REGLAGE; K.reglage = cible > K.reglage ? Math.min(1, K.reglage + pas) : Math.max(0, K.reglage - pas); lances.forEach(regleLance); }
         if (vu && !btnJet) creeJet(); if (btnJet && btnJet.hidden === vu) btnJet.hidden = !vu;
