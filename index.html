@@ -18411,10 +18411,10 @@
     var PIC = { pompe: '<svg viewBox="0 0 20 20"><path d="M3 11h9v3.5H3zM12 12.3h5M6 11V6.5h3.5V11M7.7 6.5V3" stroke="#fff" stroke-width="1.7" fill="none" stroke-linejoin="round"/></svg>',
       ok: '<svg viewBox="0 0 20 20"><path d="M5 10.5l3.2 3.2L15 7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
       att: '<svg viewBox="0 0 20 20"><path d="M10 6.5v5M10 13.8v1.4" stroke="#111" stroke-width="2.2" stroke-linecap="round"/></svg>' };
-    function maj() { if (!pan || !B) return; var n = B.n, p = B.propre, h = "";
+    function maj() { if (!pan || !B) return; var n = B.n, p = B.propre, h = "", I0 = window.__inter71;
       pan.querySelector(".hd").textContent = B.d[1]; pan.querySelector(".cpt b").textContent = n; pan.querySelector(".cpt span").textContent = n > 1 ? "coups" : "coup";
       for (var i = 1; i <= Math.max(5, n); i++) h += '<i class="' + (i > n ? "" : i < p ? "sale" : i === p ? "propre" : "trop") + '"></i>'; pan.querySelector(".pips").innerHTML = h;
-      var e = n === 0 ? ["ob", PIC.pompe, "Graisseur et coupleur essuyés. Pompe lentement, un coup à la fois.", "Porte de cage ouverte : plus d'hydraulique."]
+      var e = n === 0 ? ["ob", PIC.pompe, "Graisseur et coupleur essuyés. Pompe lentement, un coup à la fois.", I0 && I0.cage && I0.cage.veut === false ? "Porte de la cage fermée : débranche, puis ouvre-la avant de graisser." : "Porte de cage ouverte : plus d'hydraulique."]   // v255 : la fiche disait « ouverte » même porte fermée
         : n < p ? ["sale", PIC.pompe, "Graisse sale qui sort : continue.", "Arrêter ici : trop peu, usure et grippage."]
         : n === p ? ["ok", PIC.ok, "Graisse propre : arrête.", "Débranche le pistolet."]
         : ["av", PIC.att, "Trop : joint crevé, la saleté entre.", "Arrête de pomper et débranche."];
