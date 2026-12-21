@@ -21239,7 +21239,8 @@
       "#btn-jet254 .cone{display:none}#btn-jet254[aria-pressed=true] .cone{display:inline}#btn-jet254[aria-pressed=true] .fil{display:none}#btn-jet254[aria-pressed=true] svg{transform:rotate(180deg) scaleY(-1)}",
       "#btn-jet254:active svg{background:var(--signal,#f2b705);stroke:var(--signal-encre,#14171a)}",
       "#btn-jet254 span{font:700 12px/1.1 var(--f-titre,sans-serif);letter-spacing:.05em;text-transform:uppercase;color:#fff;text-shadow:0 1px 2px #000,0 0 6px #000,0 0 10px rgba(0,0,0,.8);pointer-events:none}",
-      "@media (min-width:641px) and (pointer:fine){#btn-jet254{bottom:284px;right:28px}}"].join("\n"); document.head.appendChild(st);
+      "@media (min-width:641px) and (pointer:fine){#btn-jet254{bottom:284px;right:28px}}",
+      "@media (max-height:500px){#btn-jet254{bottom:212px;right:calc(max(16px,env(safe-area-inset-right)) + 88px)}}"].join("\n"); document.head.appendChild(st);   // v255 : ecran bas (telephone couche), JET a gauche de RANGER, pas sur les boutons du haut
       btnJet = document.createElement("button"); btnJet.id = "btn-jet254"; btnJet.type = "button"; btnJet.hidden = true; btnJet.setAttribute("aria-label", "Tourner la buse : jet concentré ou diffus (touche B)");
       // pictogramme : la buse (rectangle et pare-chocs) a gauche ; a droite un filet droit (concentre) ou un cone (diffus)
       btnJet.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 9.5h6v5h-6z"/><path d="M7.5 8.5v7"/><path class="fil" d="M10 12h12"/><g class="cone"><path d="M10 12l11-6"/><path d="M10 12h12"/><path d="M10 12l11 6"/></g></svg><span>Concentré</span>';
