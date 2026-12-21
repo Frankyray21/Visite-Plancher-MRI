@@ -17432,7 +17432,7 @@
     // ---- erreurs qu'on peut montrer dans la scene sans rien inventer : un element reel est retire (rendu invisible), puis remis
     var ERREURS = [
       { id: "lampes", item: "s2", cache: ["Entree_s00_020", "Entree_s00_026"], dit: "Les deux lumières clignotantes de la barricade de l’entrée ne sont pas en place." },
-      { id: "affiche100", item: "l1", cache: ["chaudieres-5-gal_bac-affiche"], dit: "Le bac de rétention des chaudières d’huile n’a plus son affiche « 100 litres maximum »." },
+      { id: "affiche100", item: "l1", horsTirage: true /* v255 : collee cote tub (22 cm de jeu), on ne peut pas la lire de l'allee ; a remettre si elle change de face */, cache: ["chaudieres-5-gal_bac-affiche"], dit: "Le bac de rétention des chaudières d’huile n’a plus son affiche « 100 litres maximum »." },
       { id: "zenith", item: "l3", cache: ["Piece_trousseZenith"], dit: "La trousse de déversement (baril Zenith, galerie près de la palette) n’est pas là." },
       { id: "poubelle", item: "e7", cache: ["Piece_poubelle"], dit: "Pas de poubelle avec couvercle dans la place de travail." },
       { id: "interverrou", item: "s1", cache: ["Affiche_Important_Interverrouillage"], dit: "L’affiche « Important : interverrouillage » manque sur la porte de la cage." },
@@ -17637,7 +17637,7 @@
     // v255 : place quittee (« Construire le plancher ») en pleine partie ou situation : on arrete ; un objet retire que montre(n) a remontre est recache
     I.anime(function () { if (etape < ETAPE_EQ) { if (JEU.on) JEU.quitte(); else if (JEU.fin) JEU.ferme(); if (K.sit) { finSit(); I.message("Situation arrêtée : la place de travail est remise en place.", 3500); } if (G.actif || G.retour) G.arrete(); return; }
       for (var i = 0; i < caches.length; i++) if (caches[i].visible) caches[i].visible = false; });
-    function tire(n) { var L = ERREURS.slice(), o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
+    function tire(n) { var L = ERREURS.filter(function (e) { return !e.horsTirage; }), o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
     function demarreSit(mode, ids) { if (JEU.on || JEU.fin) JEU.quitte(true); finSit(true); efface(true); var err = ids ? ids.map(function (i) { return ERREURS.filter(function (e) { return e.id === i; })[0]; }).filter(Boolean) : tire(3);
       err.forEach(function (e) { e.cache.forEach(function (n) { var o = objet(n); if (o && o.visible) { o.visible = false; caches.push(o); } }); });
       K.sit = { mode: mode, err: err, debut: Date.now() }; K.res = null; K.bilan.situations = (K.bilan.situations || 0) + 1;
@@ -17747,7 +17747,7 @@
     //  - POINTAGE = REGLE DU JEU (pas une norme) : conforme juste +5 ; erreur trouvee +20 (+10 si item rouge) ; erreur manquee -10 (-20 si item rouge) ;
     //    fausse alerte -5 ; resultat : etoiles (90 %, 60 %, 30 % du maximum), record de l'appareil (localStorage « jeu253-record »), ligne
     //    « Bien fait » du bilan securite (inter_pointage_v216.js). API de test : window.__inspection252.jeu (demarre(ids), arrive, repond(v), suivant, quitte).
-    var JEU = { ACTIF: true, PARCOURS: ["s2", "e7", "l3", "l1", "q11", "e6", "u5", "u3", "s1", "q16", "q3", "q15"], N_ERR: 3, PROCHE: 4.5, ATTENTE: 45,
+    var JEU = { ACTIF: true, PARCOURS: ["s2", "e7", "l3", "q11", "e6", "u5", "u3", "s1", "q16", "q3", "q15"], N_ERR: 3, PROCHE: 4.5, ATTENTE: 45,
       P: { bon: 5, trouve: 20, rouge: 10, manque: -10, manqueRouge: -20, fausse: -5 }, CLE: "jeu253-record",
       on: false, fin: false, etapes: [], i: 0, points: 0, max: 0, ici: false, attente: false, dit: null, d: null, t0: 0, tEtape: 0, tic: 0, parties: 0, dernier: null };
     K.jeu = JEU;
