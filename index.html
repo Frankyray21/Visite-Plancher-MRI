@@ -16998,7 +16998,6 @@
       if (t.hasAttribute("data-cb")) { var k = t.getAttribute("data-cb"), w = t.getAttribute("data-v"); K.cb[k] = K.cb[k] === w ? "" : w;   // v220 : un 2e clic efface
         var bb = el.querySelectorAll('[data-cb="' + k + '"]'); for (var j = 0; j < bb.length; j++) bb[j].setAttribute("aria-pressed", bb[j].getAttribute("data-v") === K.cb[k] ? "true" : "false"); return; }
       var n = +t.getAttribute("data-q"), v = t.getAttribute("data-v"); if (!n || K.rep[n] === v) return; resigner();   // v255 : retoucher la réponse déjà cochée ne change rien, la signature reste
-     
       K.rep[n] = v; var bs = el.querySelectorAll('[data-q="' + n + '"]'); for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", bs[i].getAttribute("data-v") === v ? "true" : "false");
       var P = el.querySelector('[data-r="plan"]'); if (P) P.innerHTML = planif(); majPied(); });
     el.addEventListener("input", function (e) { var t = e.target; if (!t || t.tagName !== "INPUT") return; var v = t.value, c = t.getAttribute("data-c");
