@@ -22589,7 +22589,7 @@
       "html.lis96 .angle{background:rgba(10,14,16,.93)}",
       // texte de l'etape : la boite grandit avec le texte ; la suite cachee s'annonce (bas estompe, bouton a chevron)
       "html.lis96 #etape-texte.suite96{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),rgba(0,0,0,.3));mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),rgba(0,0,0,.3))}",
-      "#suite96{display:none}",
+      "#suite96{display:none}@media (max-width:699px){#suite96::before{content:'';position:absolute;inset:-9px 0}}",
       "html.lis96 .fiche.suite96:not(.reduite) #suite96{display:grid;place-items:center;align-self:center;flex:none;width:56px;min-width:56px;height:26px;min-height:26px;margin:-16px 0 -10px;padding:0;border:0;border-radius:999px;background:rgba(244,246,247,.96);color:#14171a;box-shadow:0 3px 10px rgba(0,0,0,.5);position:relative;z-index:1;cursor:pointer;text-shadow:none}",
       "#suite96 svg{width:18px;height:18px;fill:none;stroke:#14171a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}",
       // (version 98) panneau de verre : ce qu'on voit a travers se clique. Le fond et le texte de la fiche laissent passer le clic ou le toucher vers la
