@@ -23005,6 +23005,9 @@
         if (!ecoute) { ecoute = true; window.addEventListener("online", function () { if (PWA.etat !== "pret" || PWA.majRatee) enregistre(true); }); }   // v255 : une mise a jour ratee aussi
       }, function (e) { PWA.erreur = String(e && e.message || e); PWA.etat = "echec"; affiche(); }); }
     PWA.reessaie = function () { enregistre(true); };
+    // v255 : application laissee ouverte en arriere-plan (tablette) : le navigateur ne cherche une nouvelle version qu'au chargement de la page ;
+    // on la cherche aussi au retour a l'ecran, une fois l'heure au plus
+    var tMaj = Date.now(); document.addEventListener("visibilitychange", function () { if (document.hidden || !PWA.reg || navigator.onLine === false || Date.now() - tMaj < 3600000) return; tMaj = Date.now(); try { PWA.reg.update().catch(function () {}); } catch (e) {} });
     // ---- v188 (utilisateur, 2026-11-26 : « Go » a la proposition « proposer le hors ligne sur telephone au lieu de le telecharger tout seul ») :
     // sur telephone ou tablette, le site complet (plus de 100 Mo) n'est plus telecharge sans demander : une plaque « Hors ligne sur ce telephone ? »
     // offre « Telecharger » (Wi-Fi conseille) ; fermee, le mot « hors ligne : telecharger » a cote de la version la rouvre. Le telechargement part
