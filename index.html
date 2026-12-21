@@ -17694,8 +17694,9 @@
     var ICONE = '<svg viewBox="0 0 24 30" aria-hidden="true"><g class="ig-loin"><circle cx="12" cy="24" r="4.6" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/></g><g class="ig-pres"><path d="M12 29.4C9 25 3.4 18.6 3.4 12.2a8.6 8.6 0 0 1 17.2 0c0 6.4-5.6 12.8-8.6 17.2z" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></g></svg>';
     var doigt = window.matchMedia && matchMedia("(pointer: coarse)").matches, pins = {};
     function centre(o) { o.updateMatrixWorld(true); var b = new THREE.Box3(), v = o.visible; o.visible = true; b.setFromObject(o); o.visible = v; return b.isEmpty() ? o.getWorldPosition(new V3()) : b.getCenter(new V3()); }
-    function pin(n, i) { var cle = n + "_" + i; if (pins[cle]) return pins[cle]; var x = parId[n], o = objet(cibles(x)[i]); if (!o) return null;
-      var p = new THREE.Object3D(); p.name = "Guide252_" + cle; p.position.copy(centre(o)); if (/^Plancher$|Galerie_Soutenement/.test(o.name)) p.position.set(o.name === "Plancher" ? 4 : 10, o.name === "Plancher" ? 0.4 : 3.9, 0);
+    function pin(n, i) { var cle = n + "_" + i, x = parId[n], o = objet(cibles(x)[i]), p = pins[cle]; if (!o) return p || null;
+      if (p) { if (!/^Plancher$|Galerie_Soutenement|^Entree_s00_001$/.test(o.name)) { p.position.copy(centre(o)); p.updateMatrixWorld(true); } return p; }   // v255 : l'objet a pu etre deplace
+      p = new THREE.Object3D(); p.name = "Guide252_" + cle; p.position.copy(centre(o)); if (/^Plancher$|Galerie_Soutenement/.test(o.name)) p.position.set(o.name === "Plancher" ? 4 : 10, o.name === "Plancher" ? 0.4 : 3.9, 0);
       if (o.name === "Entree_s00_001") p.position.y = 1.6; scene.add(p); p.updateMatrixWorld(true); pins[cle] = p; var b = 0.08;
       I.zone({ o: p, prio: 3, niveau: "obligation", icone: ICONE, marque: "guide inspection " + cle, b: new THREE.Box3(new V3(-b, -b, -b), new V3(b, b, b)),
         fiche: function () { return '<div class="r213-l"><div>' + esc(x.q) + '</div></div><div class="fl-plus">' + (doigt ? "Touche" : "Clique") + (JEU.on ? " : j’y suis" : " : vu, retour au formulaire") + "</div>"; },
