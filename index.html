@@ -9536,7 +9536,7 @@
     var essais = 0, minuterie = setInterval(function () { essais++;
       var r = (typeof equipements !== "undefined" && equipements && equipements.table && equipements.table.o) || null, g = r ? r.getObjectByName("Table_carottes") : null;
       if (g) { clearInterval(minuterie); try { pose(g); T63.etat = "pret"; knockerSurBoite(0); } catch (e) { T63.etat = "echec"; T63.erreur = String(e && e.stack || e).slice(0, 400); } }
-      else if (essais > 960) { clearInterval(minuterie); T63.etat = "table absente"; } }, 250);
+      else if (essais > 4800) { clearInterval(minuterie); T63.etat = "table absente"; } }, 250);
   })();
   // ---- patch_console_v63.js (tour 5, part « console », 2026-11-13) : code de web_console/console.js
   // Console de la foreuse (poste de controle) refaite d'apres les photos de terrain de l'utilisateur (« photo exemple de poste de controle »,
@@ -9912,7 +9912,7 @@
     var essais = 0, minuterie = setInterval(function () { essais++; var m = typeof mobiles !== "undefined" && mobiles.console;
       if (m && m.o && (typeof FOREUSE !== "undefined" && FOREUSE.type === "dr")) { clearInterval(minuterie); CON63.bilan.sansObjet = "DR1500-U : console du depot, sans le habillage de la STM"; }
       else if (m && m.o) { clearInterval(minuterie); lance(m.o, false); }
-      else if (essais > 480) clearInterval(minuterie); }, 250);
+      else if (essais > 4800) clearInterval(minuterie); }, 250);   // v255 : 20 min au lieu de 2 (premiere ouverture sur un reseau lent)
     CON63.minuterie = minuterie;
   })();
   // ---- patch_tige_swivel_v67.js (tour 5, part « tige », 2026-11-13) : code de web_tige67/tige_swivel.js
@@ -10113,7 +10113,7 @@
           // boite du support pour le mode Deplacer : le support seul (pas la tige couchee)
           if (typeof mobiles !== "undefined" && mobiles.support && mobiles.support.o === sup && !mobiles.support.corps && sup.children.length === 1) mobiles.support.corps = sup.children[0];
           var t0 = performance.now(); construit(sup); T67.ms = +(performance.now() - t0).toFixed(1); } catch (e) { T67.etat = "erreur " + e.message; console.warn("tige v67", e); } }
-      else if (essais > 480) { clearInterval(minuterie); T67.etat = "support absent"; } }, 250);
+      else if (essais > 4800) { clearInterval(minuterie); T67.etat = "support absent"; } }, 250);
   })();
   // ---- patch_pattes_v68.js (tour 5, part « pattes », 2026-11-13) : code de web_pattes68/pattes.js
   // Pattes du mat refaites d'apres les photos de l'utilisateur (terrain_27, 28, 30, 36) et ses reponses :
@@ -10127,7 +10127,7 @@
       R_GROS: 0.0475, R_FIN: 0.035, COLLIER: true, ANCIENNES: /^(jambe_de_soutien|jambe_tige_filetee|jambe_trou)$/ }; try { window.__pattes68 = P68; } catch (e) {}
     if (!P68.ACTIF) return; var essais = 0;
     var minuterie = setInterval(function () { essais++; if ((typeof FOREUSE !== "undefined" && FOREUSE.type === "dr")) { clearInterval(minuterie); return; } var R = (typeof foreuse !== "undefined" && foreuse) ? foreuse.getObjectByName("Foreuse_STM1500001") : null;
-      if (!R) { if (essais > 480) clearInterval(minuterie); return; } clearInterval(minuterie); try { construit(R); } catch (e) { P68.erreur = String(e); } }, 250);
+      if (!R) { if (essais > 4800) clearInterval(minuterie); return; } clearInterval(minuterie); try { construit(R); } catch (e) { P68.erreur = String(e); } }, 250);
     function texture(rouge) { var c = document.createElement("canvas"); c.width = c.height = 256; var g = c.getContext("2d"), i, x, y, r;
       var s0 = rouge ? 68 : 19, alea = function () { s0 = (s0 * 16807) % 2147483647; return s0 / 2147483647; };
       g.fillStyle = rouge ? "#7e1d16" : "#5d5852"; g.fillRect(0, 0, 256, 256);
