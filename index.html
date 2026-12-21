@@ -91,6 +91,10 @@
   #acc-etat { flex: none; margin: 0; min-width: 15ch; text-align: right; font: 600 14px/1.1 var(--f-titre); letter-spacing: .1em; text-transform: uppercase; color: var(--texte-doux); font-variant-numeric: tabular-nums; }
   #acc-etat.acc-err { flex: 1 1 100%; text-align: left; font: 400 14px/1.3 var(--f-texte); letter-spacing: 0; text-transform: none; color: var(--alerte); }
   #accueil.acc-erreur .acc-barre { display: none; }
+  /* v255 : l'application installee n'a pas de bouton du navigateur pour recharger : il apparait avec l'erreur de chargement (#erreur) */
+  #accueil #acc-recharger { display: none; flex: none; }
+  #chargement:has(#erreur:not([hidden])) ~ #accueil #acc-recharger { display: block; }
+  #accueil.acc-erreur .acc-pied { flex-wrap: wrap; }
   /* 1 : deux images plein ecran */
   #accueil.acc-s1 .acc-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
   #accueil.acc-s1 .acc-tete .ref { margin: 0; flex: 1 1 100%; }
@@ -384,7 +388,7 @@
       <span class="acc-txt"><span class="acc-sur">Foreuse</span><span class="acc-titre">DR1500-U</span><span class="acc-desc">Plancher secondaire de 18 po en deux étages, groupe hydraulique et console en place.</span><span class="acc-btn" data-libelle="Entrer">Entrer</span></span>
     </button>
   </div>
-  <div class="acc-pied"><div class="acc-barre"><i id="acc-bar"></i></div><p id="acc-etat" role="status">Chargement : 0 %</p><button type="button" id="acc-credits" aria-haspopup="dialog" aria-controls="credits-panneau">Crédits</button></div>
+  <div class="acc-pied"><div class="acc-barre"><i id="acc-bar"></i></div><p id="acc-etat" role="status">Chargement : 0 %</p><button type="button" id="acc-recharger" onclick="location.reload()">Recharger</button><button type="button" id="acc-credits" aria-haspopup="dialog" aria-controls="credits-panneau">Crédits</button></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -402,7 +406,8 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var erreur = function (msg) { var e = $("erreur"); e.textContent = msg; e.hidden = false; };
+  var erreur = function (msg) { var e = $("erreur"); e.textContent = msg; e.hidden = false;
+    var a = $("accueil"), s = $("acc-etat"); if (a && s) { a.classList.add("acc-erreur"); s.className = "acc-err"; s.textContent = msg; } };   // v255 : la premiere page couvre #erreur ; sans three.js ou sans WebGL son module ne demarre pas et elle restait a « Chargement : 0 % »
   if (!window.THREE || !THREE.GLTFLoader) { erreur("La bibliothèque 3D n'a pas pu se charger. Vérifie ta connexion puis recharge la page."); return; }
 
   // Reperes de la scene (metres, Y vers le haut). Les trois modeles partagent le meme repere que le niveau Unreal : X, Z, Y d'Unreal divises par 100.
