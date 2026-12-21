@@ -18126,6 +18126,7 @@
       for (i = 1; i <= nb; i++) { var s = Math.min(1, (i - 0.5) / nb), q = courbe.getPointAt(s), tg = courbe.getTangentAt(s); liste.push([q, tg, new V3(0, 0, 1)]); }
       var geo = geoMaillon(), chaine = new THREE.InstancedMesh(geo, acier, liste.length); chaine.name = "Chaine_boulon_v195";
       liste.forEach(function (l, k) { chaine.setMatrixAt(k, matrice(l[0], l[1], k, l[2])); }); chaine.instanceMatrix.needsUpdate = true; g.add(chaine);
+      chaine.frustumCulled = false;   // v255 : three r128 trie une InstancedMesh sur la sphere d un seul maillon, a l origine de la scene : la chaine disparaissait des que ce point sortait de l ecran
       [crochet, chaine].forEach(function (o) { o.castShadow = true; o.receiveShadow = true; });
       K.bilan.maillons = { tour: nT, brin: nb, rayon: +Rl.toFixed(4) };
       g.visible = etape >= ETAPE_EQ; scene.add(g); g.updateMatrixWorld(true); chantier.push(g); boites.push({ o: g, b: new THREE.Box3().setFromObject(r) });
