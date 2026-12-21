@@ -23910,6 +23910,9 @@
   /* boyau ou pistolet en main : la liste de la ronde s'arrete (et defile) au-dessus des boutons JET (bas a 306 px) et RANGER (212 px) */
   body:has(#btn-ranger229:not([hidden])) #ronde213 ul { max-height: max(60px, calc(100vh - 444px)); }
   body:has(#btn-jet254:not([hidden])) #ronde213 ul { max-height: max(60px, calc(100vh - 538px)); }
+  /* jeu « Trouve les erreurs » : son panneau (en bas) cachait les messages du jeu (a 62 % de l'ecran), dont la consigne du pistolet a graisse : messages en haut */
+  @media (min-width: 700px) { body:not(.coffre88-ecran):has(#jeu253:not([hidden])) #inter-aide { top: calc(96px + env(safe-area-inset-top, 0px)) !important; } }
+  @media (min-width: 700px) and (max-width: 959px) { body:not(.coffre88-ecran):has(#jeu253:not([hidden])) #inter-aide { left: 16px !important; transform: none !important; max-width: calc(100vw - 312px) !important; } }
 </style>
 </body>
 </html>
