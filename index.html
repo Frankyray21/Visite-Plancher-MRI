@@ -12562,12 +12562,14 @@
     function relance(b) { try { var ev = new PointerEvent("pointerdown", { pointerId: b.id, pointerType: b.type, isPrimary: b.primaire, clientX: b.x, clientY: b.y, button: 0, buttons: 1, bubbles: true, cancelable: true }); ev.coffre88 = true; canvas.dispatchEvent(ev); } catch (e) { quitteEcran(); } }
     function pieceDe(z) { if (!K || !K.lignes) return null; var t = ""; try { t = z.texte()[0] || ""; } catch (e) {} var k = t.lastIndexOf(" : "); if (k < 0) return null; var nom = t.slice(k + 3).toLowerCase();
       return K.lignes.filter(function (L) { return L.nom.toLowerCase() === nom; })[0] || null; }
+    // v255 : la visee traverse les portes : un toucher sur la porte ouverte actionnait le poste de premiers soins cache derriere. Ici, seulement le coffre et ses pieces.
+    function duCoffre(z) { if (pieceDe(z)) return true; for (var o = z.o; o; o = o.parent) if (o === racine || o.name === "Scie_au_tiroir") return true; return false; }
     window.addEventListener("pointerdown", function (e) { if (e.coffre88 || e.target !== canvas || e.button > 0 || !V.ecran || !focus() || (I.examen && I.examen.actif)) return;
       bas = { id: e.pointerId, type: e.pointerType, primaire: e.isPrimary, x: e.clientX, y: e.clientY, t: performance.now(), glisse: false }; e.stopPropagation(); }, true);
     window.addEventListener("pointermove", function (e) { if (!bas || e.pointerId !== bas.id || bas.glisse) return; if (Math.hypot(e.clientX - bas.x, e.clientY - bas.y) > V.SEUIL) { if (V.GLISSER_REND) { var b = bas; bas = null; relance(b); } else bas.glisse = true; } }, true);
     window.addEventListener("pointerup", function (e) { if (!bas || e.pointerId !== bas.id) return; var b = bas; bas = null; e.stopPropagation(); if (b.glisse || performance.now() - b.t > 500 || !I.viseEcran) return;
       if (V.tiroir && V.STYLE !== "verre") { tiroir(false); return; }   // un toucher sur la scene referme d'abord la liste
-      var r = canvas.getBoundingClientRect(), z = I.viseEcran((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)); if (!z) return;
+      var r = canvas.getBoundingClientRect(), z = I.viseEcran((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)); if (!z || !duCoffre(z)) return;
       V.taps++; var L = pieceDe(z); I.actionne(z); if (L) choisit(L.rep, false); }, true);
     window.addEventListener("pointercancel", function (e) { if (bas && e.pointerId === bas.id) bas = null; }, true);
     window.addEventListener("keydown", function (e) { if (e.key !== "Escape" || !V.ecran || (I.examen && I.examen.actif)) return; if (V.tiroir && V.STYLE !== "verre") tiroir(false); else ferme(); });
