@@ -23902,5 +23902,14 @@
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 3.5 2 3.5H5"/></svg>Terminer la partie'; bx.insertBefore(b, pg || null); })();
 })();
 </script>
+<style>/* v255 (revue tablette) : panneaux qui se couvraient et cibles trop petites pour le doigt ; place apres les scripts pour passer apres leurs styles */
+  /* coffre ouvert : sa liste se posait sur celle de la ronde (les deux textes meles) ; le panneau du jeu SSE couvrait la barre de la piece choisie */
+  body.coffre88-ecran #ronde213, body.coffre88-quai #ronde213, body.coffre88-ecran #jeu253 { visibility: hidden !important; }
+  /* vol d'oiseau : la commande de hauteur se posait sur la liste de la ronde ; il reste la barre du titre */
+  body.vol201 #ronde213 ul, body.vol201 #ronde213 .r-barre { display: none; }
+  /* boyau ou pistolet en main : la liste de la ronde s'arrete (et defile) au-dessus des boutons JET (bas a 306 px) et RANGER (212 px) */
+  body:has(#btn-ranger229:not([hidden])) #ronde213 ul { max-height: max(60px, calc(100vh - 444px)); }
+  body:has(#btn-jet254:not([hidden])) #ronde213 ul { max-height: max(60px, calc(100vh - 538px)); }
+</style>
 </body>
 </html>
