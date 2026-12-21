@@ -411,6 +411,17 @@
   var canvas = $("scene"), renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: "high-performance" }); }
   catch (e) { erreur("Ce navigateur n'affiche pas la 3D (WebGL indisponible)."); return; }
+  // v255 : perte du contexte WebGL (tablette ou telephone a court de memoire, retour de veille) : l'ecran restait fige ou noir sans un mot.
+  // Une plaque le dit et offre de recharger (retour direct a la place prete avec la meme foreuse) ; si l'appareil rend l'affichage, elle s'enleve.
+  (function () { var pl = null, t = null, P = { pertes: 0, reprises: 0 }; try { window.__perte3d = P; } catch (e) {}
+    function montrePlaque() { if (!pl) { pl = document.createElement("div"); pl.id = "perte3d"; pl.setAttribute("role", "alert");
+        pl.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:90;box-sizing:border-box;width:min(420px,calc(100vw - 32px));padding:18px 20px;border-radius:12px;border:2px solid #f2b705;background:#14171a;color:#e9edf0;font:500 16px/1.4 var(--f-texte,system-ui),sans-serif;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.7)";
+        pl.innerHTML = '<b style="display:block;margin-bottom:6px;font-size:19px">L’affichage 3D s’est arrêté</b>L’appareil a manqué de mémoire ou sort de veille. Recharge la page pour continuer ; la partie en cours recommence.<button type="button" style="display:block;width:100%;min-height:48px;margin:14px 0 0;border:0;border-radius:999px;background:#f2b705;color:#14171a;font:700 16px/1 var(--f-texte,system-ui),sans-serif;cursor:pointer">Recharger</button>';
+        ["pointerdown", "touchstart", "click"].forEach(function (n) { pl.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: n !== "click" }); });
+        pl.querySelector("button").addEventListener("click", function () { try { if (ACC.mode === "pret" && FOREUSE.type) window.sessionStorage.setItem("visite-foreuse", FOREUSE.type + "-pret"); } catch (e) {} window.location.reload(); });
+        document.body.appendChild(pl); } pl.hidden = false; pl.style.display = ""; }
+    canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); P.pertes++; clearTimeout(t); t = setTimeout(montrePlaque, 1500); });
+    canvas.addEventListener("webglcontextrestored", function () { P.reprises++; clearTimeout(t); if (pl) { pl.hidden = true; pl.style.display = "none"; } }); })();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -2841,8 +2852,14 @@
     if (!avatar) { creeAvatar(); return; }
     avatar.marche.setEffectiveWeight(allure); avatar.repos.setEffectiveWeight(1 - allure); avatar.marche.timeScale = Math.max(0.3, Math.min(2.4, vitesseAvatar / (MARCHE_LIBRE.foulee * ECHELLE_AVATAR / MARCHE_LIBRE.duree))); avatar.mixer.update(dt); if (!avatar.doigts) { doigtsDetendus(avatar.modele); avatar.doigts = true; } if (VIE.actif) respire(avatar.modele, 1 - allure, VIE.t + 0.9); }
 
-  window.addEventListener("keydown", function (e) { touches[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); });
-  window.addEventListener("keyup", function (e) { touches[e.code] = false; });
+  // v255 : dans un champ, la glissiere du vol ou le lecteur video, les fleches et Espace servent au champ (et ne font pas marcher) ; Espace actionne le bouton qui a le focus
+  window.addEventListener("keydown", function (e) { var n = e.target && e.target.tagName || ""; if (/^(INPUT|TEXTAREA|SELECT|VIDEO)$/.test(n)) return; touches[e.code] = true;
+    if (/^Arrow/.test(e.code) || (e.code === "Space" && !/^(BUTTON|SUMMARY)$/.test(n))) e.preventDefault(); });
+  // v255 : en capture, avant la prise en main qui arrete les relachements ; et tout est relache quand la page perd le clavier (Alt+Tab, tablette des
+  // procedures) : la touche se relachait ailleurs et le visiteur marchait tout seul au retour
+  window.addEventListener("keyup", function (e) { touches[e.code] = false; }, true);
+  function relacheTouches() { for (var k in touches) touches[k] = false; }
+  window.addEventListener("blur", relacheTouches); document.addEventListener("visibilitychange", function () { if (document.hidden) relacheTouches(); });
   var vueManche = $("manche"), pastille = vueManche.firstElementChild;
   canvas.addEventListener("pointerdown", function (e) {
     canvas.setPointerCapture(e.pointerId); libere();
@@ -17137,7 +17154,8 @@
         (off ? '<p class="f-off">Démarre le groupe (bouton vert) pour faire ces vérifications.</p>' : "") +
         s.L.map(function (x) { var v = K.t[cle(s.id, x.n)] || "";
           return '<div class="f-l' + (x.r ? " r" : "") + '" id="f199-' + s.id + x.n + '"><span>' + x.n + "-</span><p>" + esc(x.q) + (I.ronde && I.ronde.actif && I.ronde.vu(s.id, x.n) ? ' <em class="f-vu">vu en ronde</em>' : "") + '</p><button type="button" class="f-t" data-k="' + s.id + '" data-n="' + x.n + '" data-v="' + v + '" aria-label="' + esc(s.titre) + " " + x.n + ", colonne T (Travailleur) : " + (v === "c" ? "conforme" : v === "x" ? "non conforme" : "vide") + '">' + marque(v) + '</button><span class="f-s" aria-hidden="true"></span></div>'; }).join("") + "</div>"; }
-    function dessine() { var f = el.querySelector(".f-feuille"), haut = f ? f.scrollTop : 0;
+    function dessine() { var f = el.querySelector(".f-feuille"), haut = f ? f.scrollTop : 0, fa = document.activeElement, foc = "";   // v255 : la case cochee garde le focus (clavier)
+      if (fa && el.contains(fa)) ["data-k", "data-n", "data-quart", "data-conj"].forEach(function (a) { if (fa.hasAttribute(a)) foc += "[" + a + '="' + fa.getAttribute(a) + '"]'; });
       el.innerHTML = '<div class="f-feuille" tabindex="-1"><button type="button" class="f-x" data-a="ferme" aria-label="Fermer la fiche">×</button>' +
         '<p class="f-ref">Machines Roger International · formulaire MA4657056 · août 2026</p><h2>Fiche d’inspection</h2><p class="f-sous">Foreuse au diamant sous-terre</p>' +
         '<div class="f-ent"><label id="f199-nom"><small>Nom :</small><input type="text" data-c="nom" maxlength="40" autocomplete="name" value="' + esc(K.nom) + '"></label>' +
@@ -17155,7 +17173,7 @@
         '<div><small><b>Inspection conjointe :</b> (1 fois par cédule)</small><div class="f-choix">' + ["OUI", "NON"].map(function (q) { return '<button type="button" data-conj="' + q + '" aria-pressed="' + (K.conj === q) + '">' + q + "</button>"; }).join("") + "</div></div>" +
         '<label style="display:block;margin-top:10px"><small><b>COMMENTAIRES :</b></small><textarea data-c="com" maxlength="400">' + esc(K.com) + "</textarea></label>" +
         '<div class="f-pied"><p class="f-reste" data-r="reste" aria-live="polite"></p><button type="button" class="f-ronde" data-a="ronde">Faire la ronde</button><button type="button" class="f-tard" data-a="ferme">Plus tard</button><button type="button" class="f-signe" data-a="signe">Signer la fiche</button></div></div>';
-      majPied(); var f2 = el.querySelector(".f-feuille"); if (f2) f2.scrollTop = haut; }
+      majPied(); var f2 = el.querySelector(".f-feuille"); if (f2) f2.scrollTop = haut; var fo = foc && el.querySelector(foc); if (fo) try { fo.focus({ preventScroll: true }); } catch (e) {} }
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'), t = el.querySelector(".f-tard"); if (!r || !b) return;
       var rb = el.querySelector(".f-ronde"); if (rb) rb.hidden = K.signee;   // v218
       var R = rougesX(), m = manque(), rg = el.querySelector('[data-r="regle"]'); if (rg) rg.classList.toggle("on", !!R.length);
@@ -17299,6 +17317,7 @@
     K.vusRep = {};
     function restants(n) { return CIBLES[n].rep.map(function (r, i) { return i; }).filter(function (i) { return !K.vusRep[n + "_" + i] && repere(n, i); }); }
     K.va = function (n) { if (!K.cible(n)) return false; CIBLES[n].rep.forEach(function (r, i) { K.vusRep[n + "_" + i] = false; repere(n, i); });
+      var Gs = I.inspectionSSE; if (Gs && Gs.guide && !(Gs.jeu && Gs.jeu.on)) Gs.guide.arrete();   // v255 : une seule fleche a la fois
       K.actif = n; K.retour = 0; K.bilan.guides++; if (C.ferme) C.ferme();
       I.message("Question " + n + " : va voir " + CIBLES[n].nom + ". Suis la flèche bleue.", 4500); boucle(); return true; };
     function vu(n, i) { K.vusRep[n + "_" + i] = true; if (restants(n).length) { I.message("Encore un endroit à voir pour la question " + n + ".", 3500); return; }
@@ -17596,7 +17615,7 @@
         '<div class="s-volet" hidden></div><div class="s-pied"><p class="s-reste" aria-live="polite"></p>' + boutons() + "</div></div>";
       var f = el.querySelector(".s-feuille"); f.scrollTop = sy; f.scrollLeft = sx; majPied(); if (K.vue) montre(K.vue); }
     function boutons() { if (JEU.on) return '<button type="button" class="s-b jaune" data-b="ferme">Reprendre la partie</button>'; if (K.sit) return (K.res ? "" : '<button type="button" class="s-b jaune" data-b="verifie">Vérifier mes réponses</button>') + '<button type="button" class="s-b" data-b="finsit">Terminer la situation</button><button type="button" class="s-b fort" data-b="ferme">Fermer</button>';
-      return (JEU.ACTIF ? '<button type="button" class="s-b jaune" data-b="jeu">Jouer : trouve les erreurs</button>' : "") + '<button type="button" class="s-b" data-b="choix">Situation fictive</button><button type="button" class="s-b" data-b="efface">Effacer</button><button type="button" class="s-b fort" data-b="ferme">Fermer</button>'; }
+      return (JEU.ACTIF ? '<button type="button" class="s-b jaune" data-b="jeu">Jouer : trouve les erreurs</button>' : "") + '<button type="button" class="s-b" data-b="choix">Situation fictive</button>' + (K.fictif && K.vraie ? '<button type="button" class="s-b" data-b="reprend">Reprendre ma fiche</button>' : '<button type="button" class="s-b" data-b="efface">Effacer</button>') + '<button type="button" class="s-b fort" data-b="ferme">Fermer</button>'; }
     function nRep() { return ITEMS.filter(function (x) { return K.rep[x.id]; }).length; }
     function majPied() { var r = el.querySelector(".s-reste"); if (!r) return; var n = nRep(), rouges = ITEMS.filter(function (x) { return x.r && K.rep[x.id] === "n"; });
       r.innerHTML = rouges.length ? '<b style="color:#ff6b6b">Item rouge non conforme : arrêt des travaux immédiat.</b> ' : "";
@@ -17630,14 +17649,23 @@
     // ---- situation fictive
     var caches = [];
     function objet(n) { return scene.getObjectByName(n); }
-    function tire(n) { var L = ERREURS.slice(), o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
-    function demarreSit(mode, ids) { if (JEU.on || JEU.fin) JEU.quitte(true); finSit(true); efface(true); var err = ids ? ids.map(function (i) { return ERREURS.filter(function (e) { return e.id === i; })[0]; }).filter(Boolean) : tire(3);
+    // v255 : seulement les elements presents et visibles (autre foreuse, piece pas encore chargee : l'erreur aurait ete introuvable)
+    function placable(e) { return e.cache.some(function (n) { var q = objet(n); return !!q && I.vu(q); }); }
+    // v255 : la fiche que le joueur a remplie est mise de cote pendant une partie ou une situation, puis rendue (elle etait effacee sans avertir)
+    var CHAMPS = ["rep", "act", "resp", "ech", "cor", "ent"];
+    function remplie() { return !!K.com || CHAMPS.some(function (c) { return Object.keys(K[c]).some(function (k) { return !!K[c][k]; }); }); }
+    function meDeCote() { if (K.fictif) return; K.fictif = true; K.vraie = null; if (!remplie()) return; K.vraie = { com: K.com }; CHAMPS.forEach(function (c) { K.vraie[c] = K[c]; }); }
+    function rendFiche() { if (!K.fictif) return; var V = K.vraie; K.fictif = false; K.vraie = null; K.res = null; efface(true); if (V) { K.com = V.com; CHAMPS.forEach(function (c) { K[c] = V[c]; }); } }
+    // v255 : la ronde d'entretien et le guidage de la carte s'arretent (deux series de reperes bleus et deux fleches a la fois)
+    function seulMode() { if (I.ronde && I.ronde.actif && I.ronde.arrete) I.ronde.arrete(); var Gc = I.carteRemplir && I.carteRemplir.guideur; if (Gc && Gc.arrete) Gc.arrete(); }
+    function tire(n) { var L = ERREURS.filter(placable), o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
+    function demarreSit(mode, ids) { if (JEU.on || JEU.fin) JEU.quitte(true); finSit(true); seulMode(); meDeCote(); efface(true); var err = ids ? ids.map(function (i) { return ERREURS.filter(function (e) { return e.id === i; })[0]; }).filter(Boolean) : tire(3);
       err.forEach(function (e) { e.cache.forEach(function (n) { var o = objet(n); if (o && o.visible) { o.visible = false; caches.push(o); } }); });
       K.sit = { mode: mode, err: err, debut: Date.now() }; K.res = null; K.bilan.situations = (K.bilan.situations || 0) + 1;
-      if (mode === "corrige") { ITEMS.forEach(function (x) { K.rep[x.id] = "o"; }); K.ent.insp1 = "Inspecteur (situation fictive)"; K.ent.date = new Date().toLocaleDateString("fr-CA"); K.ent.noFor = "STM-1500"; }
+      if (mode === "corrige") { ITEMS.forEach(function (x) { K.rep[x.id] = "o"; }); K.ent.insp1 = "Inspecteur (situation fictive)"; K.ent.date = new Date().toLocaleDateString("fr-CA"); K.ent.noFor = (FOREUSE.TYPES[FOREUSE.type] || FOREUSE.TYPES.stm).nom; }
       K.vue = null; dessine(); var f = el.querySelector(".s-feuille"); if (f) f.scrollTop = 0;
       I.message("Situation fictive : " + err.length + " erreurs dans la place de travail. Ferme le formulaire et fais le tour.", 5000); return err.map(function (e) { return e.id; }); }
-    function finSit(silence) { caches.forEach(function (o) { o.visible = true; }); caches = []; if (!K.sit) return; K.sit = null; K.res = null; G.arrete(); if (!silence) { K.vue = null; dessine(); } }
+    function finSit(silence) { caches.forEach(function (o) { o.visible = true; }); caches = []; if (!K.sit) return; K.sit = null; K.res = null; G.arrete(); rendFiche(); if (!silence) { K.vue = null; dessine(); } }
     function verifie() { var S = K.sit; if (!S) return null; var R = { items: {}, trouvees: [], manquees: [], autres: [] }, vises = {};
       S.err.forEach(function (e) { vises[e.item] = true; if (K.rep[e.item] === "n") { R.trouvees.push(e); R.items[e.item] = "ok"; } else { R.manquees.push(e); R.items[e.item] = "ko"; } });
       ITEMS.forEach(function (x) { if (!vises[x.id] && K.rep[x.id] === "n") R.autres.push(x); });
@@ -17651,7 +17679,7 @@
       R.autres.forEach(function (x) { h += '<li class="neutre"><i>?</i><div><b>' + esc(x.q) + "</b><small>Coché Non, mais aucune erreur n’a été placée là dans cette situation. Si tu as vu un vrai problème, écris-le dans les commentaires.</small></div></li>"; });
       h += "</ul>"; if (R.trouvees.some(function (e) { return parId[e.item].r; })) h += '<p class="v-rouge">Item rouge trouvé non conforme : arrêt des travaux immédiat.</p>';
       return h + "</div>"; }
-    function efface(silence) { if (!K.sit) K.res = null; K.rep = {}; K.act = {}; K.resp = {}; K.ech = {}; K.cor = {}; K.ent = {}; K.com = ""; K.sel = null; if (!silence) { K.vue = null; dessine(); } }
+    function efface(silence) { if (!K.sit) K.res = null; K.rep = {}; K.act = {}; K.resp = {}; K.ech = {}; K.cor = {}; K.ent = {}; K.com = ""; K.sel = null; if (!silence) { K.fictif = false;  K.vue = null; dessine(); } }
 
     // ---- evenements
     ["pointerdown", "pointerup", "pointermove", "touchstart", "touchmove", "touchend", "wheel", "keydown", "click", "dblclick", "contextmenu"].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "keydown" && t !== "click" && t !== "contextmenu" }); });
@@ -17660,13 +17688,15 @@
       var b = t.getAttribute("data-b");
       if (b === "ferme") { ferme(); return; } if (b === "vferme") { montre(null); choisitRien(); if (K.vueListe) dessine(); return; } if (b === "choix") { montre("choix"); return; }
       if (b === "sit") { demarreSit(t.getAttribute("data-m")); return; } if (b === "verifie") { verifie(); return; } if (b === "finsit") { finSit(); I.message("Situation terminée : la place de travail est remise en place.", 3500); return; }
-      if (b === "efface") { efface(); return; } if (b === "voir") { G.va(t.getAttribute("data-l")); return; }
+      if (b === "efface") { if (remplie() && Date.now() - tEfface > 3000) { tEfface = Date.now(); t.textContent = "Tout effacer?"; setTimeout(function () { if (t.isConnected) t.textContent = "Effacer"; }, 3000); return; } tEfface = 0; efface(); return; }   // v255 : deux touchers, comme « Quitter »
+      if (b === "reprend") { rendFiche(); K.vue = null; dessine(); return; } if (b === "voir") { G.va(t.getAttribute("data-l")); return; }
       if (b === "vue") { K.vueListe = !K.vueListe; var vu0 = K.vue; dessine(); var f2 = el.querySelector(".s-feuille"); if (f2) f2.scrollTop = 0; if (vu0) montre(vu0); return; }
       if (b === "jeu") { JEU.demarre(); return; }
       if (t.hasAttribute("data-q")) { repond(t.getAttribute("data-q"), t.getAttribute("data-v")); return; }
       if (t.hasAttribute("data-c")) { var id = t.getAttribute("data-c"); K.cor[id] = t.tagName === "INPUT" ? t.checked : !K.cor[id]; var o = el.querySelectorAll('[data-c="' + id + '"]');
         for (var i = 0; i < o.length; i++) { if (o[i].tagName === "INPUT") o[i].checked = K.cor[id]; else o[i].setAttribute("aria-pressed", K.cor[id] ? "true" : "false"); } return; }
       if (t.hasAttribute("data-l")) choisit(t.getAttribute("data-l")); });
+    var tEfface = 0;
     function choisitRien() { K.sel = null; var a = el.querySelectorAll(".s-ligne.sel,.l-it.sel"); for (var i = 0; i < a.length; i++) a[i].classList.remove("sel"); }
     el.addEventListener("input", function (e) { var t = e.target; if (!t || !/INPUT|TEXTAREA/.test(t.tagName) || t.type === "checkbox") return; var v = t.value;
       if (t.hasAttribute("data-e")) K.ent[t.getAttribute("data-e")] = v; else if (t.getAttribute("data-k") === "com") K.com = v; else synchro(t, v); });
@@ -17696,7 +17726,7 @@
         fiche: function () { return '<div class="r213-l"><div>' + esc(x.q) + '</div></div><div class="fl-plus">' + (doigt ? "Touche" : "Clique") + (JEU.on ? " : j’y suis" : " : vu, retour au formulaire") + "</div>"; },
         actif: function () { return G.actif === n && !G.vus[i] && !K.ouvert && !(JEU.on && JEU.ici); }, texte: function () { var t = "Formulaire SSE : " + x.q; return [t, t]; }, agit: function () { vu(i); } });
       return p; }
-    G.va = function (n) { var x = parId[n]; if (!x || !cibles(x).length) return false; G.actif = n; G.retour = null; G.vus = cibles(x).map(function () { return false; }); G.pts = cibles(x).map(function (c, i) { return pin(n, i); }).filter(Boolean);
+    G.va = function (n) { var x = parId[n]; if (!x || !cibles(x).length) return false; var Gc = I.carteRemplir && I.carteRemplir.guideur; if (Gc && Gc.arrete) Gc.arrete(); G.actif = n; G.retour = null; G.vus = cibles(x).map(function () { return false; }); G.pts = cibles(x).map(function (c, i) { return pin(n, i); }).filter(Boolean);
       if (K.ouvert) ferme(); I.message("Suis la flèche bleue : " + x.q, 4500); boucle(); return true; };
     function vu(i) { G.vus[i] = true; if (JEU.on) { JEU.arrive(); return; } if (G.vus.some(function (v) { return !v; })) { I.message("Encore un endroit à voir.", 3000); return; }
       G.retour = G.actif; G.actif = null; I.message("Vu. Retourne au formulaire SSE (dessus du power pack) pour répondre.", 4500); boucle(); }
@@ -17788,9 +17818,9 @@
     function jAllerA(i) { JEU.i = i; JEU.ici = false; JEU.attente = false; JEU.dit = null; JEU.d = null; JEU.tEtape = Date.now(); var E = JEU.etapes[i], x = parId[E.id];
       G.actif = E.id; G.retour = null; G.vus = cibles(x).map(function () { return false; }); G.pts = G.vus.map(function (v, k) { return pin(E.id, k); }).filter(Boolean); JEU.pts = G.pts.slice();
       JEU.d = jDistance(); if (JEU.d < JEU.PROCHE) { JEU.ici = true; G.actif = null; } else boucle(); jDessine(); }
-    JEU.demarre = function (ids) { if (!JEU.ACTIF) return null; if (JEU.on || JEU.fin) JEU.quitte(true); if (K.ouvert) ferme(); finSit(true); efface(true); K.res = null; K.vue = null;
+    JEU.demarre = function (ids) { if (!JEU.ACTIF) return null; if (JEU.on || JEU.fin) JEU.quitte(true); if (K.ouvert) ferme(); finSit(true); seulMode(); meDeCote(); efface(true); K.res = null; K.vue = null;
       var ordre0 = JEU.PARCOURS.filter(function (id) { return parId[id] && cibles(parId[id]).length; });
-      var cand = ERREURS.filter(function (e) { return ordre0.indexOf(e.item) >= 0 && e.cache.some(function (n) { return !!objet(n); }); });
+      var cand = ERREURS.filter(function (e) { return ordre0.indexOf(e.item) >= 0 && placable(e); });
       var err = ids ? ids.map(function (k) { return cand.filter(function (e) { return e.id === k; })[0]; }).filter(Boolean) : jTire(cand, JEU.N_ERR), parErr = {};
       err.forEach(function (e) { parErr[e.item] = e; e.cache.forEach(function (n) { var o = objet(n); if (o && o.visible) { o.visible = false; caches.push(o); } }); });
       var pos = {}, reste = ordre0.filter(function (id) { var p = pin(id, 0); if (p) pos[id] = p.getWorldPosition(new V3()); return !!p; }), ordre = [], cx = cam.position.x, cz = cam.position.z;
@@ -17800,7 +17830,7 @@
       JEU.max = JEU.etapes.reduce(function (s, E) { return s + (E.err ? JEU.P.trouve + (parId[E.id].r ? JEU.P.rouge : 0) : JEU.P.bon); }, 0);
       JEU.points = 0; JEU.fin = false; JEU.on = true; JEU.t0 = Date.now(); JEU.parties++; K.ent.date = new Date().toLocaleDateString("fr-CA");
       document.documentElement.classList.add("jeu253"); clearInterval(JEU.tic); JEU.tic = setInterval(jTic, 300);
-      I.message("Partie lancée : " + JEU.etapes.length + " endroits à inspecter, " + err.length + " erreurs cachées.", 4000);
+      I.message(JEU.etapes.length + " endroits, " + err.length + " erreurs cachées.", 4000);
       jAllerA(0); return { etapes: ordre.slice(), erreurs: err.map(function (e) { return e.id; }), max: JEU.max }; };
     JEU.arrive = function () { if (!JEU.on || JEU.ici || JEU.dit) return false; JEU.ici = true; G.actif = null; jDessine(); return true; };
     JEU.repond = function (v) { if (!JEU.on || JEU.dit || (v !== "o" && v !== "n")) return null; var E = JEU.etapes[JEU.i], x = parId[E.id], e = E.err, P = JEU.P, pts, ok, titre, texte;
@@ -17820,7 +17850,7 @@
       // le formulaire garde les reponses du jeu ; repere ✓ / ! sur chaque ligne jouee (comme apres « Vérifier mes réponses »)
       K.res = { items: {}, trouvees: [], manquees: [], autres: [], jeu: true }; JEU.etapes.forEach(function (E) { K.res.items[E.id] = E.ok ? "ok" : "ko"; });
       JEU.fin = true; jDessine(); }
-    JEU.quitte = function (silence) { var actif = JEU.on; jRestaure(); clearInterval(JEU.tic); JEU.on = false; JEU.fin = false; G.arrete(); document.documentElement.classList.remove("jeu253"); jDessine();
+    JEU.quitte = function (silence) { var actif = JEU.on; jRestaure(); clearInterval(JEU.tic); JEU.on = false; JEU.fin = false; G.arrete(); rendFiche(); document.documentElement.classList.remove("jeu253"); jDessine();
       if (actif && !silence) I.message("Partie arrêtée : la place de travail est remise en place.", 3500); };
     JEU.ferme = function () { JEU.fin = false; document.documentElement.classList.remove("jeu253"); jDessine(); };
     JEU.etat = function () { var E = JEU.etapes[JEU.i]; return { on: JEU.on, fin: JEU.fin, i: JEU.i, n: JEU.etapes.length, id: E && E.id, ici: JEU.ici, attente: JEU.attente, d: JEU.d, points: JEU.points, max: JEU.max,
@@ -17830,6 +17860,9 @@
       if (a === "o" || a === "n") JEU.repond(a); else if (a === "suivant") JEU.suivant(); else if (a === "rejoue") JEU.demarre();
       else if (a === "quitte") { if (Date.now() - jConfirme > 3000) { jConfirme = Date.now(); t.textContent = "Quitter la partie?"; setTimeout(function () { if (t.isConnected) t.textContent = "Quitter"; }, 3000); return; } jConfirme = 0; JEU.quitte(); }
       else if (a === "fiche") { JEU.ferme(); ouvre(); } else if (a === "ferme") JEU.ferme(); });
+    // v255 : changement d'etape pendant une partie ou une situation (voir inter_inspection_etapes_v255.js, plus bas ; ici, montre() est le volet du formulaire)
+    K.avantEtape = function (n) { if (n >= ETAPE_EQ || !(JEU.on || JEU.fin || K.sit)) return false; var joue = JEU.on || !!K.sit; if (JEU.on || JEU.fin) JEU.quitte(true); finSit(true); return joue; };
+    K.recache = function () { caches.forEach(function (o) { o.visible = false; }); };
     // ---- 3D : pochette couchee sur le dessus du power pack (comme inter_pochettes_dessus_v220.js), recto du formulaire en texture
     var fait = false, essais = 0;
     function construit(b64) { var Gr = mobiles.groupe; if (!Gr || fait) return; fait = true;
@@ -17858,6 +17891,23 @@
         agit: ouvre });
       I.etat.inspectionSSE = "pret"; return true; });
   })();
+  // ---- inter_inspection_etapes_v255.js (version 255) : Menu > « Construire le plancher » pendant une inspection. Le panneau du jeu restait par-dessus la
+  // galerie vide, les elements retires revenaient dans la scene (erreurs introuvables) et, en quittant, la poubelle et la trousse paraissaient dans la galerie
+  // vide. Avant l'etape 18 : la partie s'arrete et la scene est remise AVANT le changement. A l'etape 18 : ce qui est retire reste retire.
+  (function () { var I = window.__inter71, K = I && I.inspectionSSE; if (!K || !K.ACTIF || !K.avantEtape) return;
+    var montreAvant255 = montre;
+    montre = function (n) { var joue = false; try { joue = K.avantEtape(n); } catch (e) {} var r = montreAvant255.apply(this, arguments); try { K.recache(); } catch (e) {}
+      if (joue) I.message("Inspection arrêtée : la place de travail est remise en place.", 3500); return r; }; })();
+  // ---- inter_clavier_formulaires_v255.js (version 255) : clavier dans les formulaires (carte, fiche, inspection SSE) et le bilan. Une case cochee ou la
+  // touche Entree dans un champ faisait perdre le focus au formulaire : Echap ne le fermait plus et W A S D faisait marcher le visiteur derriere.
+  // Tant qu'un formulaire est ouvert, une touche tapee hors de lui est arretee et lui rend le focus ; Echap le ferme.
+  (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
+    window.addEventListener("keydown", function (e) { var S = I.inspectionSSE, d = null;
+      [[S, "insp252", ".s-feuille"], [I.carteRemplir, "carte192", ".c-feuille"], [I.ficheInspection, "fiche199", ".f-feuille"], [I.pointage, "bilan214", ".bl-cont"]].forEach(function (x) { if (x[0] && x[0].ouvert && x[0].ferme) d = x; });
+      if (!d) return; var el = document.getElementById(d[1]); if (!el || el.hidden || el.contains(e.target)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return; e.stopImmediatePropagation();
+      if (e.key === "Escape") { e.preventDefault(); if (d[0] === S && S.vue) S.montre(null); else d[0].ferme(); return; }
+      if (e.key !== "Tab") e.preventDefault(); var f = el.querySelector(d[2]); if (f) try { f.focus({ preventScroll: true }); } catch (x) {} }, true); })();
   // ---- inter_pieces_v185.js (version 185, 2026-11-26) : utilisateur, devant la liste des modeles du depot pieces-3d qui n'etaient pas encore dans la
   // place de travail : « ajoute 1, 2, 3, 6, 7, 8, 10, 11, 12, 13 ». Chaque objet est exporte de pieces-3d tel quel (assemblage P01, facettes a 0,5,
   // mailles fusionnees par matiere, GLB en base 64), sans rien ajouter :
@@ -18652,7 +18702,8 @@
       if (t.getAttribute("data-a") === "ferme") { K.arrete(); return; } K.replie = !K.replie; dessine(); });
     document.body.appendChild(el);
     function place() { var hd = document.getElementById("haut-droit"), y = 96; try { if (hd && hd.offsetParent !== null) { var r = hd.getBoundingClientRect(); if (r.bottom > 0) y = Math.round(r.bottom + 10); } } catch (e) {} el.style.top = y + "px"; }
-    K.demarre = function () { if (!poseReperes() && !poses) { I.message("La ronde se fait une fois l'équipement en place.", 4000); return false; }
+    K.demarre = function () { var S255 = I.inspectionSSE; if (S255 && (S255.sit || (S255.jeu && S255.jeu.on))) { I.message("Termine d'abord l'inspection SSE en cours : des éléments ont été retirés exprès de la place de travail.", 5000); return false; }   // v255
+      if (!poseReperes() && !poses) { I.message("La ronde se fait une fois l'équipement en place.", 4000); return false; }
       if (!K.actif) { K.actif = true; K.replie = doigt && innerWidth < 700; K.bilan.debut = K.bilan.debut || new Date().toISOString(); }
       el.hidden = false; dernier = ""; place(); dessine();
       I.message("Ronde d'entretien : va voir chaque repère bleu, groupe arrêté. Les items vus se cochent sur la fiche.", 6000); return true; };
