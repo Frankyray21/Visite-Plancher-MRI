@@ -17154,7 +17154,8 @@
         (off ? '<p class="f-off">Démarre le groupe (bouton vert) pour faire ces vérifications.</p>' : "") +
         s.L.map(function (x) { var v = K.t[cle(s.id, x.n)] || "";
           return '<div class="f-l' + (x.r ? " r" : "") + '" id="f199-' + s.id + x.n + '"><span>' + x.n + "-</span><p>" + esc(x.q) + (I.ronde && I.ronde.actif && I.ronde.vu(s.id, x.n) ? ' <em class="f-vu">vu en ronde</em>' : "") + '</p><button type="button" class="f-t" data-k="' + s.id + '" data-n="' + x.n + '" data-v="' + v + '" aria-label="' + esc(s.titre) + " " + x.n + ", colonne T (Travailleur) : " + (v === "c" ? "conforme" : v === "x" ? "non conforme" : "vide") + '">' + marque(v) + '</button><span class="f-s" aria-hidden="true"></span></div>'; }).join("") + "</div>"; }
-    function dessine() { var f = el.querySelector(".f-feuille"), haut = f ? f.scrollTop : 0;
+    function dessine() { var f = el.querySelector(".f-feuille"), haut = f ? f.scrollTop : 0, fa = document.activeElement, foc = "";   // v255 : la case cochee garde le focus (clavier)
+      if (fa && el.contains(fa)) ["data-k", "data-n", "data-quart", "data-conj"].forEach(function (a) { if (fa.hasAttribute(a)) foc += "[" + a + '="' + fa.getAttribute(a) + '"]'; });
       el.innerHTML = '<div class="f-feuille" tabindex="-1"><button type="button" class="f-x" data-a="ferme" aria-label="Fermer la fiche">×</button>' +
         '<p class="f-ref">Machines Roger International · formulaire MA4657056 · août 2026</p><h2>Fiche d’inspection</h2><p class="f-sous">Foreuse au diamant sous-terre</p>' +
         '<div class="f-ent"><label id="f199-nom"><small>Nom :</small><input type="text" data-c="nom" maxlength="40" autocomplete="name" value="' + esc(K.nom) + '"></label>' +
@@ -17172,7 +17173,7 @@
         '<div><small><b>Inspection conjointe :</b> (1 fois par cédule)</small><div class="f-choix">' + ["OUI", "NON"].map(function (q) { return '<button type="button" data-conj="' + q + '" aria-pressed="' + (K.conj === q) + '">' + q + "</button>"; }).join("") + "</div></div>" +
         '<label style="display:block;margin-top:10px"><small><b>COMMENTAIRES :</b></small><textarea data-c="com" maxlength="400">' + esc(K.com) + "</textarea></label>" +
         '<div class="f-pied"><p class="f-reste" data-r="reste" aria-live="polite"></p><button type="button" class="f-ronde" data-a="ronde">Faire la ronde</button><button type="button" class="f-tard" data-a="ferme">Plus tard</button><button type="button" class="f-signe" data-a="signe">Signer la fiche</button></div></div>';
-      majPied(); var f2 = el.querySelector(".f-feuille"); if (f2) f2.scrollTop = haut; }
+      majPied(); var f2 = el.querySelector(".f-feuille"); if (f2) f2.scrollTop = haut; var fo = foc && el.querySelector(foc); if (fo) try { fo.focus({ preventScroll: true }); } catch (e) {} }
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'), t = el.querySelector(".f-tard"); if (!r || !b) return;
       var rb = el.querySelector(".f-ronde"); if (rb) rb.hidden = K.signee;   // v218
       var R = rougesX(), m = manque(), rg = el.querySelector('[data-r="regle"]'); if (rg) rg.classList.toggle("on", !!R.length);
@@ -17897,6 +17898,16 @@
     var montreAvant255 = montre;
     montre = function (n) { var joue = false; try { joue = K.avantEtape(n); } catch (e) {} var r = montreAvant255.apply(this, arguments); try { K.recache(); } catch (e) {}
       if (joue) I.message("Inspection arrêtée : la place de travail est remise en place.", 3500); return r; }; })();
+  // ---- inter_clavier_formulaires_v255.js (version 255) : clavier dans les formulaires (carte, fiche, inspection SSE) et le bilan. Une case cochee ou la
+  // touche Entree dans un champ faisait perdre le focus au formulaire : Echap ne le fermait plus et W A S D faisait marcher le visiteur derriere.
+  // Tant qu'un formulaire est ouvert, une touche tapee hors de lui est arretee et lui rend le focus ; Echap le ferme.
+  (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
+    window.addEventListener("keydown", function (e) { var S = I.inspectionSSE, d = null;
+      [[S, "insp252", ".s-feuille"], [I.carteRemplir, "carte192", ".c-feuille"], [I.ficheInspection, "fiche199", ".f-feuille"], [I.pointage, "bilan214", ".bl-cont"]].forEach(function (x) { if (x[0] && x[0].ouvert && x[0].ferme) d = x; });
+      if (!d) return; var el = document.getElementById(d[1]); if (!el || el.hidden || el.contains(e.target)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return; e.stopImmediatePropagation();
+      if (e.key === "Escape") { e.preventDefault(); if (d[0] === S && S.vue) S.montre(null); else d[0].ferme(); return; }
+      if (e.key !== "Tab") e.preventDefault(); var f = el.querySelector(d[2]); if (f) try { f.focus({ preventScroll: true }); } catch (x) {} }, true); })();
   // ---- inter_pieces_v185.js (version 185, 2026-11-26) : utilisateur, devant la liste des modeles du depot pieces-3d qui n'etaient pas encore dans la
   // place de travail : « ajoute 1, 2, 3, 6, 7, 8, 10, 11, 12, 13 ». Chaque objet est exporte de pieces-3d tel quel (assemblage P01, facettes a 0,5,
   // mailles fusionnees par matiere, GLB en base 64), sans rien ajouter :
