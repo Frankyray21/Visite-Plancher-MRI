@@ -17630,6 +17630,11 @@
     // ---- situation fictive
     var caches = [];
     function objet(n) { return scene.getObjectByName(n); }
+    // v255 : un objet remis reprend la visibilite de l'etape courante (montre(n)), pas toujours « visible »
+    function remet() { caches.forEach(function (o) { var p = pieces.filter(function (q) { return q.o === o; })[0]; o.visible = p ? p.s <= etape : chantier.indexOf(o) >= 0 ? etape >= ETAPE_EQ : true; }); caches = []; }
+    // v255 : place quittee (« Construire le plancher ») en pleine partie ou situation : on arrete ; un objet retire que montre(n) a remontre est recache
+    I.anime(function () { if (etape < ETAPE_EQ) { if (JEU.on) JEU.quitte(); else if (JEU.fin) JEU.ferme(); if (K.sit) { finSit(); I.message("Situation arrêtée : la place de travail est remise en place.", 3500); } if (G.actif || G.retour) G.arrete(); return; }
+      for (var i = 0; i < caches.length; i++) if (caches[i].visible) caches[i].visible = false; });
     function tire(n) { var L = ERREURS.slice(), o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
     function demarreSit(mode, ids) { if (JEU.on || JEU.fin) JEU.quitte(true); finSit(true); efface(true); var err = ids ? ids.map(function (i) { return ERREURS.filter(function (e) { return e.id === i; })[0]; }).filter(Boolean) : tire(3);
       err.forEach(function (e) { e.cache.forEach(function (n) { var o = objet(n); if (o && o.visible) { o.visible = false; caches.push(o); } }); });
@@ -17637,7 +17642,7 @@
       if (mode === "corrige") { ITEMS.forEach(function (x) { K.rep[x.id] = "o"; }); K.ent.insp1 = "Inspecteur (situation fictive)"; K.ent.date = new Date().toLocaleDateString("fr-CA"); K.ent.noFor = "STM-1500"; }
       K.vue = null; dessine(); var f = el.querySelector(".s-feuille"); if (f) f.scrollTop = 0;
       I.message("Situation fictive : " + err.length + " erreurs dans la place de travail. Ferme le formulaire et fais le tour.", 5000); return err.map(function (e) { return e.id; }); }
-    function finSit(silence) { caches.forEach(function (o) { o.visible = true; }); caches = []; if (!K.sit) return; K.sit = null; K.res = null; G.arrete(); if (!silence) { K.vue = null; dessine(); } }
+    function finSit(silence) { remet(); if (!K.sit) return; K.sit = null; K.res = null; G.arrete(); if (!silence) { K.vue = null; dessine(); } }
     function verifie() { var S = K.sit; if (!S) return null; var R = { items: {}, trouvees: [], manquees: [], autres: [] }, vises = {};
       S.err.forEach(function (e) { vises[e.item] = true; if (K.rep[e.item] === "n") { R.trouvees.push(e); R.items[e.item] = "ok"; } else { R.manquees.push(e); R.items[e.item] = "ko"; } });
       ITEMS.forEach(function (x) { if (!vises[x.id] && K.rep[x.id] === "n") R.autres.push(x); });
@@ -17743,7 +17748,7 @@
     document.body.appendChild(je);
     ["pointerdown", "pointerup", "pointermove", "touchstart", "touchmove", "touchend", "wheel", "click", "dblclick", "contextmenu"].forEach(function (t) { je.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "click" && t !== "contextmenu" }); });
     var vJ = new V3();
-    function jRestaure() { caches.forEach(function (o) { o.visible = true; }); caches = []; }
+    function jRestaure() { remet(); }
     function jTire(L, n) { L = L.slice(); var o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
     function jDistance() { var best = Infinity; (JEU.pts || []).forEach(function (p) { p.getWorldPosition(vJ);
       var d = Math.sqrt((vJ.x - cam.position.x) * (vJ.x - cam.position.x) + (vJ.z - cam.position.z) * (vJ.z - cam.position.z)); if (d < best) best = d; }); return best; }
