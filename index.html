@@ -17327,10 +17327,10 @@
     el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-a],[data-k],[data-quart],[data-conj]") : null; if (!t) { if (e.target === el) ferme(); return; }
       var a = t.getAttribute("data-a"); if (a === "ferme") { ferme(); return; } if (a === "signe") { signe(); return; }
       if (a === "ronde") { ferme(); if (I.ronde && I.ronde.demarre) I.ronde.demarre(); return; }   // v218 : ronde d'entretien (inter_ronde_entretien_v218.js)
-      if (t.hasAttribute("data-quart")) { K.quart = t.getAttribute("data-quart"); annuleSignature(); dessine(); return; }
+      if (t.hasAttribute("data-quart")) { if (K.quart === t.getAttribute("data-quart")) return; /* v256 : le quart déjà choisi : la signature reste */ K.quart = t.getAttribute("data-quart"); annuleSignature(); dessine(); return; }
       if (t.hasAttribute("data-conj")) { K.conj = K.conj === t.getAttribute("data-conj") ? "" : t.getAttribute("data-conj"); dessine(); return; }
       var sid = t.getAttribute("data-k"), n = +t.getAttribute("data-n");
-      if (sid === "ap" && !marche() && restants("ap").length === parId.ap.L.length) { I.message("Les vérifications après démarrage se font groupe en marche.", 4000); return; }
+      if (sid === "ap" && !marche() && !K.t[cle(sid, n)] /* v256 : un seul item coche laissait remplir tous les autres groupe arrete ; un item deja rempli se corrige toujours */) { I.message("Les vérifications après démarrage se font groupe en marche.", 4000); return; }
       coche(sid, n); });
     el.addEventListener("input", function (e) { var t = e.target, c = t && t.getAttribute && t.getAttribute("data-c"); if (!c) return; K[c] = t.value; if (c === "nom" || c === "foreuse") annuleSignature(); majPied(); });
     document.body.appendChild(el);
@@ -17365,7 +17365,8 @@
       K.bilan.pose = [+(x - K.JEU).toFixed(3), +y.toFixed(3), +z.toFixed(3)]; K.pose = true; K.etat = "pret"; }
     function essaie() { if (fait || K.etat === "charge") return; if (!mobiles.groupe || !(window.__carteTravail && window.__carteTravail.pose)) { setTimeout(essaie, 700); return; } K.etat = "charge";
       fetch(K.FICHIER).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); }).then(construit)
-        .catch(function (e) { K.etat = "erreur"; K.erreur = String(e && e.message || e); if (window.console) console.warn("v199", e); }); }
+        .catch(function (e) { K.erreur = String(e && e.message || e); K.essais = (K.essais || 0) + 1; if (K.essais < 5 && !fait) { K.etat = "attente"; setTimeout(essaie, 3000 * K.essais); return; }   // v256 : comme la carte : sans la fiche, le groupe refuse de démarrer toute la partie
+          K.etat = "erreur"; if (window.console) console.warn("v199", e); }); }
     setTimeout(essaie, 1600);
     I.prepare(function () { if (K.etat === "erreur") { I.etat.ficheInspection = "fiche absente"; return true; } if (!K.pose) return false;
       var g = scene.getObjectByName("Fiche_inspection_v199"); if (!g) return false; var P = K.POCHETTE;
@@ -22005,7 +22006,9 @@
     // appele par la boucle a la place de renderer.render(scene, cam) quand la vue est ouverte (ou en train de s'ouvrir / se fermer)
     VOL.rend = function (dt) { if (!VOL.actif) return false; VOL.k = Math.max(0, Math.min(1, VOL.k + VOL.sens * dt / VOL.T)); if (VOL.k <= 0 && VOL.sens < 0) { ferme(true); return false; }
       var a = adoucit(VOL.k), d = pose(); sauve.p.copy(cam.position); sauve.q.copy(cam.quaternion); sauve.fov = cam.fov; sauve.near = cam.near; sauve.far = cam.far;
-      cam.position.lerp(vPos, a); cam.quaternion.slerp(qVol, a); cam.fov = sauve.fov + (VOL.FOV - sauve.fov) * a; cam.near = a > 0.5 ? 0.25 : sauve.near; cam.far = Math.max(sauve.far, d + 30); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+      cam.position.lerp(vPos, a); cam.quaternion.slerp(qVol, a); cam.fov = sauve.fov + (VOL.FOV - sauve.fov) * a; cam.near = a > 0.5 ? 0.25 : sauve.near; cam.far = Math.max(sauve.far, d + 30);
+      var vu = cam.view && cam.view.enabled ? cam.view : null, vx = vu ? vu.offsetX : 0, vy = vu ? vu.offsetY : 0; if (vu) { vu.offsetX = vx * (1 - a); vu.offsetY = vy * (1 - a); }   // v256 : le decalage de l'objectif de la vue du jeu (fiche ouverte, avatar) decentrait la vue de haut
+      cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
       var li = lampe.intensity; lampe.intensity = li * (1 - a);   // v255 : la frontale est fixee a la camera ; sans cela elle eclairait le plancher depuis le ciel
       montre.length = 0; var cz = cam.position.z, mur = VOL.el < 1.45;
       if (a > 0.02) { caches.forEach(function (o) { if (o.visible) { o.visible = false; montre.push(o); } }); if (mur) murs.forEach(function (m) { if (m.o.visible && Math.abs(m.z) > 1.2 && m.z * cz > 0 && Math.abs(cz) > 2.6) { m.o.visible = false; montre.push(m.o); } }); }
@@ -22014,6 +22017,7 @@
       if (VOL.sens > 0) majHauteur();
       try { renderer.render(scene, cam); VOL.rendus++; } finally {
         montre.forEach(function (o) { o.visible = true; }); montre.length = 0; rep.visible = false; lampe.intensity = li; if (f) { f.near = sauve.fn; f.far = sauve.ff; }
+        if (vu) { vu.offsetX = vx; vu.offsetY = vy; }
         cam.position.copy(sauve.p); cam.quaternion.copy(sauve.q); cam.fov = sauve.fov; cam.near = sauve.near; cam.far = sauve.far; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); }
       return true; };
     function ouvre() { if (VOL.actif && VOL.sens > 0) return; if (!VOL.actif) { inventaire(); recadre(); VOL.k = 0; } VOL.actif = true; VOL.sens = 1; document.body.classList.add("vol201"); aide.hidden = false; ph.hidden = false; b.setAttribute("aria-pressed", "true"); }
