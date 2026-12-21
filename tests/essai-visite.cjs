@@ -186,7 +186,7 @@ async function essaie(nomProfil) {
     // 2. Visite libre > STM-1500 ; on attend la prise en main (scène prête)
     // (clics par el.click() : sous SwiftShader, page.click expire en attendant que la page soit « stable »)
     await p.evaluate(() => document.getElementById('acc-pret').click());
-    await p.waitForSelector('#acc-stm', { state: 'visible', timeout: 30000 });
+    await p.waitForSelector('#acc-stm', { state: 'visible', timeout: 180000 });   // 30 s ne suffisaient pas sur une machine sans carte graphique (écran ordi)
     await p.evaluate(() => document.getElementById('acc-stm').click());
     await p.waitForSelector('#pm-passer', { state: 'visible', timeout: 420000 });
     rapport.secondesAvantJeu = Math.round((Date.now() - t0) / 1000);
