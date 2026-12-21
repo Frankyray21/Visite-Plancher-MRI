@@ -4349,7 +4349,9 @@
     function region(E) { return E && E.n ? [E.i0, E.i1, E.j0, E.j1] : null; }
     function salit(E) { var r = region(E); if (!r) return; if (!sale) sale = r.slice(); else { sale[0] = Math.min(sale[0], r[0]); sale[1] = Math.max(sale[1], r[1]); sale[2] = Math.min(sale[2], r[2]); sale[3] = Math.max(sale[3], r[3]); } }
     function active(c) { if (c.actif || !c.E) return; c.actif = true; K.verse(DYN, c.E); stats.versements++; if (c.piece) piecesNeuves = true; }
-    function metEnMouvement(c, oui) { var k = enMouvement.indexOf(c); if (oui && k < 0) enMouvement.push(c); if (!oui && k >= 0) enMouvement.splice(k, 1); c.bouge = oui; if (!oui) c.boites = null; }
+    function metEnMouvement(c, oui) { var k = enMouvement.indexOf(c); if (oui && k < 0) enMouvement.push(c); if (!oui && k >= 0) enMouvement.splice(k, 1); c.bouge = oui; if (!oui) { c.boites = null; c.exact = false; }
+      // v255 : les conduits en cours de trace n'arretent personne (la boite d'un tube couvre des metres : mur invisible, visiteur projete au loin) ; ils reviennent dans la grille, exacts, a l'arret
+      var bx = chantier.boyaux; c.sansBoites = !!(oui && bx && (c.r === bx || (bx.parent !== scene && c.r === bx.parent))); }
     function desactive(c) { if (!c.actif) return; c.actif = false; salit(c.E); }
     // reconstruction de la region salie par bandes de 8 colonnes (20 cm), dans le budget de l'image ; tant qu'elle n'est pas finie, le reste de la region
     // garde l'ancien contenu (une piece cachee bloque encore quelques images, jamais l'inverse : une piece ajoutee est versee tout de suite)
@@ -4525,12 +4527,12 @@
     // ------------------------------------------------------------------ requetes
     function solTotal(x, z, ref) { return K.sol(x, z, ref, appuisMobiles); }
     // jeu des volumes mobiles (personnes, planche, objets en mouvement) autour du corps pose a s ; <= 0 = contact ; rayon : rayon du corps
-    function jeuMobiles(x, z, s, rayon) { var ya = s + K.Y0, yb = s + K.Y1, jeu = Infinity, i, j;
+    function jeuMobiles(x, z, s, rayon, duFilet) { var ya = s + K.Y0, yb = s + K.Y1, jeu = Infinity, i, j;
       for (i = 0; i < personnes.length; i++) { var P = personnes[i]; if (P.peauActive || !visibleDansScene(P.r)) continue; P.maj(); var B = P.boite;
         if (x < B[0] - rayon || x > B[1] + rayon || z < B[4] - rayon || z > B[5] + rayon || B[3] < ya || B[2] > yb) continue;
         for (j = 0; j < P.caps.length; j++) { var c = P.caps[j], d = jeuCapsule(c.p, c.r, x, z, ya, yb) - rayon; if (d < jeu) jeu = d; } }
       var b = boitePlanche(); if (b) { var d2 = jeuBoite(b, x, z, ya, yb, rayon) - rayon; if (d2 < jeu) jeu = d2; }
-      for (i = 0; i < enMouvement.length; i++) { var c2 = enMouvement[i]; if (!c2.boites || !c2.vis) continue; for (j = 0; j < c2.boites.length; j++) { var d3 = jeuBoite(c2.boites[j], x, z, ya, yb, rayon) - rayon; if (d3 < jeu) jeu = d3; } }
+      for (i = 0; i < enMouvement.length; i++) { var c2 = enMouvement[i]; if (!c2.boites || !c2.vis || c2.sansBoites || (duFilet && c2.exact)) continue; for (j = 0; j < c2.boites.length; j++) { var d3 = jeuBoite(c2.boites[j], x, z, ya, yb, rayon) - rayon; if (d3 < jeu) jeu = d3; } }
       return jeu; }
     function corpsLibre(x, z, s, o) { var rayon = (o && o.rayon) || CST.R_LIBRE; if (!K.libreGrille(x, z, s, null, rayon)) return false; if (o && o.sansMobiles) return true; return jeuMobiles(x, z, s, rayon) > 0; }
     // jeu total (m) : distance de l'axe a ce qui gene, moins le rayon (negatif = dedans) ; plafonne a +5 cm
@@ -4554,7 +4556,7 @@
       for (i = 0; i < personnes.length; i++) { var P = personnes[i]; if (P.peauActive || !visibleDansScene(P.r)) continue; P.maj();
         for (j = 0; j < P.caps.length; j++) { var c = P.caps[j], d = jeuCapsule(c.p, c.r, x, z, ya, yb); if (d - CST.R_LIBRE > 0.03) continue; var p = c.p, ex = p[3] - p[0], ez = p[5] - p[2], l2 = ex * ex + ez * ez, t = l2 > 1e-12 ? ((x - p[0]) * ex + (z - p[2]) * ez) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
           var qx = x - (p[0] + ex * t), qz = z - (p[2] + ez * t), q = Math.hypot(qx, qz) || 1e-6; nx += qx / q; nz += qz / q; } }
-      var b = boitePlanche(), mob = []; if (b) mob.push(b); enMouvement.forEach(function (c2) { if (c2.boites && c2.vis) mob.push.apply(mob, c2.boites); });
+      var b = boitePlanche(), mob = []; if (b) mob.push(b); enMouvement.forEach(function (c2) { if (c2.boites && c2.vis && !c2.sansBoites) mob.push.apply(mob, c2.boites); });
       mob.forEach(function (bo) { var d0 = jeuBoite(bo, x, z, ya, yb, CST.R_LIBRE + 0.03); if (d0 - CST.R_LIBRE > 0.03) return; var e = 0.01, gx = jeuBoite(bo, x + e, z, ya, yb, 1) - jeuBoite(bo, x - e, z, ya, yb, 1), gz = jeuBoite(bo, x, z + e, ya, yb, 1) - jeuBoite(bo, x, z - e, ya, yb, 1), g = Math.hypot(gx, gz);
         if (isFinite(g) && g > 1e-9) { nx += gx / g; nz += gz / g; } });
       if (Math.hypot(nx, nz) < 1e-9) { for (i = 0; i < 12; i++) { var a = i * Math.PI / 6, px = x + Math.cos(a) * 0.04, pz = z + Math.sin(a) * 0.04, sv = solTotal(px, pz, s); if (sv < -9 || Math.abs(sv - s) > CST.MONTEE) { nx -= Math.cos(a); nz -= Math.sin(a); } } }
@@ -4568,7 +4570,7 @@
       for (i = 0; i < personnes.length; i++) { var P = personnes[i]; if (P.peauActive || !visibleDansScene(P.r)) continue; P.maj(); var B = P.boite; if (x < B[0] - 0.3 || x > B[1] + 0.3 || z < B[4] - 0.3 || z > B[5] + 0.3) continue;
         for (j = 0; j < P.caps.length; j++) { var c = P.caps[j], d = jeuCapsule(c.p, c.r, x, z, ya, yb); if (d - CST.R_LIBRE > M) continue; var p = c.p, ex = p[3] - p[0], ez = p[5] - p[2], l2 = ex * ex + ez * ez, t = l2 > 1e-12 ? ((x - p[0]) * ex + (z - p[2]) * ez) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
           var qx = x - (p[0] + ex * t), qz = z - (p[2] + ez * t), q = Math.hypot(qx, qz) || 1e-6; ajouteContact(qx / q, qz / q); } }
-      var b = boitePlanche(), mob = []; if (b) mob.push(b); for (i = 0; i < enMouvement.length; i++) { var c2 = enMouvement[i]; if (c2.boites && c2.vis) for (j = 0; j < c2.boites.length; j++) mob.push(c2.boites[j]); }
+      var b = boitePlanche(), mob = []; if (b) mob.push(b); for (i = 0; i < enMouvement.length; i++) { var c2 = enMouvement[i]; if (c2.boites && c2.vis && !c2.sansBoites) for (j = 0; j < c2.boites.length; j++) mob.push(c2.boites[j]); }
       for (i = 0; i < mob.length; i++) { var bo = mob[i], d0 = jeuBoite(bo, x, z, ya, yb, CST.R_LIBRE + 0.03); if (d0 - CST.R_LIBRE > M) continue; var e = 0.01, gx = jeuBoite(bo, x + e, z, ya, yb, 1) - jeuBoite(bo, x - e, z, ya, yb, 1), gz = jeuBoite(bo, x, z + e, ya, yb, 1) - jeuBoite(bo, x, z - e, ya, yb, 1), g = Math.hypot(gx, gz);
         if (isFinite(g) && g > 1e-9) ajouteContact(gx / g, gz / g); }
       // bornes de la marche (bout de la galerie) : des murs comme les autres
@@ -4717,7 +4719,7 @@
     // ------------------------------------------------------------------ chaque image
     // aussi pendant une vue guidee : l avatar reste visible a sa place (T1 qui passe, pieces qui apparaissent)
     function filet() { if (!CST.FILET) return; var x = etat.x, z = etat.z, r = niveauRef(), s = solTotal(x, z, r);
-      if (s > -9 && Math.abs(s - r) <= CST.MONTEE + 0.01 && K.libreGrille(x, z, s, null, CST.R_FILET) && jeuMobiles(x, z, s, CST.R_FILET) > 0) {
+      if (s > -9 && Math.abs(s - r) <= CST.MONTEE + 0.01 && K.libreGrille(x, z, s, null, CST.R_FILET) && jeuMobiles(x, z, s, CST.R_FILET, true) > 0) {
         if (!(Math.abs(x - niv.x) + Math.abs(z - niv.z) < 0.5)) niv.okGen = -1;   // pose d'un coup par du code : sa place n'est plus connue
         niv.x = x; niv.z = z; niv.s = s;
         // jamais coince : la carte d acces (a jour pour cette geometrie) dit qu on ne revient pas au depart d ici -> on sort
@@ -4820,7 +4822,9 @@
       for (i = 0; boites && i < boites.length; i++) if (jeuBoite(boites[i], etat.x, etat.z, ya, yb, CST.R + marge) - CST.R < marge) return true; return false; }
 
     // ------------------------------------------------------------------ enveloppe de finDeplacement (mode Deplacer) : on est prevenu tout de suite
-    if (typeof finDeplacement === "function") { var finDeplacementAvantCollisions = finDeplacement; finDeplacement = function (m) { finDeplacementAvantCollisions(m); try { if (m && m.o) lache(m.o); } catch (e) {} }; }
+    // v255 : un objet seulement choisi (touche sans glisser) n'a pas bouge : ses boites larges chassaient le visiteur debout a cote et la carte d'acces etait refaite pour rien
+    function immobile(o) { var c = parRacine.get(o); if (!c || c.bouge || !c.sig || !c.actif) return false; o.updateMatrixWorld(true); var s = signature(c); return s.s === c.sig.s && memePlace(s.m, c.sig.m); }
+    if (typeof finDeplacement === "function") { var finDeplacementAvantCollisions = finDeplacement; finDeplacement = function (m) { finDeplacementAvantCollisions(m); try { if (m && m.o && !immobile(m.o)) lache(m.o); } catch (e) {} }; }
     var api = { erreurs: 0, CST: CST, K: K, FIXE: FIXE, DYN: DYN, image: image, passage: passage, solSous: solSous, avance: avance, borne: borne, pose: pose, depart: depart,
       corpsLibre: corpsLibre, sol: solTotal, jeu: jeu, retourPossible: retourPossible, visiteur: function () { var s = niveauRef(); return { x: etat.x, z: etat.z, s: s, r: CST.R, y0: s + K.Y0, y1: s + K.Y1 }; },
       ecartCapsule: ecartCapsule, ecartBoite: ecartBoite, capsulesT1: capsulesT1, capsulesDe: capsulesDe, toucheVisiteur: toucheVisiteur, boiteRef: function (m) { m.updateMatrixWorld(); return boiteMaille(m); }, sphereLibre: sphereLibre,
@@ -8167,6 +8171,7 @@
       if (k === "table" && lienKnocker && mobiles.knocker && visibleMobile(mobiles.knocker)) { var fk = formeMobile("knocker"); if (!fk) return null; ajoute(fk, mobiles.knocker.o); racines.push(mobiles.knocker.o); }
       if (APPAREILS[k]) { var rc = racineConduits(); if (rc) racines.push(rc); if (SUIVI.pret) ajoute(formeBouts(k), m.o, { conduit: true }); }
       if (k === "foreuse") { var fr = racineFront(); if (fr) racines.push(fr); }
+      if (k === "groupe") { var c6 = scene.getObjectByName("Cable_600V_v172"); if (c6) racines.push(c6); }   // v255 : son propre cable (refait a chaque depot) ne l'empeche plus de revenir a sa place
       return { k: k, m: m, comps: comps, racines: racines, exclus: exclus }; }
     // ------------------------------------------------------------------ essai d'une pose du groupe
     // Compte les entrees du groupe qui recoupent quelque chose (arret des que le compte depasse « limite »). Grille du module : intervalle
@@ -8235,7 +8240,8 @@
         while (a < b) { var mm = (a + b) >> 1; if (E.c[mm] < cc) a = mm + 1; else b = mm; } if (a >= E.n || E.c[a] !== cc) continue; var o = a * st, v = E.v;
         if ((v[o] <= hi && v[o + 1] >= lo) || (v[o + 2] <= hi && v[o + 3] >= lo) || (v[o + 4] <= hi && v[o + 5] >= lo) || (v[o + 6] <= hi && v[o + 7] >= lo)) return c; }
       return "un objet"; }
-    var NOMS = { "l'operateur": "l'opérateur", "la lampe sur trepied": "la lampe sur trépied", "Galerie_Grillage_Front": "le grillage du front", "objet": "un objet" };
+    var NOMS = { "l'operateur": "l'opérateur", "la lampe sur trepied": "la lampe sur trépied", "Galerie_Grillage_Front": "le grillage du front", "objet": "un objet",
+      Dead_man: "la poignée d'homme mort", Cable_600V_v172: "le câble 600 V", Boyau_arrosage: "le boyau d'arrosage", Tuyauterie_services: "la tuyauterie", Pince_monseigneur_chantier: "la pince monseigneur", Boulon_debout_chaine_v195: "le boulon d'ancrage", Pompe_boyaux: "les boyaux de la pompe", Foreuse_boyaux_au_sol: "les boyaux de la foreuse", Conduit_ventilation: "le conduit de ventilation" };   // v255 : plus de nom de fichier dans les messages
     function nomCle(k) { if (!k) return "un obstacle"; if (typeof k === "string") return NOMS[k] || k; if (k.piece) { var s = k.piece.s; return s === 14 ? "l'escalier" : s === 15 ? "le garde-corps" : s === 16 ? "la main courante" : s === 0 ? "la barricade" : "le plancher"; } if (/^Galerie_Soutenement/.test(k.nom || "")) return "la paroi"; return NOMS[k.nom] || k.nom || "un objet"; }
     function nomTouche() { return nomCle(RES.cle); }
     // compte par obstacle (cle) ; les cases deja recoupees au debut du deplacement sont gardees par obstacle (G.cases) : on tolere de rester
@@ -8324,7 +8330,8 @@
           if (APPDBG) APPDBG.push([+wx.toFixed(3), +wz.toFixed(3), +s.toFixed(3)]);
           if (s < -9) { APP.vide = true; return APP; } S[nS] = s; YBs[nS] = rl.dy + f.ya[q]; nS++; if (s - YBs[nS - 1] > need) need = s - YBs[nS - 1]; if (s > -0.05) sol = false; if (nS >= APPS.length) break; } }
       if (!nS) { APP.vide = true; return APP; } for (var k = 0; k < nS; k++) { var g = need + YBs[k] - S[k]; if (g > ec) ec = g; }
-      APP.y = need; APP.ecart = ec; APP.sol = sol; APP.ok = ec <= (sol ? CST.ECART_APPUI_SOL : CST.ECART_APPUI) + 1e-6; return APP; }
+      APP.y = need; APP.ecart = ec; APP.sol = sol; APP.ok = ec <= (sol || surTable ? CST.ECART_APPUI_SOL : CST.ECART_APPUI) + 1e-6;   // sur la table : rebords des boites a carottes (4 cm)
+      return APP; }
     var APPS = new Float64Array(4000), APPY = new Float64Array(4000), APPDBG = null;
     function basReduit(f) { if (f._basR) return f._basR; var L = f.bas, best = [L[0], L[0], L[0], L[0]]; L.forEach(function (q) { if (f.cu[q] < f.cu[best[0]]) best[0] = q; if (f.cu[q] > f.cu[best[1]]) best[1] = q; if (f.cv[q] < f.cv[best[2]]) best[2] = q; if (f.cv[q] > f.cv[best[3]]) best[3] = q; });
       f._basR = best.concat([L[Math.floor(L.length / 2)]]); return f._basR; }
@@ -8335,8 +8342,8 @@
     function finMessage() { if (MSG.base === null || performance.now() - MSG.t < CST.MSG_MS) return; var el = $("deplacer-aide"); if (el && el.textContent === MSG.texte) el.textContent = MSG.base; MSG.base = null; MSG.texte = ""; }
 
     // ------------------------------------------------------------------ preparation d'un deplacement (glisser ou rotation)
-    function saisitRacines(G) { G.contribs = G.racines.map(function (o) { try { CO.saisit(o); } catch (e) {} return contribDe(o); }); }
-    function verifieSortis(G) { for (var i = 0; i < G.contribs.length; i++) { var c = G.contribs[i]; if (c && c.actif) { try { CO.saisit(G.racines[i]); } catch (e) {} } } }   // rasterise de nouveau entre-temps : on le ressort
+    function saisitRacines(G) { G.contribs = G.racines.map(function (o) { try { CO.saisit(o); } catch (e) {} var c = contribDe(o); if (c && c.bouge) c.exact = true; return c; }); }   // v255 : exact = sa vraie forme est deja testee contre le visiteur a chaque pas ; le filet ne le chasse plus pour les boites larges de ses mailles
+    function verifieSortis(G) { for (var i = 0; i < G.contribs.length; i++) { var c = G.contribs[i]; if (c && c.actif) { try { CO.saisit(G.racines[i]); c.exact = true; } catch (e) {} } } }   // rasterise de nouveau entre-temps : on le ressort
     function relacheRacines(G, sauf) { G.racines.forEach(function (o) { if (o !== sauf) { try { CO.lache(o); } catch (e) {} } }); }
     function videSelf() { for (var i = 0; i < selfListe.length; i++) SELF[selfListe[i]] = 0; selfListe.length = 0; }
     function marqueSelf(G) { videSelf(); G.exclus.forEach(function (r) { var P = personneDe(r); if (!P || !P.peauActive || !P.peau || !P.peau.E) return; var E = P.peau.E; for (var q = 0; q < E.n; q++) { SELF[E.c[q]] = 1; selfListe.push(E.c[q]); } }); }
@@ -8346,11 +8353,12 @@
       stats.prepare = { groupe: +(T1 - T0).toFixed(1), saisit: +(T2 - T1).toFixed(1), nettoie: +(T3 - T2).toFixed(1), extra: +(T4 - T3).toFixed(1), fantomes: +(T5 - T4).toFixed(1) };
       var o = m.o; G.x0 = G.x = o.position.x; G.y0 = G.y = o.position.y; G.z0 = G.z = o.position.z; G.r0 = G.r = o.rotation.y; G.basRel = 1e9;
       G.comps.forEach(function (cp) { if (cp.porte) G.basRel = Math.min(G.basRel, cp.rel.dy + cp.f.ymin); }); if (G.basRel > 1e8) G.basRel = G.comps[0].f.ymin; G.niv = G.y + G.basRel;
-      G.surTable = G.k === "knocker" && appuiTable(G.x, G.z) > -9 && Math.abs(appuiTable(G.x, G.z) - G.y) < 0.05; G.comps[0].appuiSolide = G.surTable;
+      G.surTable = G.k === "knocker" && !!lienKnocker && appuiTable(G.x, G.z) > -9;   // v255 : lie a la table = pose dessus (le dossier, plus haut que lui, trompait la mesure de hauteur : il tombait au plancher, a travers la table)
+      G.comps[0].appuiSolide = G.surTable;
       var T6 = performance.now(); G.tolere = tolerance(G); G.tolereQuoi = G.tolere ? nomTouche() : null; G.t1 = 0; G.tBoyaux = 0; stats.prepare.tolerance = +(performance.now() - T6).toFixed(1);
       // le recouvrement de la place d'origine (validee par l'utilisateur) reste toujours permis : on peut y revenir
       var or = m.origine, aOrigine = !or || (Math.abs(G.x - or.x) < 1e-3 && Math.abs(G.z - or.z) < 1e-3 && Math.abs(G.r - or.r) < 1e-4);
-      if (aOrigine && !m._tolOrig) m._tolOrig = G.tol; if (m._tolOrig && m._tolOrig !== G.tol) m._tolOrig.forEach(function (t, cle) { var u = G.tol.get(cle); if (!u) G.tol.set(cle, u = { n: 0, aire: 0, cases: {} }); u.n = Math.max(u.n, t.n); u.aire = Math.max(u.aire || 0, t.aire || 0); u.pen = Math.max(u.pen || 0, t.pen || 0); for (var c in t.cases) u.cases[c] = 1; });
+      if (aOrigine && or && or.y === undefined) { or.y = G.y; if (G.k === "knocker" && lienKnocker) or.lien = { p: lienKnocker.p.clone(), lacet: lienKnocker.lacet }; } if (aOrigine && !m._tolOrig) m._tolOrig = G.tol; if (m._tolOrig && m._tolOrig !== G.tol) m._tolOrig.forEach(function (t, cle) { var u = G.tol.get(cle); if (!u) G.tol.set(cle, u = { n: 0, aire: 0, cases: {} }); u.n = Math.max(u.n, t.n); u.aire = Math.max(u.aire || 0, t.aire || 0); u.pen = Math.max(u.pen || 0, t.pen || 0); for (var c in t.cases) u.cases[c] = 1; });
       if (G.k === "rackOutils") rackBornes(G);
       note("saisie " + G.k + " : " + G.comps.length + " formes, recouvrement de depart " + G.tolere + (G.tolereQuoi ? " (" + G.tolereQuoi + ")" : "")); return G; }
 
@@ -8369,6 +8377,8 @@
       if (G.k === "cloture") { tx = borne(tx, m.lim[0], m.lim[1]); tz = G.z; } else if (G.k === "rackOutils") { tx = borne(tx, m.lim[0], m.lim[1]); tz = G.z; }
       else { tx = borne(tx, CST.LIM[0], CST.LIM[1]); tz = borne(tz, CST.LIM[2], CST.LIM[3]); }
       verifieSortis(G);
+      // v255 : le core knocker se porte a la main : vers la table, sur elle ou en la quittant, on le pose au point vise s'il y tient (sinon il reste ou il est)
+      if (G.k === "knocker") { var ici = G.surTable, la = appuiTable(tx, tz) > -9; if (ici || la) { if (Math.hypot(tx - x, tz - z) < 0.0015) return false; G.surTable = la; if (essaiPose(G, tx, tz, G.r)) { accepte(G, tx, tz, G.r); applique(G); return true; } G.surTable = ici; dit(G, PZ.cause); return false; } }
       for (var it = 0; it < 40 && stats.essais - e0 < CST.ESSAIS_MAX && performance.now() - t0 < CST.BUDGET_MS; it++) {
         if (G.k === "rackOutils") tz = z; var dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz); if (d < 0.0015) break;
         var s = Math.min(1, CST.SOUS_PAS / d);
@@ -8504,6 +8514,9 @@
 
     // ------------------------------------------------------------------ les trois gestes du mode Deplacer
     var D = null;
+    // v255 : un 2e doigt pose sur un autre equipement pendant un glisser remplacait la prise : le premier objet restait ou il etait sans verification de
+    // passage ni retrace des conduits. Tant que le doigt qui tient l'objet est pose, le 2e sert a regarder ou marcher ; doigt perdu : l'objet est depose.
+    var saisitBase = saisit; saisit = function (e) { if (saisi && saisi.id !== e.pointerId) { if (canvas.hasPointerCapture && canvas.hasPointerCapture(saisi.id)) return false; lache(); } return saisitBase(e); };
     function glisse(e) { if (!saisi.libre) { if (Math.hypot(e.clientX - saisi.x0, e.clientY - saisi.y0) < 8) return; saisi.libre = true; }
       var r = canvas.getBoundingClientRect(), m = saisi.m; ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)); rayonSouris.setFromCamera(ndc, cam); if (!rayonSouris.ray.intersectPlane(planSaisie, pSaisie)) return;
       var t0 = performance.now(); if (!D || D.m !== m) { D = prepare(m); if (!D) { message("Préparation des collisions… réessaie dans un instant."); return; } }
@@ -8522,9 +8535,22 @@
       finDeplacement(m); relacheRacines(G, m.o); EXTRA = null; FANT.length = 0; videSelf(); mesure(performance.now() - t0); }
     function tourne(sens) { if (!choisi || choisi.sansTour || D) return; var m = choisi, t0 = performance.now(), G = prepare(m); if (!G) { message("Préparation des collisions… réessaie dans un instant."); return; }
       var r1 = G.r0 + sens * Math.PI / 12, ok = essaiPose(G, G.x0, G.z0, r1);
-      if (!ok) { message(PZ.cause === "recoupe" ? "Rotation impossible : " + nomTouche() + " gêne." : PZ.cause === "vide" ? "Rotation impossible : " + (m.nom || G.k) + " ne serait plus porté." : "Rotation impossible : " + (m.nom || G.k) + " serait à cheval sur un bord."); stats.refus++; }
+      if (!ok) { message(PZ.cause === "recoupe" ? "Rotation impossible : " + quiGene() + "." : PZ.cause === "vide" ? "Rotation impossible : " + (m.nom || G.k) + " ne serait plus porté." : "Rotation impossible : " + (m.nom || G.k) + " serait à cheval sur un bord."); stats.refus++; }
       else { accepte(G, G.x0, G.z0, r1); applique(G); var v = verifieAcces(G); if (!v.ok) { G.x = G.x0; G.y = G.y0; G.z = G.z0; G.r = G.r0; applique(G); message(v.quoi === "visiteur" ? "Rotation refusée : tu ne pourrais plus revenir au départ." : "Rotation refusée : elle fermerait " + v.quoi + "."); stats.refus++; } }
       finDeplacement(m); relacheRacines(G, m.o); EXTRA = null; FANT.length = 0; videSelf(); mesure(performance.now() - t0); }
+    // v255 : « Remettre en place » : l'equipement choisi revient a sa place et a son angle du debut (memes verifications que le glisser ; refuse si la place est prise)
+    function quiGene() { var n = nomTouche(); return n === "toi" ? "tu es dans le chemin" : n + (/^les /.test(n) ? " gênent" : " gêne"); }
+    function deplace(m) { var or = m && m.origine, o = m && m.o; if (or && or.lien) return !lienKnocker || lienKnocker.p.distanceTo(or.lien.p) > 0.003 || Math.abs(lienKnocker.lacet - or.lien.lacet) > 1e-3; return !!or && (Math.abs(o.position.x - or.x) > 0.003 || Math.abs(o.position.z - or.z) > 0.003 || Math.abs(Math.atan2(Math.sin(o.rotation.y - or.r), Math.cos(o.rotation.y - or.r))) > 1e-3); }
+    function remet() { if (!choisi || D || saisi || !deplace(choisi)) return false; var m = choisi, or = m.origine, nom = m.nom || cleDe(m), G = prepare(m); if (!G) { message("Préparation des collisions… réessaie dans un instant."); return false; }
+      var t = mobiles.table, x = or.x, z = or.z, a = or.r, y = or.y, ok, v = null;
+      if (or.lien && t && visibleMobile(t)) { var q = t.o.localToWorld(or.lien.p.clone()); x = q.x; y = q.y; z = q.z; a = t.o.rotation.y + or.lien.lacet; ok = true; }   // le core knocker : sa place est sur la table, ou qu'elle soit
+      else { ok = essaiPose(G, x, z, a); if (y === undefined || Math.abs(PZ.y - y) > 0.1) y = PZ.y; }
+      PZ.z = z; if (!ok) message("Pas remis en place : " + (PZ.cause === "recoupe" ? quiGene() + "." : nom + " ne serait plus bien porté."));
+      else { PZ.y = y; accepte(G, x, z, a); applique(G); v = verifieAcces(G); if (!v.ok) { ok = false; G.x = G.x0; G.y = G.y0; G.z = G.z0; G.r = G.r0; applique(G); message(v.msg); } else message(maj1(nom) + " : de retour à sa place."); }
+      if (!ok) stats.refus++; finDeplacement(m); relacheRacines(G, m.o); EXTRA = null; FANT.length = 0; videSelf(); majRemet(); return ok; }
+    var btnRemet = null; function majRemet() { if (btnRemet) { var non = !modeDeplacer || !!saisi || !deplace(choisi); if (btnRemet.disabled !== non) btnRemet.disabled = non; } }
+    (function () { var g = $("btn-tourne-g"); if (!g || !g.parentNode) return; var d = document.createElement("div"); d.className = "nav"; btnRemet = document.createElement("button"); btnRemet.id = "btn-remet"; btnRemet.type = "button"; btnRemet.disabled = true; btnRemet.textContent = "Remettre en place"; btnRemet.addEventListener("click", remet);
+      d.appendChild(btnRemet); g.parentNode.parentNode.insertBefore(d, g.parentNode.nextSibling); })();
     // ------------------------------------------------------------------ conduits hydrauliques retraces (OBJ-COND)
     // Carte de 5 cm (grille GR des conduits) : case bloquee s'il y a du solide entre l'appui et 10 cm au-dessus, une marche qui monte dans la case,
     // ou pas d'appui au niveau du plancher (bord, sol de la galerie, escalier). Les objets en cours de pose comptent par leurs boites orientees.
@@ -8679,7 +8705,7 @@
 
     // ------------------------------------------------------------------ chaque image : messages, formes preparees une fois, rack a outils plaque
     var imgN = 0;
-    function image() { var t0 = performance.now(); imgN++; finMessage(); suite(); if (RJ) pasRetrace(CST.BOYAUX_TRANCHE_MS); var d = performance.now() - t0; if (!(d <= stats.imageMaxMs)) stats.imageMaxMs = +d.toFixed(2); if (imgN % 20 !== 0 || typeof etape === "undefined" || etape < ETAPE_EQ) return;
+    function image() { var t0 = performance.now(); imgN++; finMessage(); suite(); majRemet(); if (RJ) pasRetrace(CST.BOYAUX_TRANCHE_MS); var d = performance.now() - t0; if (!(d <= stats.imageMaxMs)) stats.imageMaxMs = +d.toFixed(2); if (imgN % 20 !== 0 || typeof etape === "undefined" || etape < ETAPE_EQ) return;
       Object.keys(mobiles).forEach(function (k) { if (!FORMES[k] && visibleMobile(mobiles[k])) formeMobile(k); });
       if (!FORMES.chaise) formeChaise(); if (!FORMES.operateur && POSTE && POSTE.op) { var P = personneDe(POSTE.op); if (P && (P.ajuste || imgN > 1800)) formeOperateur(); }
       if (SUIVI.pret) ["console", "groupe", "foreuse"].forEach(function (k) { var m = mobiles[k], o = SUIVI.orig && SUIVI.orig[k]; if (ORIGY[k] === undefined && m && o && Math.hypot(m.o.position.x - o.x, m.o.position.z - o.z) < 0.005) ORIGY[k] = m.o.position.y; if (FORMES["bouts_" + k] === undefined && ORIGY[k] !== undefined) formeBouts(k); });
@@ -8688,7 +8714,7 @@
       if (!D && !RJ && SUIVI.pret) { var ka = ["console", "groupe", "foreuse"][(imgN / 20 | 0) % 3], bf = BFC[ka]; if (mobiles[ka] && (!bf || bf.sig !== sigBouts(ka))) coucheBoutsFixes(ka); } }
 
     // ------------------------------------------------------------------ interface (page et outils de mesure)
-    var api = { erreurs: 0, CST: CST, stats: stats, formes: FORMES, glisse: glisse, lache: lache, tourne: tourne, image: image, retraceBoyaux: retraceBoyaux, retraceBoyauxDirect: retraceBoyauxDirect, retraceEnCours: function () { return !!RJ; },
+    var api = { erreurs: 0, CST: CST, stats: stats, formes: FORMES, glisse: glisse, lache: lache, tourne: tourne, remet: remet, image: image, retraceBoyaux: retraceBoyaux, retraceBoyauxDirect: retraceBoyauxDirect, retraceEnCours: function () { return !!RJ; },
       appuiPoint: function (x, z) { var s = K.appuiPoint(x, z, 2.0); return s < -9 ? solGalerieEn(x, z) : s; },
       periodeBoyaux: function () { return D ? CST.BOYAUX_MS : 120; },
       // glisser simule : le doigt va droit vers la cible (pas de 3 cm), puis reste dessus ; meme code que le vrai glisser
@@ -19985,7 +20011,7 @@
       S.position.copy(vG.set(C.g[0], C.g[1], C.g[2]).applyQuaternion(S.quaternion).negate().add(vM)); S.visible = true; }
     I.prepare(function () { var mc = mobiles.coffre; if (!mc || !mc.o) return false; var LS = I.coffreListe; if (LS && LS.ACTIF !== false && I.etat.coffreListe === "attente") return false;   // la liste du coffre se prepare encore
       var r = mc.o, c = r.getObjectByName("SM_Coffre_Contenu"), t = r.getObjectByName("SM_Coffre_Tiroir"); if (!c || !t || !t.geometry) return false;
-      R = r; contenu = c; tiroir = t; tiroir0 = t.position.clone(); S = creeScie(); gm = new THREE.Group(); gm.name = "Scie_portee"; gm.userData.lumContact = true   /* v242 : hors du module des collisions, comme le pistolet tenu (v239) : gm ne bouge pas, la scie bouge dedans, la grille gardait la scie la ou on l avait prise (mur invisible) */; scene.add(gm); gt = new THREE.Group(); gt.name = "Scie_au_tiroir"; gt.matrixAutoUpdate = false; scene.add(gt);
+      R = r; contenu = c; tiroir = t; tiroir0 = t.position.clone(); S = creeScie(); gm = new THREE.Group(); gm.name = "Scie_portee"; gm.userData.lumContact = true   /* v242 : hors du module des collisions, comme le pistolet tenu (v239) : gm ne bouge pas, la scie bouge dedans, la grille gardait la scie la ou on l avait prise (mur invisible) */; scene.add(gm); gt = new THREE.Group(); gt.name = "Scie_au_tiroir"; gt.matrixAutoUpdate = false; gt.userData.lumContact = true; scene.add(gt);
       // place dans le tiroir : a plat sur le flanc, lame le long du tiroir, au milieu du bac (boite de la scie et bac du tiroir mesures ici)
       var bs = new THREE.Box3(), bt, inv = new THREE.Matrix4(); S.updateMatrixWorld(true); S.traverse(function (x) { if (!x.isMesh) return; x.geometry.computeBoundingBox(); bs.union(x.geometry.boundingBox.clone().applyMatrix4(x.matrixWorld)); });
       R.updateWorldMatrix(true, true); inv.copy(R.matrixWorld).invert(); t.geometry.computeBoundingBox(); bt = t.geometry.boundingBox.clone().applyMatrix4(t.matrixWorld).applyMatrix4(inv);
@@ -20153,7 +20179,7 @@
           if (ancien !== e.geo0 && ancien !== e.o.geometry) ancien.dispose(); }); majTrace(); }
       function coupeFaite() { for (var i = 0; i <= N; i++) if (d[i] > 0.004) return true; return false; }
       // ---- ce qui suit le plancher sans entrer dans ses collisions : scie, trace du contour
-      var gs = new THREE.Group(); gs.name = "Scie_plancher_secondaire"; gs.matrixAutoUpdate = false; scene.add(gs);
+      var gs = new THREE.Group(); gs.name = "Scie_plancher_secondaire"; gs.matrixAutoUpdate = false; gs.userData.lumContact = true   /* v255 : hors des collisions, comme annonce ci-dessus (chants coupes, trait, scie) */; scene.add(gs);
       var qRepos = new THREE.Quaternion().setFromAxisAngle(HAUT, 200 * Math.PI / 180).multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI / 2)), pRepos = V3(K.REPOS[0], YT + K.REPOS[1], K.REPOS[2]);
       var jaune = new THREE.MeshBasicMaterial({ color: 0xffe14a, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), noirTrace = new THREE.MeshBasicMaterial({ color: 0x0d0e10, toneMapped: false }), trace = new THREE.Group(); gs.add(trace); trace.visible = false;
       // repere rouge : rouge franc dans un cadre blanc (le rouge du rendu de tons se confondait avec la peinture rouge du bord)
@@ -21864,7 +21890,7 @@
     var anneau = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.27, 40), mRep), fond = new THREE.Mesh(new THREE.CircleGeometry(0.2, 40), mFond), forme = new THREE.Shape();
     forme.moveTo(0, 0.5); forme.lineTo(0.2, 0.12); forme.lineTo(0.07, 0.15); forme.lineTo(0.07, -0.1); forme.lineTo(-0.07, -0.1); forme.lineTo(-0.07, 0.15); forme.lineTo(-0.2, 0.12); forme.closePath();
     var fleche = new THREE.Mesh(new THREE.ShapeGeometry(forme), mRep); [fond, anneau, fleche].forEach(function (m, i) { m.rotation.x = -Math.PI / 2; m.renderOrder = 990 + i; m.frustumCulled = false; rep.add(m); });
-    rep.visible = false; rep.name = "Repere_Vol_Oiseau"; scene.add(rep);
+    rep.visible = false; rep.name = "Repere_Vol_Oiseau"; rep.userData.lumContact = true   /* v255 : hors des collisions (la carte d acces etait refaite a chaque vol) */; scene.add(rep);
     var caches = [], murs = [], bb = new THREE.Box3(), cv = new THREE.Vector3(), vCible = new THREE.Vector3(), vPos = new THREE.Vector3(), qVol = new THREE.Quaternion(), mVol = new THREE.Matrix4(), HAUT = new THREE.Vector3(0, 1, 0);
     var sauve = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 68, near: 0.08, far: 60, fn: 10, ff: 28 }, montre = [];
     function inventaire() { caches = []; murs = []; scene.updateMatrixWorld(true);
