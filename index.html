@@ -18659,7 +18659,7 @@
       // v249 (revue complete) : pistolet branche, la fiche de pompage (#graisse194) se posait sur la liste de la ronde (meme coin, a droite) et la liste
       // se lisait au travers : la liste se replie le temps du pompage, il reste la barre du titre (compte des arrets)
       "body.graisse194 #ronde213 ul,body.graisse194 #ronde213 .r-barre{display:none}",
-      "@media (max-width:699px){#ronde213{width:min(240px,calc(100vw - 24px));font-size:12px}#ronde213.replie{width:auto}#ronde213 .r-long{display:none}#ronde213 ul{max-height:42vh}}"].join("\n"); document.head.appendChild(st);
+      "@media (max-width:699px){#ronde213{width:min(240px,calc(100vw - 24px));font-size:12px}#ronde213.replie{width:auto}#ronde213 .r-long{display:none}#ronde213 ul{max-height:42vh}#ronde213 .r-x{position:relative}#ronde213 .r-x::before{content:'';position:absolute;inset:-9px}}"].join("\n"); document.head.appendChild(st);
     var el = document.createElement("div"); el.id = "ronde213"; el.hidden = true; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Ronde d'entretien");
     var ICO_T = '<svg viewBox="0 0 24 30" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="22.6" rx="3" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/><path d="M8.6 3.2h6.8v3.2H8.6z" fill="#fff"/><path d="M7.4 14.6l3 3 6.2-6.4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     function compte() { var n = 0; ARRETS.forEach(function (a) { if (fait(a)) n++; }); return n; }
@@ -18679,7 +18679,9 @@
     el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-a]") : null; if (!t) return;
       if (t.getAttribute("data-a") === "ferme") { K.arrete(); return; } K.replie = !K.replie; dessine(); });
     document.body.appendChild(el);
-    function place() { var hd = document.getElementById("haut-droit"), y = 96; try { if (hd && hd.offsetParent !== null) { var r = hd.getBoundingClientRect(); if (r.bottom > 0) y = Math.round(r.bottom + 10); } } catch (e) {} el.style.top = y + "px"; }
+    function place() { var hd = document.getElementById("haut-droit"), y = 96; try { if (hd && hd.offsetParent !== null) { var r = hd.getBoundingClientRect(); if (r.bottom > 0) y = Math.round(r.bottom + 10); }
+        // v255 : telephone, sous les plaques du haut (hors ligne, nouvelle version) au lieu de les chevaucher
+        if (innerWidth < 700) document.querySelectorAll("#haut-gauche > .plaque").forEach(function (q) { var b = q.getBoundingClientRect(); if (b.height > 20 && b.bottom + 8 > y && b.bottom < innerHeight * 0.6) y = Math.round(b.bottom + 8); }); } catch (e) {} el.style.top = y + "px"; }
     K.demarre = function () { if (!poseReperes() && !poses) { I.message("La ronde se fait une fois l'équipement en place.", 4000); return false; }
       if (!K.actif) { K.actif = true; K.replie = doigt && innerWidth < 700; K.bilan.debut = K.bilan.debut || new Date().toISOString(); }
       el.hidden = false; dernier = ""; place(); dessine();
