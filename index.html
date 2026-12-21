@@ -19317,7 +19317,7 @@
     var centreFil = new THREE.Vector3(), vuFil = true;
     function majFilets(n) { if (!FIL.prefixe) return; var c = FIL.prefixe[Math.max(0, Math.min(FIL.prefixe.length - 1, n))]; FIL.pins.count = FIL.boites.count = c; FIL.pins.visible = FIL.boites.visible = c > 0 && vuFil; }
     I.anime(function () { if (!FIL.pins || typeof cam === "undefined") return; FIL.pins.geometry.boundingSphere.center && centreFil.copy(FIL.pins.geometry.boundingSphere.center).applyMatrix4(rack.matrixWorld);
-      var pres = cam.getWorldPosition(v).distanceTo(centreFil) < FIL.PORTEE + FIL.pins.geometry.boundingSphere.radius; if (pres !== vuFil) { vuFil = pres; majFilets(K.n); } });
+      var pres = !(I.rackInstallation && I.rackInstallation.ouvert) /* v255 : ses etapes ont leurs propres tiges */ && cam.getWorldPosition(v).distanceTo(centreFil) < FIL.PORTEE + FIL.pins.geometry.boundingSphere.radius; if (pres !== vuFil) { vuFil = pres; majFilets(K.n); } });
     // ---- nombre de tiges
     var tCol = 0;
     function regle(n) { if (!tiges.length) return false; n = Math.max(0, Math.min(K.capacite, Math.round(+n || 0))); if (n === K.n) return true; K.n = n;
