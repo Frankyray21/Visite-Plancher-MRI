@@ -2101,13 +2101,31 @@
   function avsIndex() { var t = performance.now(); if (AVS.etape === etape && t - AVS.t < 500 && AVS.n === maillesPlancher.length) return; AVS.t = t; AVS.etape = etape; AVS.n = maillesPlancher.length; AVS.boites.length = 0;
     for (var i = 0; i < maillesPlancher.length; i++) { var o = maillesPlancher[i], g = o.geometry; if (!g || !g.attributes || !g.attributes.position) continue; if (!g.boundingBox) g.computeBoundingBox();
       (o.userData.avsB || (o.userData.avsB = new THREE.Box3())).copy(g.boundingBox).applyMatrix4(o.matrixWorld); AVS.boites.push(o); } }
+  // v255 : une grosse maille (le sol du modele : 2 628 triangles) etait relue en entier a chaque rayon ; les 25 rayons de t5bPlafond, 10 fois
+  // par seconde, faisaient une image longue sur six. Ses triangles sont ranges une fois en cases de AVS_CASE m vues de haut : le rayon vertical
+  // ne lit que sa case, par le meme code de three.js sur les memes sommets et dans le meme ordre (memes hauteurs exactement). Une maille
+  // deplacee ou retouchee est relue en entier, puis rangee a nouveau quand elle n'a plus bouge pendant 50 rayons.
+  var AVS_CASE = 0.25, AVS_GROS = 300, avsRanges = new WeakMap();
+  function avsMaille(o, x, z) { var g = o.geometry, p = g.attributes.position, ix = g.index, nb = (ix ? ix.count : p.count) / 3;
+    if (nb < AVS_GROS || p.isInterleavedBufferAttribute || p.count > 65535 || o.isSkinnedMesh || g.morphAttributes.position || Array.isArray(o.material) || g.drawRange.start || g.drawRange.count !== Infinity || o.raycast !== THREE.Mesh.prototype.raycast) return o;
+    var R = avsRanges.get(o), e = o.matrixWorld.elements, i, k, a, b;
+    if (!R || R.g !== g || R.p !== p || R.pv !== p.version || R.ix !== ix || R.iv !== (ix ? ix.version : 0) || !R.m.equals(o.matrixWorld)) { avsRanges.set(o, { g: g, p: p, pv: p.version, ix: ix, iv: ix ? ix.version : 0, m: o.matrixWorld.clone(), vu: 0, cases: null }); return o; }
+    if (!R.cases) { if (++R.vu < 50) return o; R.cases = new Map();
+      for (i = 0; i < nb; i++) { var x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (k = 0; k < 3; k++) { a = ix ? ix.getX(i * 3 + k) : i * 3 + k; var px = p.getX(a), py = p.getY(a), pz = p.getZ(a), wx = e[0] * px + e[4] * py + e[8] * pz + e[12], wz = e[2] * px + e[6] * py + e[10] * pz + e[14];
+          if (wx < x0) x0 = wx; if (wx > x1) x1 = wx; if (wz < z0) z0 = wz; if (wz > z1) z1 = wz; }
+        for (a = Math.floor((x0 - 1e-3) / AVS_CASE); a <= Math.floor((x1 + 1e-3) / AVS_CASE); a++) for (b = Math.floor((z0 - 1e-3) / AVS_CASE); b <= Math.floor((z1 + 1e-3) / AVS_CASE); b++) { k = a * 65536 + b; var L = R.cases.get(k); if (!L) R.cases.set(k, L = []); L.push(i); } } }
+    k = Math.floor(x / AVS_CASE) * 65536 + Math.floor(z / AVS_CASE); var C = R.cases.get(k); if (!C) return null;
+    if (!C.isMesh) { var T = new Uint16Array(C.length * 3); for (i = 0; i < C.length; i++) for (a = 0; a < 3; a++) T[i * 3 + a] = ix ? ix.getX(C[i] * 3 + a) : C[i] * 3 + a;
+      if (!g.boundingSphere) g.computeBoundingSphere(); var gc = new THREE.BufferGeometry(); gc.setAttribute("position", p); gc.setIndex(new THREE.BufferAttribute(T, 1)); gc.boundingBox = g.boundingBox; gc.boundingSphere = g.boundingSphere;
+      C = new THREE.Mesh(gc, o.material); C.matrixWorld = o.matrixWorld; R.cases.set(k, C); }   // jamais dessinee ni ajoutee a la scene
+    C.material = o.material; return C; }
   // premiere matiere sous (x, z) entre yh et yb : AVS.r = { y, plat, gal (sol de la galerie) } ou null (rien : vide)
   function avsRayon(x, z, yh, yb) { var best = -1e9, plat = true, gal = true, g = solGalerieEn(x, z);
     if (g <= yh && g >= yb) best = g;
     for (var i = 0; i < AVS.boites.length; i++) { var o = AVS.boites[i], b = o.userData.avsB;
       if (x < b.min.x || x > b.max.x || z < b.min.z || z > b.max.z || b.min.y > yh || b.max.y < yb || b.max.y <= best) continue;
       if (!visibleDansScene(o)) continue; AVS.o.set(x, yh, z); AVS.rc.set(AVS.o, AVS.bas); AVS.rc.far = yh - yb; AVS.nRay++;
-      var ts = AVS.rc.intersectObject(o, false); if (!ts.length || ts[0].point.y <= best) continue;
+      var om = avsMaille(o, x, z); if (!om) continue; var ts = AVS.rc.intersectObject(om, false); if (!ts.length || ts[0].point.y <= best) continue;
       best = ts[0].point.y; gal = false; var f = ts[0].face; plat = !f || AVS.nv.copy(f.normal).applyMatrix3(AVS.nm.getNormalMatrix(o.matrixWorld)).normalize().y > AVS_PLAT; }
     if (best < -1e8) return null; AVS.r.y = best; AVS.r.plat = plat; AVS.r.gal = gal; return AVS.r; }
   // Hauteur ou poser la semelle d'un pied (cheville projetee en x, z ; pointe vers le cap ; parti d'un appui a la hauteur yRef). AVS.p
@@ -2919,6 +2937,13 @@
   function socleBloque(dx, dz) { if (!etat.haut || !AVM_ACTIF) return; if (avatar && AVM_CAP) { AVM.tBloque = performance.now(); AVM.v = 0; return; } if (AVM_GLISSE) avmGlisse(dx, dz); }
   function socleBorne(x, z) { if (COLLISIONS) return COLLISIONS.borne(x, z); return [Math.max(LIM.x0, Math.min(LIM.x1, x)), Math.max(LIM.z0, Math.min(LIM.z1, z))]; }
   function socleAvance(nx, nz, dt) { if (COLLISIONS) { var dxv = nx - etat.x, dzv = nz - etat.z; /* patch_integration_v49.js : un pas nul n'est pas un pas refuse */ if (Math.abs(dxv) + Math.abs(dzv) > 1e-6 && !(COLLISIONS.avance(dxv, dzv) > 1e-6)) socleBloque(dxv, dzv); return; } if (passage(etat.x, etat.z, nx, nz)) { etat.x = nx; etat.z = nz; } else if (passage(etat.x, etat.z, nx, etat.z)) etat.x = nx; else if (passage(etat.x, etat.z, etat.x, nz)) etat.z = nz; else socleBloque(nx - etat.x, nz - etat.z); }
+  // v255 : menu rouvert en cours de visite, ou lecteur video ouvert : la page opaque cache toute la scene, qui se dessinait quand meme a pleine
+  // cadence derriere elle (chaleur, pile, video saccadee sur tablette). Apres 3 s la scene n'est plus dessinee ; elle l'est de nouveau a l'image
+  // meme ou la page se ferme, ou des qu'une carte est choisie. Jamais avant la fin de la mesure de fluidite ni a la premiere arrivee
+  // (les nuanceurs s'y preparent). scene.updateMatrixWorld() : le dessin le faisait, les autres modules comptent dessus.
+  var tMenu = 0, dessinCoupe = false;
+  function menuCouvre(t) { var A = window.__accueil, V = window.__video203, m = fluidite.fait && ((V && V.ouvert) || (A && A.ouvert && A.entrees > 0)) && !(A && A.choix);
+    if (!m) tMenu = 0; else if (!tMenu) tMenu = t; return dessinCoupe = !!m && t - tMenu > 3000; }
   function boucle(t) {
     var brut = (t - dernier) / 1000, dt = Math.min(0.05, brut); dernier = t;
     if (fluidite.depart && t > fluidite.depart && !fluidite.fait) { fluidite.n++; if (fluidite.n === 1) fluidite.ech = []; fluidite.ech.push(brut); fluidite.somme += brut; if (fluidite.n >= 100) { fluidite.fait = true; fluidite.moyenne = fluidite.somme / fluidite.n;
@@ -2962,7 +2987,8 @@
     // calculee avec la camera de l'image d'avant : 2 a 4 cm de retard a 60 images/s en marchant et en tournant, le double ou plus sur telephone,
     // et un ecart qui change a chaque image : le pistolet tremblait devant les yeux. window.__avantRendu : fonctions(dt) appelees juste avant le dessin.
     var AR231 = window.__avantRendu; if (AR231) for (var iAR = 0; iAR < AR231.length; iAR++) { try { AR231[iAR](dt); } catch (eAR) {} }
-    if (window.__tablette226 && window.__tablette226.ouvert) {}   /* v226 : tablette ouverte, la scene ne se redessine pas (l'app des procedures charge plus vite, pile epargnee) */
+    if (menuCouvre(t)) scene.updateMatrixWorld();
+    else if (window.__tablette226 && window.__tablette226.ouvert) {}   /* v226 : tablette ouverte, la scene ne se redessine pas (l'app des procedures charge plus vite, pile epargnee) */
     else if (!(window.__vol201 && window.__vol201.actif && window.__vol201.rend(dt))) renderer.render(scene, cam); requestAnimationFrame(boucle);   // v201 : vue a vol d'oiseau (inter_vol_oiseau.js)
   }
   // ---------------------------------------------------------------- Scene : roche fine, poussiere, son, cles du garde-corps (patch_scene.js)
@@ -7024,7 +7050,7 @@
       if (MG.aJeter && k >= MG.kJeter) { RC.octets -= octetsReleve(MG.aJeter); ["c", "n", "o"].forEach(function (c) { MG.aJeter[c].dispose(); }); MG.aJeter = null; note("releve 1K libere"); }
       // gardes propres a la mediane (pas a la moyenne : les a-coups de chargement ne comptent pas) : parallaxe d'abord, puis version simplifiee
       if (RC.fin && RC.garde === null && typeof fluidite !== "undefined" && fluidite.fait && !fluidite.allege && (ROC.GARDE_MEDIANE > 0 || ROC.GARDE_PARALLAXE > 0)) { if (!G.debut) G.debut = t + 3000;
-        if (t > G.debut && brut > 0 && brut < 0.25 && !document.hidden) G.e.push(brut);
+        if (t > G.debut && brut > 0 && brut < 0.25 && !document.hidden && !dessinCoupe) G.e.push(brut);
         if (G.e.length >= 120) { var s = G.e.slice().sort(function (a, b) { return a - b; }), med = s[60]; (RC.gardes = RC.gardes || []).push(+(med * 1000).toFixed(1));
           if (pomActif() && ROC.GARDE_PARALLAXE > 0 && med > ROC.GARDE_PARALLAXE) { RC.sansPom = "mediane " + (med * 1000).toFixed(1) + " ms"; reprend("parallaxe coupee (" + RC.sansPom + ")"); G.e = []; G.debut = t + 3000; }
           else { RC.garde = +(med * 1000).toFixed(1); if (ROC.GARDE_MEDIANE > 0 && med > ROC.GARDE_MEDIANE) simplifie("mediane " + RC.garde + " ms"); } } }
