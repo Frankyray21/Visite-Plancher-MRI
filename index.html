@@ -19908,7 +19908,7 @@
       S.position.copy(vG.set(C.g[0], C.g[1], C.g[2]).applyQuaternion(S.quaternion).negate().add(vM)); S.visible = true; }
     I.prepare(function () { var mc = mobiles.coffre; if (!mc || !mc.o) return false; var LS = I.coffreListe; if (LS && LS.ACTIF !== false && I.etat.coffreListe === "attente") return false;   // la liste du coffre se prepare encore
       var r = mc.o, c = r.getObjectByName("SM_Coffre_Contenu"), t = r.getObjectByName("SM_Coffre_Tiroir"); if (!c || !t || !t.geometry) return false;
-      R = r; contenu = c; tiroir = t; tiroir0 = t.position.clone(); S = creeScie(); gm = new THREE.Group(); gm.name = "Scie_portee"; gm.userData.lumContact = true   /* v242 : hors du module des collisions, comme le pistolet tenu (v239) : gm ne bouge pas, la scie bouge dedans, la grille gardait la scie la ou on l avait prise (mur invisible) */; scene.add(gm); gt = new THREE.Group(); gt.name = "Scie_au_tiroir"; gt.matrixAutoUpdate = false; scene.add(gt);
+      R = r; contenu = c; tiroir = t; tiroir0 = t.position.clone(); S = creeScie(); gm = new THREE.Group(); gm.name = "Scie_portee"; gm.userData.lumContact = true   /* v242 : hors du module des collisions, comme le pistolet tenu (v239) : gm ne bouge pas, la scie bouge dedans, la grille gardait la scie la ou on l avait prise (mur invisible) */; scene.add(gm); gt = new THREE.Group(); gt.name = "Scie_au_tiroir"; gt.matrixAutoUpdate = false; gt.userData.lumContact = true; scene.add(gt);
       // place dans le tiroir : a plat sur le flanc, lame le long du tiroir, au milieu du bac (boite de la scie et bac du tiroir mesures ici)
       var bs = new THREE.Box3(), bt, inv = new THREE.Matrix4(); S.updateMatrixWorld(true); S.traverse(function (x) { if (!x.isMesh) return; x.geometry.computeBoundingBox(); bs.union(x.geometry.boundingBox.clone().applyMatrix4(x.matrixWorld)); });
       R.updateWorldMatrix(true, true); inv.copy(R.matrixWorld).invert(); t.geometry.computeBoundingBox(); bt = t.geometry.boundingBox.clone().applyMatrix4(t.matrixWorld).applyMatrix4(inv);
@@ -20076,7 +20076,7 @@
           if (ancien !== e.geo0 && ancien !== e.o.geometry) ancien.dispose(); }); majTrace(); }
       function coupeFaite() { for (var i = 0; i <= N; i++) if (d[i] > 0.004) return true; return false; }
       // ---- ce qui suit le plancher sans entrer dans ses collisions : scie, trace du contour
-      var gs = new THREE.Group(); gs.name = "Scie_plancher_secondaire"; gs.matrixAutoUpdate = false; scene.add(gs);
+      var gs = new THREE.Group(); gs.name = "Scie_plancher_secondaire"; gs.matrixAutoUpdate = false; gs.userData.lumContact = true   /* v255 : hors des collisions, comme annonce ci-dessus (chants coupes, trait, scie) */; scene.add(gs);
       var qRepos = new THREE.Quaternion().setFromAxisAngle(HAUT, 200 * Math.PI / 180).multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI / 2)), pRepos = V3(K.REPOS[0], YT + K.REPOS[1], K.REPOS[2]);
       var jaune = new THREE.MeshBasicMaterial({ color: 0xffe14a, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), noirTrace = new THREE.MeshBasicMaterial({ color: 0x0d0e10, toneMapped: false }), trace = new THREE.Group(); gs.add(trace); trace.visible = false;
       // repere rouge : rouge franc dans un cadre blanc (le rouge du rendu de tons se confondait avec la peinture rouge du bord)
@@ -21787,7 +21787,7 @@
     var anneau = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.27, 40), mRep), fond = new THREE.Mesh(new THREE.CircleGeometry(0.2, 40), mFond), forme = new THREE.Shape();
     forme.moveTo(0, 0.5); forme.lineTo(0.2, 0.12); forme.lineTo(0.07, 0.15); forme.lineTo(0.07, -0.1); forme.lineTo(-0.07, -0.1); forme.lineTo(-0.07, 0.15); forme.lineTo(-0.2, 0.12); forme.closePath();
     var fleche = new THREE.Mesh(new THREE.ShapeGeometry(forme), mRep); [fond, anneau, fleche].forEach(function (m, i) { m.rotation.x = -Math.PI / 2; m.renderOrder = 990 + i; m.frustumCulled = false; rep.add(m); });
-    rep.visible = false; rep.name = "Repere_Vol_Oiseau"; scene.add(rep);
+    rep.visible = false; rep.name = "Repere_Vol_Oiseau"; rep.userData.lumContact = true   /* v255 : hors des collisions (la carte d acces etait refaite a chaque vol) */; scene.add(rep);
     var caches = [], murs = [], bb = new THREE.Box3(), cv = new THREE.Vector3(), vCible = new THREE.Vector3(), vPos = new THREE.Vector3(), qVol = new THREE.Quaternion(), mVol = new THREE.Matrix4(), HAUT = new THREE.Vector3(0, 1, 0);
     var sauve = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 68, near: 0.08, far: 60, fn: 10, ff: 28 }, montre = [];
     function inventaire() { caches = []; murs = []; scene.updateMatrixWorld(true);
