@@ -134,8 +134,7 @@ public class MainActivity extends Activity {
         };
         web.setWebChromeClient(chrome);
 
-        if (etat != null) web.restoreState(etat);
-        else web.loadUrl(DEPART);
+        if (etat == null || web.restoreState(etat) == null) web.loadUrl(DEPART); // état sans page : départ normal, pas un écran vide
     }
 
     // ---- fichiers de l'APK
@@ -284,7 +283,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (vuePleinEcran != null) { chrome.onHideCustomView(); return; }
         if (web.canGoBack()) { web.goBack(); return; }
-        super.onBackPressed();
+        moveTaskToBack(true); // v255 : avant Android 12, super.onBackPressed() fermait l'activité et la partie en cours était perdue
     }
 
     @Override

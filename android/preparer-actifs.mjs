@@ -62,7 +62,7 @@ const LISTE = JSON.parse(sw.match(/const LISTE = (\[.*?\]);/)[1]);
 const EXTERNES = JSON.parse(sw.match(/const EXTERNES = (\[.*?\]);/)[1]);
 const POLICES = JSON.parse(sw.match(/const POLICES = ("[^"]*"|null);/)[1]);
 const fichiersSite = LISTE.map((f) => f.u);
-for (const d of ['video']) for (const n of fs.readdirSync(path.join(DEPOT, d))) fichiersSite.push(d + '/' + n);
+for (const d of ['video']) for (const n of fs.readdirSync(path.join(DEPOT, d))) if (!fichiersSite.includes(d + '/' + n)) fichiersSite.push(d + '/' + n);
 let octetsSite = 0;
 for (const u of fichiersSite) {
   let buf = fs.readFileSync(path.join(DEPOT, u));

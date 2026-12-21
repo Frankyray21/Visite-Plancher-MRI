@@ -15,8 +15,6 @@ const CACHE = PREFIXE + VERSION + "-" + LISTE.find((f) => f.u === "index.html").
 const EXTERNES = ["https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegmentsGeometry.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineMaterial.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegments2.js"];    // scripts servis par un CDN (three.js)
 const POLICES = "https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap";      // feuille de style des polices (ou null)
 const INDEX = "__index";
-const ESSAI = String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8);   // une installation = un essai ; apres un echec, plus aucun message de progression
-let abandonne = false;
 
 const adresse = (u) => new URL(u, self.registration.scope).href;
 async function dit(m) { try { const cl = await self.clients.matchAll({ includeUncontrolled: true, type: "window" }); for (const c of cl) c.postMessage(m); } catch (e) {} }
@@ -24,45 +22,58 @@ async function dit(m) { try { const cl = await self.clients.matchAll({ includeUn
 async function empreinte(buf) { const d = await crypto.subtle.digest("SHA-256", buf); return Array.from(new Uint8Array(d)).map((x) => x.toString(16).padStart(2, "0")).join(""); }
 // D'abord le cache HTTP du navigateur (ce que la page vient de charger n'est pas retéléchargé), sinon le réseau ; le contenu doit être exactement
 // celui de cette version (taille et empreinte), sinon l'installation échoue et sera reprise à la prochaine ouverture.
+// v255 : une coupure passagère ne fait plus échouer toute l'installation : le fichier est redemandé deux fois avant d'abandonner.
 async function charge(url, f) {
+  for (let n = 1; ; n++) { try { return await chargeUneFois(url, f); } catch (e) { if (n >= 3 || e.contenu) throw e; await new Promise((ok) => setTimeout(ok, 1500 * n)); } }
+}
+async function chargeUneFois(url, f) {
   for (const mode of ["default", "reload"]) {
     const r = await fetch(url, { cache: mode }); if (!r.ok) { if (mode === "reload") throw new Error(f.u + " : " + r.status); continue; }
     const buf = await r.arrayBuffer();
     if (buf.byteLength === f.o && (await empreinte(buf)) === f.h) return new Response(buf, { headers: { "Content-Type": r.headers.get("Content-Type") || "application/octet-stream", "Content-Length": String(buf.byteLength) } });
   }
-  throw new Error(f.u + " : contenu inattendu");
+  throw Object.assign(new Error(f.u + " : contenu inattendu"), { contenu: true });
 }
 
-async function installe() {
+// essai = { id, rate } : une installation (ou une réparation) = un essai ; après un échec, plus aucun message de progression de cet essai
+async function installe(essai) {
   const cache = await caches.open(CACHE), anciens = [];
   for (const n of await caches.keys()) {
     if (!n.startsWith(PREFIXE) || n === CACHE) continue;
-    try { const c = await caches.open(n), r = await c.match(adresse(INDEX)); if (r) anciens.push({ c, idx: await r.json() }); } catch (e) {}
+    try { const c = await caches.open(n), r = await c.match(adresse(INDEX)); anciens.push({ c, idx: r ? await r.json() : null }); } catch (e) {}
   }
   const total = LISTE.reduce((s, f) => s + f.o, 0); let fait = 0;
   const un = async (f) => {
     const url = adresse(f.u);
     if (!(await cache.match(url))) {
       let rep = null;
-      for (const a of anciens) { if (a.idx && a.idx[f.u] === f.h) { rep = await a.c.match(url); if (rep) break; } }
+      for (const a of anciens) {
+        if (a.idx) { if (a.idx[f.u] === f.h) rep = await a.c.match(url); }
+        else { // v255 : version dont le téléchargement s'est arrêté en route (pas d'index) : ses fichiers servent aussi, empreinte revérifiée
+          const q = await a.c.match(url), buf = q && await q.clone().arrayBuffer(); if (buf && buf.byteLength === f.o && (await empreinte(buf)) === f.h) rep = q; }
+        if (rep) break; }
       await cache.put(url, rep || (await charge(url, f)));
     }
-    fait += f.o; if (!abandonne) dit({ pwa: "progres", version: VERSION, essai: ESSAI, fait, total });
+    fait += f.o; if (!essai.rate) dit({ pwa: "progres", version: VERSION, essai: essai.id, fait, total });
   };
   for (let i = 0; i < LISTE.length; i += 4) await Promise.all(LISTE.slice(i, i + 4).map(un));
   // la racine du site rend la même page que index.html
   const page = await cache.match(adresse("index.html")); if (page) await cache.put(adresse("./"), page.clone());
+  // v255 : three.js et polices repris d'abord de la version déjà sur l'appareil (adresses à version fixe) : une mise à jour ne dépend plus
+  // de ces deux sites, et ne perd plus les polices si Google Fonts ne répond pas ce jour-là
+  const externe = async (u) => { for (const a of anciens) { const r = await a.c.match(u, { ignoreVary: true }); if (r) return r; }
+    const r = await fetch(u, { mode: "cors" }); if (!r.ok) throw new Error(u + " : " + r.status); return r; };
   // three.js : indispensable
-  for (const u of EXTERNES) { if (!(await cache.match(u))) { const r = await fetch(u, { mode: "cors" }); if (!r.ok) throw new Error(u + " : " + r.status); await cache.put(u, r); } }
+  for (const u of EXTERNES) if (!(await cache.match(u))) await cache.put(u, await externe(u));
   // polices : souhaitées, pas indispensables (sans elles la page prend les polices de l'appareil)
   let polices = 0;
   if (POLICES) {
     try {
       let r = await cache.match(POLICES);
-      if (!r) { r = await fetch(POLICES, { mode: "cors" }); if (!r.ok) throw new Error("polices " + r.status); await cache.put(POLICES, r.clone()); }
+      if (!r) { r = await externe(POLICES); await cache.put(POLICES, r.clone()); }
       const css = await r.text(), vus = {}, re = /url\((https:\/\/[^)"']+)\)/g; let m;
       while ((m = re.exec(css))) vus[m[1]] = 1;
-      for (const u of Object.keys(vus)) { if (!(await cache.match(u))) { const q = await fetch(u, { mode: "cors" }); if (q.ok) await cache.put(u, q); } polices++; }
+      for (const u of Object.keys(vus)) { if (!(await cache.match(u))) await cache.put(u, await externe(u)); polices++; }
     } catch (e) { polices = -1; }
   }
   const idx = {}; for (const f of LISTE) idx[f.u] = f.h;
@@ -78,7 +89,12 @@ async function etat() {
   return { pwa: "etat", version: VERSION, complet: manque === 0, manque, fait, total, fichiers: LISTE.length, polices: POLICES ? !!(await cache.match(POLICES)) : null };
 }
 
-self.addEventListener("install", (e) => { e.waitUntil(installe().catch((err) => { abandonne = true; dit({ pwa: "echec", version: VERSION, essai: ESSAI, raison: String(err && err.message || err) }); throw err; })); });
+let enCours = null;
+function lance() { if (enCours) return enCours; const essai = { id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8), rate: false };
+  enCours = installe(essai).then(() => { enCours = null; }, (err) => { enCours = null; essai.rate = true; dit({ pwa: "echec", version: VERSION, essai: essai.id, raison: String(err && err.message || err) }); throw err; });
+  return enCours; }
+
+self.addEventListener("install", (e) => { e.waitUntil(lance()); });
 
 self.addEventListener("activate", (e) => { e.waitUntil((async () => {
   for (const n of await caches.keys()) if (n.startsWith(PREFIXE) && n !== CACHE) await caches.delete(n);
@@ -87,6 +103,7 @@ self.addEventListener("activate", (e) => { e.waitUntil((async () => {
 
 self.addEventListener("message", (e) => { const d = e.data || {};
   if (d.pwa === "etat?") e.waitUntil(etat().then((r) => { if (e.source) e.source.postMessage(r); }));
+  if (d.pwa === "repare") e.waitUntil(lance().catch(() => {}));   // v255 : version déjà active dont le cache a perdu des fichiers : elle ne se réinstalle pas toute seule
   if (d.pwa === "active") self.skipWaiting();
 });
 
@@ -94,12 +111,15 @@ self.addEventListener("fetch", (e) => {
   const q = e.request; if (q.method !== "GET") return;
   const u = new URL(q.url), meme = u.origin === self.location.origin, racine = new URL(self.registration.scope).pathname;
   if (meme && !u.pathname.startsWith(racine)) return;
-  if (meme && u.pathname.startsWith(racine + "video/")) return;   // v206 : la vidéo de l'accueil n'est pas en cache, le lecteur la lit en continu (requêtes partielles)
+  if (meme && u.pathname.startsWith(racine + "video/") && u.pathname.endsWith(".mp4")) return;   // v206 : la vidéo de l'accueil n'est pas en cache (sa vignette l'est, v255), le lecteur la lit en continu (requêtes partielles)
   if (!meme && EXTERNES.indexOf(q.url) < 0 && u.hostname !== "fonts.googleapis.com" && u.hostname !== "fonts.gstatic.com") return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cle = q.mode === "navigate" ? adresse("index.html") : q.url;
     const r = await cache.match(cle, { ignoreVary: true, ignoreSearch: meme });
-    return r || fetch(q);
+    if (r || meme) return r || fetch(q);
+    // v255 : three.js ou police absents du cache : gardés dès qu'ils arrivent ; une police n'attend pas plus de 4 s (Wi-Fi sans Internet : page blanche)
+    const police = EXTERNES.indexOf(q.url) < 0, reseau = fetch(q.url, { mode: "cors" }).then((x) => { if (x.ok) e.waitUntil(cache.put(q.url, x.clone()).catch(() => {})); return x; });
+    return police ? Promise.race([reseau.catch(() => Response.error()), new Promise((ok) => setTimeout(() => ok(Response.error()), 4000))]) : reseau;
   })());
 });

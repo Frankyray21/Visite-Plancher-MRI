@@ -91,6 +91,10 @@
   #acc-etat { flex: none; margin: 0; min-width: 15ch; text-align: right; font: 600 14px/1.1 var(--f-titre); letter-spacing: .1em; text-transform: uppercase; color: var(--texte-doux); font-variant-numeric: tabular-nums; }
   #acc-etat.acc-err { flex: 1 1 100%; text-align: left; font: 400 14px/1.3 var(--f-texte); letter-spacing: 0; text-transform: none; color: var(--alerte); }
   #accueil.acc-erreur .acc-barre { display: none; }
+  /* v255 : l'application installee n'a pas de bouton du navigateur pour recharger : il apparait avec l'erreur de chargement (#erreur) */
+  #accueil #acc-recharger { display: none; flex: none; }
+  #chargement:has(#erreur:not([hidden])) ~ #accueil #acc-recharger { display: block; }
+  #accueil.acc-erreur .acc-pied { flex-wrap: wrap; }
   /* 1 : deux images plein ecran */
   #accueil.acc-s1 .acc-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
   #accueil.acc-s1 .acc-tete .ref { margin: 0; flex: 1 1 100%; }
@@ -384,7 +388,7 @@
       <span class="acc-txt"><span class="acc-sur">Foreuse</span><span class="acc-titre">DR1500-U</span><span class="acc-desc">Plancher secondaire de 18 po en deux étages, groupe hydraulique et console en place.</span><span class="acc-btn" data-libelle="Entrer">Entrer</span></span>
     </button>
   </div>
-  <div class="acc-pied"><div class="acc-barre"><i id="acc-bar"></i></div><p id="acc-etat" role="status">Chargement : 0 %</p><button type="button" id="acc-credits" aria-haspopup="dialog" aria-controls="credits-panneau">Crédits</button></div>
+  <div class="acc-pied"><div class="acc-barre"><i id="acc-bar"></i></div><p id="acc-etat" role="status">Chargement : 0 %</p><button type="button" id="acc-recharger" onclick="location.reload()">Recharger</button><button type="button" id="acc-credits" aria-haspopup="dialog" aria-controls="credits-panneau">Crédits</button></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -402,10 +406,8 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  // v255 : la premiere page couvre #erreur ; quand la page s'arrete avant son demarrage (three.js ou WebGL absent), le message s'ecrit aussi sur elle, avec un bouton (pas de bouton du navigateur dans l'app installee)
-  var erreur = function (msg) { var e = $("erreur"), a = $("accueil"), t = $("acc-etat"), b; e.textContent = msg; e.hidden = false; if (!a || !t) return;
-    t.textContent = msg; t.className = "acc-err"; a.classList.add("acc-erreur"); if ($("acc-recharge")) return;
-    b = document.createElement("button"); b.type = "button"; b.id = "acc-recharge"; b.style.flex = "none"; b.textContent = "Recharger"; b.addEventListener("click", function () { window.location.reload(); }); t.parentNode.insertBefore(b, t.nextSibling); };
+  var erreur = function (msg) { var e = $("erreur"); e.textContent = msg; e.hidden = false;
+    var a = $("accueil"), s = $("acc-etat"); if (a && s) { a.classList.add("acc-erreur"); s.className = "acc-err"; s.textContent = msg; } };   // v255 : la premiere page couvre #erreur ; sans three.js ou sans WebGL son module ne demarre pas et elle restait a « Chargement : 0 % »
   if (!window.THREE || !THREE.GLTFLoader) { erreur("La bibliothèque 3D n'a pas pu se charger. Vérifie ta connexion puis recharge la page."); return; }
 
   // Reperes de la scene (metres, Y vers le haut). Les trois modeles partagent le meme repere que le niveau Unreal : X, Z, Y d'Unreal divises par 100.
@@ -23052,8 +23054,8 @@
     function demande() { var c = SW.controller || (PWA.reg && PWA.reg.active); if (c) try { c.postMessage({ pwa: "etat?" }); } catch (e) {} }
     SW.addEventListener("message", function (ev) { var d = ev.data || {}; if (!d.pwa) return;
       if (d.pwa === "progres") { if ((d.version !== PWA.VERSION && SW.controller) || (d.essai && d.essai === PWA.essaiRate)) return; PWA.etat = "charge"; PWA.fait = d.fait; PWA.total = d.total; affiche(); }
-      else if (d.pwa === "pret") { if (d.version === PWA.VERSION || !SW.controller) setTimeout(demande, 300); attente(PWA.reg); }
-      else if (d.pwa === "echec") { if (d.version !== PWA.VERSION && SW.controller) return; PWA.erreur = d.raison; PWA.essaiRate = d.essai; if (PWA.etat !== "pret") { PWA.etat = "echec"; affiche(); } }
+      else if (d.pwa === "pret") { PWA.majRatee = false; if (d.version === PWA.VERSION || !SW.controller) setTimeout(demande, 300); attente(PWA.reg); }
+      else if (d.pwa === "echec") { if (d.version !== PWA.VERSION && SW.controller) { PWA.majRatee = true; return; } PWA.erreur = d.raison; PWA.essaiRate = d.essai; if (PWA.etat !== "pret") { PWA.etat = "echec"; affiche(); } }
       else if (d.pwa === "etat") { PWA.verif = d; if (d.complet) { PWA.etat = "pret"; PWA.total = d.total; PWA.fait = d.total; affiche();
           try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(function (p) { PWA.persistant = p; }, function () {}); } catch (e) {} }
         else if (PWA.etat !== "charge") { PWA.etat = "echec"; PWA.fait = d.fait; PWA.total = d.total; affiche(); } } });
@@ -23062,12 +23064,17 @@
       w.addEventListener("statechange", function () { attente(reg); if (w.state === "activated" || w.state === "installed") demande(); if (w.state === "redundant" && PWA.etat !== "pret" && !SW.controller) { PWA.etat = "echec"; affiche(); } }); }
     var ecoute = false;
     function enregistre(encore) { if (PWA.reg && !encore) return;
+      // v255 : la version active a perdu des fichiers (cache vide en partie) : sans ce mot elle ne se reinstalle pas, et « Reessayer » restait sur « Preparation… »
+      if (encore && PWA.verif && !PWA.verif.complet && PWA.reg && PWA.reg.active) try { PWA.reg.active.postMessage({ pwa: "repare" }); } catch (e) {}
       SW.register("sw.js", { scope: "./" }).then(function (reg) { var nouveau = reg !== PWA.reg; PWA.reg = reg; suit(reg); if (nouveau) reg.addEventListener("updatefound", function () { suit(reg); }); demande();
         if (encore && !reg.installing && !reg.waiting) try { reg.update(); } catch (e) {}
         // une tentative ratee (reseau coupe pendant le telechargement) est reprise quand le reseau revient
-        if (!ecoute) { ecoute = true; window.addEventListener("online", function () { if (PWA.etat !== "pret") enregistre(true); }); }
+        if (!ecoute) { ecoute = true; window.addEventListener("online", function () { if (PWA.etat !== "pret" || PWA.majRatee) enregistre(true); }); }   // v255 : une mise a jour ratee aussi
       }, function (e) { PWA.erreur = String(e && e.message || e); PWA.etat = "echec"; affiche(); }); }
     PWA.reessaie = function () { enregistre(true); };
+    // v255 : application laissee ouverte en arriere-plan (tablette) : le navigateur ne cherche une nouvelle version qu'au chargement de la page ;
+    // on la cherche aussi au retour a l'ecran, une fois l'heure au plus
+    var tMaj = Date.now(); document.addEventListener("visibilitychange", function () { if (document.hidden || !PWA.reg || navigator.onLine === false || Date.now() - tMaj < 3600000) return; tMaj = Date.now(); try { PWA.reg.update().catch(function () {}); } catch (e) {} });
     // ---- v188 (utilisateur, 2026-11-26 : « Go » a la proposition « proposer le hors ligne sur telephone au lieu de le telecharger tout seul ») :
     // sur telephone ou tablette, le site complet (plus de 100 Mo) n'est plus telecharge sans demander : une plaque « Hors ligne sur ce telephone ? »
     // offre « Telecharger » (Wi-Fi conseille) ; fermee, le mot « hors ligne : telecharger » a cote de la version la rouvre. Le telechargement part
@@ -23716,7 +23723,11 @@
   acc.insertBefore(rang, pied);
   var bouton = rang.firstChild; bouton.querySelector(".vid-vign").style.backgroundImage = "url(" + JSON.stringify(VID.AFFICHE) + ")";
 
-  var boite = null, lecteur = null, msg = null, retour = null;
+  // v255 : hors ligne, la rangée le dit AVANT le toucher (la vidéo n'est pas gardée sur l'appareil) ; dans l'APK, elle est dans l'application
+  function horsLigne() { return navigator.onLine === false && !(window.__pwa && window.__pwa.APK); }
+  function majRang() { bouton.querySelector(".vid-sur").textContent = "Vidéo · " + VID.DUREE + (horsLigne() ? " · en ligne seulement" : ""); }
+  majRang(); window.addEventListener("online", majRang); window.addEventListener("offline", majRang);
+  var boite = null, lecteur = null, msg = null, retour = null, repere = 0;
   function construit() {
     boite = document.createElement("div"); boite.id = "vid203"; boite.hidden = true;
     boite.setAttribute("role", "dialog"); boite.setAttribute("aria-modal", "true"); boite.setAttribute("aria-label", "Vidéo de la procédure");
@@ -23726,16 +23737,20 @@
     lecteur = boite.querySelector("video"); msg = boite.querySelector(".vid-err");
     lecteur.poster = VID.AFFICHE;
     lecteur.addEventListener("error", function () { var c = lecteur.error && lecteur.error.code; VID.erreur = "code " + c;
-      msg.textContent = navigator.onLine === false ? "La vidéo se regarde en ligne seulement : elle n'est pas gardée sur l'appareil. Reconnecte-toi puis réessaie."
+      msg.textContent = horsLigne() ? "La vidéo se regarde en ligne seulement : elle n'est pas gardée sur l'appareil. Reconnecte-toi puis réessaie."
         : "La vidéo n'a pas pu se charger (" + VID.erreur + "). Vérifie ta connexion puis réessaie."; msg.hidden = false; });
     lecteur.addEventListener("playing", function () { msg.hidden = true; VID.erreur = null; });
+    lecteur.addEventListener("timeupdate", function () { if (!lecteur.error && lecteur.currentTime > 0) repere = lecteur.currentTime; });
+    window.addEventListener("online", function () { if (!VID.ouvert || !lecteur.error) return; relance(); var p = lecteur.play(); if (p && p.catch) p.catch(function () {}); });
     boite.querySelector(".vid-fermer").addEventListener("click", ferme);
     boite.addEventListener("click", function (e) { if (e.target === boite) ferme(); });
     window.addEventListener("keydown", function (e) { if (VID.ouvert && (e.key === "Escape" || e.key === "Esc")) { e.stopImmediatePropagation(); e.preventDefault(); ferme(); } }, true);
   }
+  function relance() { msg.hidden = true; VID.erreur = null; lecteur.load(); if (repere > 1) lecteur.currentTime = repere; }   // reprend où la coupure est arrivée
   function ouvre() { if (!boite) construit(); retour = document.activeElement; boite.hidden = false; VID.ouvert = true;
     if (!lecteur.getAttribute("src")) { lecteur.src = VID.SRC; }
-    if (navigator.onLine === false && lecteur.readyState === 0) { msg.textContent = "La vidéo se regarde en ligne seulement : elle n'est pas gardée sur l'appareil. Reconnecte-toi puis réessaie."; msg.hidden = false; }
+    else if (lecteur.error) { relance(); }   // v255 : après une erreur, play() seul est refusé : la vidéo restait morte jusqu'au rechargement de la page
+    if (horsLigne() && lecteur.readyState === 0) { msg.textContent = "La vidéo se regarde en ligne seulement : elle n'est pas gardée sur l'appareil. Reconnecte-toi puis réessaie."; msg.hidden = false; }
     var p = lecteur.play(); if (p && p.catch) p.catch(function () {});
     boite.querySelector(".vid-fermer").focus(); }
   function ferme() { if (!boite) return; try { lecteur.pause(); } catch (e) {} boite.hidden = true; VID.ouvert = false; if (retour && retour.focus) try { retour.focus(); } catch (e) {} }

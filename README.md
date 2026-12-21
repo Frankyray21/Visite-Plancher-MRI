@@ -20,7 +20,7 @@ node fabrique_pwa.js <dossier de la page construite> <ce dossier>
 | `manifest.webmanifest`, `icones/` | Ce qu'il faut pour installer l'application |
 | `*.txt` | Modèles 3D et textures (GLB et JPEG en base 64) |
 | `voix/` | Voix de la visite narrée : un fichier `bloc_<id>.mp3` par bloc du script de narration (55 blocs, version 25) |
-| `video/` | Vidéo de la procédure (`procedure_plancher.mp4`, H.264, 57 Mo, 9 min 54) et sa vignette ; lue en continu, hors du cache hors ligne |
+| `video/` | Vidéo de la procédure (`procedure_plancher.mp4`, H.264, 57 Mo, 9 min 54), lue en continu, hors du cache hors ligne, et sa vignette (dans le cache) |
 | `version.json` | Version du site (numéro de la page et empreinte du contenu) |
 | `.gitattributes` | Interdit à git de convertir les fins de ligne : les empreintes en dépendent |
 
