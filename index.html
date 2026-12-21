@@ -21655,6 +21655,7 @@
       if (K.phase === "repos" && P.veut !== dernier) { K.cible = P.veut; P.veut = dernier; K.phase = "tire"; }
       if (K.phase === "tire") { P.veut = dernier; K.e = Math.min(1, K.e + dt / K.T); if (K.e >= 1) { P.veut = dernier = K.cible; K.phase = "porte"; } }
       else if (K.phase === "porte") { if (P.veut !== dernier) dernier = P.veut; if (P.e === (P.veut ? 1 : 0)) K.phase = "rentre"; }
+      else if (K.phase === "rentre" && P.veut !== dernier) { K.cible = P.veut; P.veut = dernier; K.phase = "tire"; }   // v255 : porte retouchée pendant que le verrou rentre (elle partait, revenait, repartait)
       else if (K.phase === "rentre") { K.e = Math.max(0, K.e - dt / K.T); if (K.e <= 0) K.phase = "repos"; }
       v.position.x = K.x0 + K.COURSE * I.adouci(K.e); });
     I.prepare(function () { var P = I.cage; if (I.etat.cage !== "pret" || !P) { if (/battant|dessinee|coupe/.test(String(I.etat.cage))) { I.etat.verrou = "pas de porte"; return true; } return false; }
