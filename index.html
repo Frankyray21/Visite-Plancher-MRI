@@ -17799,6 +17799,7 @@
       G.actif = E.id; G.retour = null; G.vus = cibles(x).map(function () { return false; }); G.pts = G.vus.map(function (v, k) { return pin(E.id, k); }).filter(Boolean); JEU.pts = G.pts.slice();
       JEU.d = jDistance(); if (JEU.d < JEU.PROCHE) JEU.ici = true; boucle(); jDessine(); }   // v255 : la fleche montre l'element jusqu'a la reponse
     JEU.demarre = function (ids) { if (!JEU.ACTIF) return null; if (JEU.on || JEU.fin) JEU.quitte(true); if (K.ouvert) ferme(); finSit(true); efface(true); K.res = null; K.vue = null;
+      var C220 = window.__guide220; if (C220 && C220.arrete) C220.arrete();   // v255 : une seule fleche bleue a la fois
       var ordre0 = JEU.PARCOURS.filter(function (id) { return parId[id] && cibles(parId[id]).length; });
       var cand = ERREURS.filter(function (e) { return ordre0.indexOf(e.item) >= 0 && e.cache.some(function (n) { return !!objet(n); }); });
       var err = ids ? ids.map(function (k) { return cand.filter(function (e) { return e.id === k; })[0]; }).filter(Boolean) : jTire(cand, JEU.N_ERR), parErr = {};
@@ -18598,6 +18599,8 @@
     var vS = new V3();
     function chaineVue(o) { while (o) { if (!o.visible) return false; if (o === scene) return true; o = o.parent; } return false; }
     function trouve(noms) { var l = noms.split(/[|+]/), o = null; for (var i = 0; i < l.length && !o; i++) o = scene.getObjectByName(l[i]); return o; }
+    // v255 : erreurs fictives en place (jeu SSE ou situation, inter_inspection_sse_v252.js) : la ronde attend, elle cocherait la vraie fiche sur un objet retire
+    function fictif() { var S = I.inspectionSSE; return !!(S && (S.sit || S.jeu && S.jeu.on)); }
     var poses = 0;
     function poseReperes() { var reste = 0;
       ARRETS.forEach(function (a) { if (a.auto) return; a.rep.forEach(function (r, i) { var cle = a.id + i; if (K.cible[cle]) return; var o = trouve(r[0]); if (!o) { reste++; return; }
@@ -18608,7 +18611,7 @@
           p.position.copy(o.worldToLocal(c.add(new V3().fromArray(r[1])))); o.add(p); p.updateMatrixWorld(true); K.cible[cle] = p; poses++;
           var t = a.nom + " : " + a.items.map(function (k) { return k + ". " + item(k).q; }).join(" ; "), TX = [t, t], b = 0.06;
           I.zone({ o: p, prio: 2, niveau: "obligation", icone: ICONE, fiche: function () { return ficheHtml(a); }, marque: "ronde " + cle, b: new THREE.Box3(new V3(-b, -b, -b), new V3(b, b, b)),
-            actif: function () { return K.actif && !K.vus[cle] && chaineVue(o); }, texte: function () { return TX; }, agit: function () { vu(a, i); } });
+            actif: function () { return K.actif && !K.vus[cle] && !fictif() && chaineVue(o); }, texte: function () { return TX; }, agit: function () { vu(a, i); } });
         } catch (e) { K.erreurs.push(cle + " : " + String(e && e.message || e)); } }); });
       return reste === 0; }
     function vu(a, i) {
@@ -18662,7 +18665,8 @@
       if (t.getAttribute("data-a") === "ferme") { K.arrete(); return; } K.replie = !K.replie; dessine(); });
     document.body.appendChild(el);
     function place() { var hd = document.getElementById("haut-droit"), y = 96; try { if (hd && hd.offsetParent !== null) { var r = hd.getBoundingClientRect(); if (r.bottom > 0) y = Math.round(r.bottom + 10); } } catch (e) {} el.style.top = y + "px"; }
-    K.demarre = function () { if (!poseReperes() && !poses) { I.message("La ronde se fait une fois l'équipement en place.", 4000); return false; }
+    K.demarre = function () { if (fictif()) { I.message("Termine d'abord le jeu ou la situation fictive : des erreurs sont placées dans la place de travail.", 5000); return false; }
+      if (!poseReperes() && !poses) { I.message("La ronde se fait une fois l'équipement en place.", 4000); return false; }
       if (!K.actif) { K.actif = true; K.replie = doigt && innerWidth < 700; K.bilan.debut = K.bilan.debut || new Date().toISOString(); }
       el.hidden = false; dernier = ""; place(); dessine();
       I.message("Ronde d'entretien : va voir chaque repère bleu, groupe arrêté. Les items vus se cochent sur la fiche.", 6000); return true; };
@@ -18671,7 +18675,7 @@
     // v249 (revue complete) : la liste ne se montre que si l'equipement de la ronde est dans la scene (ronde lancee en visite libre, puis
     // « Construire le plancher » : elle restait affichee sur la galerie vide) ; elle revient telle quelle au retour a la place prete
     function enPlace() { for (var c in K.cible) if (chaineVue(K.cible[c])) return true; return false; }
-    I.anime(function () { if (!K.actif || (k++ % 20)) return; var la = enPlace(); if (el.hidden === la) el.hidden = !la; if (!la) return; place();
+    I.anime(function () { if (!K.actif || (k++ % 20)) return; var la = enPlace() && !fictif(); if (el.hidden === la) el.hidden = !la; if (!la) return; place();
       var g = graisseFait(), s = Object.keys(K.vus).length + "|" + nGraisse().join("/") + "|" + K.replie;
       if (g && !K.graisse) { K.graisse = true; var a = ARRETS.filter(function (x) { return x.auto; })[0]; if (cocheFiche(a)) I.message("Graisseurs tous faits : item 16 coché ✔ sur la fiche.", 4000); }
       if (s !== avant) { avant = s; dessine(); } });
