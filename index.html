@@ -493,7 +493,14 @@
   // Chargement des modeles
   var chargeur = new THREE.GLTFLoader(), restant = 2;
   // Les modeles sont publies en texte (base 64) : on les telecharge avec suivi de progression, on les decode, puis le chargeur glTF les lit.
-  function telecharge(fichier, total, progres) {
+  // v255 : reseau instable : deux nouveaux essais avant d'abandonner (l'equipement manquait en silence apres une seule coupure). Pas pour un fichier absent (404).
+  function telecharge(fichier, total, progres, essai) { essai = essai || 0;
+    return telechargeUneFois(fichier, total, progres).catch(function (e) { if (essai >= 2 || (e && e.message === "404")) { if (!/^(galerie|plancher|foreuse|t1_)/.test(fichier)) signaleManque(); throw e; }
+      return new Promise(function (ok) { setTimeout(ok, essai ? 4000 : 1200); }).then(function () { return telechargeBase(fichier, total, progres, essai + 1); }); }); }
+  var telechargeBase = telecharge, manqueDit = false;   // la fonction d'origine, avant que la premiere page l'enveloppe
+  function signaleManque() { if (manqueDit) return; if (ACC.ouvert || !window.__inter71 || !window.__inter71.message) { setTimeout(signaleManque, 1000); return; } manqueDit = true;
+    window.__inter71.message("Une partie de l'équipement n'a pas pu se charger. Vérifie la connexion, puis recharge la page.", 9000); }
+  function telechargeUneFois(fichier, total, progres) {
     return fetch(fichier).then(function (r) { if (!r.ok) throw new Error(String(r.status));
       if (!r.body || !r.body.getReader) return r.text();
       var lecteur = r.body.getReader(), dec = new TextDecoder(), morceaux = [], recu = 0;
@@ -593,7 +600,8 @@
   function chargeForeuse(emmene) { var b = $("btn-foreuse"); if (foreuse) { if (emmene && etape < 18) montre(18, false); return; } if (foreuseDemandee) return; foreuseDemandee = true; b.disabled = true; b.textContent = "Foreuse : 0 %";
     if (!FOREUSE.type) FOREUSE.fixe(FOREUSE.memo || "stm"); var TF = FOREUSE.TYPES[FOREUSE.type], progF = function (p) { b.textContent = "Foreuse : " + p + " %"; };
     (FOREUSE.type === "stm" ? telecharge("foreuse.txt", 3658744, progF) : telecharge(TF.f, TF.n, progF)).then(function (gltf) { foreuse = gltf.scene; foreuse.position.z = -0.45; foreuse.visible = etape >= 18; ombres(foreuse, true); scene.add(foreuse); foreuse.updateMatrixWorld(true); var bf = { b: new THREE.Box3().setFromObject(foreuse), o: foreuse }; boites.push(bf); try { if (FOREUSE.avantMobile) FOREUSE.avantMobile(bf); } catch (e) { FOREUSE.erreur = String(e && e.stack || e).slice(0, 400); } creeMobileForeuse(bf); majBoutonForeuse(); if (emmene && etape < 18) montre(18, false); })
-      .catch(function () { foreuseDemandee = false; b.disabled = false; b.textContent = "Foreuse : réessayer"; }); }
+      .catch(function () { foreuseDemandee = false; b.disabled = false; b.textContent = "Foreuse : réessayer";
+        if (!ACC.ouvert && window.__inter71 && window.__inter71.message) window.__inter71.message("La foreuse n'a pas pu se charger. Vérifie la connexion, puis reviens d'une étape et avance de nouveau.", 9000); }); }   /* v255 : le bouton « réessayer » est caché depuis la v123 */
   $("btn-foreuse").addEventListener("click", function () { chargeForeuse(true); });
 
   // ---- patch_accueil_v123.js : premiere page a deux choix (« Place de travail prete » / « Construire le plancher »)
