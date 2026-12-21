@@ -2852,8 +2852,14 @@
     if (!avatar) { creeAvatar(); return; }
     avatar.marche.setEffectiveWeight(allure); avatar.repos.setEffectiveWeight(1 - allure); avatar.marche.timeScale = Math.max(0.3, Math.min(2.4, vitesseAvatar / (MARCHE_LIBRE.foulee * ECHELLE_AVATAR / MARCHE_LIBRE.duree))); avatar.mixer.update(dt); if (!avatar.doigts) { doigtsDetendus(avatar.modele); avatar.doigts = true; } if (VIE.actif) respire(avatar.modele, 1 - allure, VIE.t + 0.9); }
 
-  window.addEventListener("keydown", function (e) { touches[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); });
-  window.addEventListener("keyup", function (e) { touches[e.code] = false; });
+  // v255 : un raccourci (Ctrl, Cmd, Alt) ne fait pas marcher ; Espace reste au bouton qui a le focus, les fleches au curseur, tout au champ de texte
+  window.addEventListener("keydown", function (e) { if (e.ctrlKey || e.metaKey || e.altKey) return; var c = e.target, n = c && c.tagName || "", curseur = n === "INPUT" && c.type === "range";
+    if (n === "TEXTAREA" || n === "SELECT" || (n === "INPUT" && !curseur) || (curseur && /^Arrow/.test(e.code))) return;
+    touches[e.code] = true; if (/^Arrow/.test(e.code) || (e.code === "Space" && n !== "BUTTON" && n !== "A")) e.preventDefault(); });
+  window.addEventListener("keyup", function (e) { touches[e.code] = false; if (e.key === "Meta") touches = {}; });   // Mac : le relachement d'une touche n'arrive pas tant que Cmd est tenue
+  // v255 : page quittee (autre fenetre, autre app) avec une touche ou la manette tenue : le relachement n'arrive jamais, le visiteur marchait tout seul au retour
+  window.addEventListener("blur", function () { touches = {}; });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) return; touches = {}; [saisi && saisi.id, manche.id, regard.id].forEach(function (id) { if (id !== null && id !== undefined) fin({ pointerId: id }); }); });
   var vueManche = $("manche"), pastille = vueManche.firstElementChild;
   canvas.addEventListener("pointerdown", function (e) {
     canvas.setPointerCapture(e.pointerId); libere();
