@@ -16768,7 +16768,8 @@
       K.pose = true; K.etat = "pret"; }
     function essaie() { if (fait || K.etat === "charge") return; if (!mobiles.groupe) { setTimeout(essaie, 700); return; } K.etat = "charge";
       fetch(K.FICHIER).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); }).then(construit)
-        .catch(function (e) { K.etat = "erreur"; K.erreur = String(e && e.message || e); if (window.console) console.warn("v175", e); }); }
+        .catch(function (e) { K.erreur = String(e && e.message || e); K.essais = (K.essais || 0) + 1; if (K.essais < 5 && !fait) { K.etat = "attente"; setTimeout(essaie, 3000 * K.essais); return; }   // v255 : réseau instable : on réessaie (sans la carte, le groupe refusait de démarrer toute la partie)
+          K.etat = "erreur"; if (window.console) console.warn("v175", e); }); }
     setTimeout(essaie, 1500);
   })();
   // ---- inter_carte_remplir_v193.js (version 193, 2026-11-27 ; mise en page du formulaire : version 198) : utilisateur (livret du jeu, idee « ouvrir la carte de travail sur le power pack et
