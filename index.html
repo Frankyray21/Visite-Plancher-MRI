@@ -17704,7 +17704,7 @@
       return p; }
     G.va = function (n) { var x = parId[n]; if (!x || !cibles(x).length) return false; G.actif = n; G.retour = null; G.vus = cibles(x).map(function () { return false; }); G.pts = cibles(x).map(function (c, i) { return pin(n, i); }).filter(Boolean);
       if (K.ouvert) ferme(); I.message("Suis la flèche bleue : " + x.q, 4500); boucle(); return true; };
-    function vu(i) { G.vus[i] = true; if (JEU.on) { JEU.arrive(); return; } if (G.vus.some(function (v) { return !v; })) { I.message("Encore un endroit à voir.", 3000); return; }
+    function vu(i) { if (JEU.on) { JEU.arrive(); return; } G.vus[i] = true; if (G.vus.some(function (v) { return !v; })) { I.message("Encore un endroit à voir.", 3000); return; }
       G.retour = G.actif; G.actif = null; I.message("Vu. Retourne au formulaire SSE (dessus du power pack) pour répondre.", 4500); boucle(); }
     G.arrete = function () { G.actif = null; G.retour = null; maj(); };
     var ge = document.createElement("div"); ge.id = "guide252"; ge.hidden = true;
@@ -17757,7 +17757,7 @@
     function jEtoiles(p, max) { var r = max > 0 ? Math.max(0, p) / max : 0; return r >= 0.9 ? 3 : r >= 0.6 ? 2 : r >= 0.3 ? 1 : 0; }
     function jSigne(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n); }
     function jDuree(s) { var m = Math.floor(s / 60); return (m ? m + " min " : "") + (s % 60) + " s"; }
-    function jEtat() { if (JEU.ici) return "Tu y es. Regarde bien autour : est-ce conforme?";
+    function jEtat() { if (JEU.ici) return "Tu y es. Regarde bien à la flèche bleue : est-ce conforme?";
       if (JEU.attente) return "Tu peux répondre d’ici quand tu l’as bien regardé.";
       return "Suis la flèche bleue" + (doigt ? " · touche le repère bleu en arrivant" : " · clique le repère bleu en arrivant"); }
     function jDessine() { var garde = JEU.on && JEU.infoI === JEU.i && !!je.querySelector("details[open]"); JEU.infoI = JEU.i;
@@ -17793,7 +17793,7 @@
       var s = je.querySelector(".j-etat"), t = jEtat(); if (s && s.textContent !== t) s.textContent = t; }
     function jAllerA(i) { JEU.i = i; JEU.ici = false; JEU.attente = false; JEU.dit = null; JEU.d = null; JEU.tEtape = Date.now(); var E = JEU.etapes[i], x = parId[E.id];
       G.actif = E.id; G.retour = null; G.vus = cibles(x).map(function () { return false; }); G.pts = G.vus.map(function (v, k) { return pin(E.id, k); }).filter(Boolean); JEU.pts = G.pts.slice();
-      JEU.d = jDistance(); if (JEU.d < JEU.PROCHE) { JEU.ici = true; G.actif = null; } else boucle(); jDessine(); }
+      JEU.d = jDistance(); if (JEU.d < JEU.PROCHE) JEU.ici = true; boucle(); jDessine(); }   // v255 : la fleche montre l'element jusqu'a la reponse
     JEU.demarre = function (ids) { if (!JEU.ACTIF) return null; if (JEU.on || JEU.fin) JEU.quitte(true); if (K.ouvert) ferme(); finSit(true); efface(true); K.res = null; K.vue = null;
       var ordre0 = JEU.PARCOURS.filter(function (id) { return parId[id] && cibles(parId[id]).length; });
       var cand = ERREURS.filter(function (e) { return ordre0.indexOf(e.item) >= 0 && e.cache.some(function (n) { return !!objet(n); }); });
@@ -17808,7 +17808,7 @@
       document.documentElement.classList.add("jeu253"); clearInterval(JEU.tic); JEU.tic = setInterval(jTic, 300);
       I.message("Partie lancée : " + JEU.etapes.length + " endroits à inspecter, " + err.length + " erreurs cachées.", 4000);
       jAllerA(0); return { etapes: ordre.slice(), erreurs: err.map(function (e) { return e.id; }), max: JEU.max }; };
-    JEU.arrive = function () { if (!JEU.on || JEU.ici || JEU.dit) return false; JEU.ici = true; G.actif = null; jDessine(); return true; };
+    JEU.arrive = function () { if (!JEU.on || JEU.ici || JEU.dit) return false; JEU.ici = true; jDessine(); return true; };
     JEU.repond = function (v) { if (!JEU.on || JEU.dit || (v !== "o" && v !== "n")) return null; var E = JEU.etapes[JEU.i], x = parId[E.id], e = E.err, P = JEU.P, pts, ok, titre, texte;
       if (e && v === "n") { ok = true; pts = P.trouve + (x.r ? P.rouge : 0); titre = "Bien vu : non conforme"; texte = e.dit; }
       else if (e) { ok = false; pts = x.r ? P.manqueRouge : P.manque; titre = "Manqué : il y avait une erreur ici"; texte = e.dit; }
