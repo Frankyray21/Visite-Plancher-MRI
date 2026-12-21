@@ -13475,7 +13475,7 @@
       if (bouton) { var vb = !!(B && B.enMain && etape >= 18 && K.jetPret && !(typeof etat !== "undefined" && etat && etat.haut)); if (bouton.hidden === vb) bouton.hidden = !vb; if (!vb && K.tenu) lache(); } else if (K.jetPret) creeBouton();
       // ou vise-t-on : le point du plancher sous le pointeur (ou le centre de l'ecran au toucher)
       if (B && B.enMain && I.salete && I.salete.pointe) { var p = I.salete.pointe(); if (p.ok) { J.vise.set(p.x, 0.231, p.z); J.visee = true; }
-        else { vQ.set(0, 0, -1).applyQuaternion(cam.quaternion); var yS = -0.335, tt = vQ.y < -0.05 ? (yS - cam.position.y) / vQ.y : 4.0; tt = Math.min(tt, 6.0); J.vise.copy(cam.position).addScaledVector(vQ, tt); J.visee = true; } }
+        else { if (I.salete.dirPointe) vQ.copy(I.salete.dirPointe); /* v255 : sous la souris, comme sur le plancher */ else vQ.set(0, 0, -1).applyQuaternion(cam.quaternion); var yS = -0.335, tt = vQ.y < -0.05 ? (yS - cam.position.y) / vQ.y : 4.0; tt = Math.min(tt, 6.0); J.vise.copy(cam.position).addScaledVector(vQ, tt); J.visee = true; } }
       var kD = (B && B.reglage) || 0, vJet = K.V_JET * (1 - K.DIFFUS.V * kD);   // v254 : buse tournee vers le diffus : l eau sort moins vite (porte moins loin)
       if (B && B.enMain && B.bec && J.visee) { if (!B.dirVoulue) B.dirVoulue = new V3(); visee(B.bec, J.vise, K.V_JET, B.dirVoulue); }   /* on pointe la buse comme pour le jet concentre : en diffus l eau retombe plus court (pas de tir en cloche) */
       var vivant = J.on || t - J.tStop < 0.7; jetT.m.visible = vivant && B && B.enMain; haloT.m.visible = jetT.m.visible; if (!jetT.m.visible) { J.touche = false; plancher.U.uEauImpact.value.z = Math.max(0, plancher.U.uEauImpact.value.z - dt * 3); return; }
@@ -19769,7 +19769,7 @@
     // ---------------------------------------------------------------- pointage : point du plancher vise (souris, ou centre de l'ecran au toucher)
     var tact = !(window.matchMedia && window.matchMedia("(pointer: fine)").matches), ndc = [0, 0], v3 = new THREE.Vector3(), vise = { ok: false, x: 0, z: 0 };
     renderer.domElement.addEventListener("pointermove", function (e) { if (e.pointerType === "touch") return; var r = renderer.domElement.getBoundingClientRect(); ndc[0] = (e.clientX - r.left) / r.width * 2 - 1; ndc[1] = -((e.clientY - r.top) / r.height * 2 - 1); });
-    function pointe() { var nx = tact ? 0 : ndc[0], ny = tact ? 0 : ndc[1]; v3.set(nx, ny, 0.5).unproject(cam).sub(cam.position); vise.ok = false; if (v3.y > -1e-4) return vise; var t = (K.Y - cam.position.y) / v3.y; vise.x = cam.position.x + v3.x * t; vise.z = cam.position.z + v3.z * t;
+    function pointe() { var nx = tact ? 0 : ndc[0], ny = tact ? 0 : ndc[1]; v3.set(nx, ny, 0.5).unproject(cam).sub(cam.position).normalize(); K.dirPointe = v3; vise.ok = false; if (v3.y > -1e-4) return vise; var t = (K.Y - cam.position.y) / v3.y; vise.x = cam.position.x + v3.x * t; vise.z = cam.position.z + v3.z * t;
       vise.ok = vise.x > K.X[0] + 0.1 && vise.x < 9.72 && vise.z > K.Z[0] + 0.05 && vise.z < K.Z[1] - 0.05; return vise; }
     // Deux zones de pointage, une seule marque (un seul repere du jeu) :
     //  - zone : la plage sale VISEE ; sa boite (K.CADRE m de cote) suit le point vise, le cadre de l'invite montre donc l'endroit qui sera nettoye ;
