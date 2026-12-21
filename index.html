@@ -2843,6 +2843,7 @@
 
   window.addEventListener("keydown", function (e) { touches[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); });
   window.addEventListener("keyup", function (e) { touches[e.code] = false; });
+  window.addEventListener("blur", function () { for (var k in touches) touches[k] = false; });   // v255 : fenetre quittee touche enfoncee (Alt+Tab) : son relachement n'arrive jamais, le visiteur marchait tout seul
   var vueManche = $("manche"), pastille = vueManche.firstElementChild;
   canvas.addEventListener("pointerdown", function (e) {
     canvas.setPointerCapture(e.pointerId); libere();
