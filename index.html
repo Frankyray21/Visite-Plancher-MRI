@@ -17642,7 +17642,7 @@
       if (mode === "corrige") { ITEMS.forEach(function (x) { K.rep[x.id] = "o"; }); K.ent.insp1 = "Inspecteur (situation fictive)"; K.ent.date = new Date().toLocaleDateString("fr-CA"); K.ent.noFor = "STM-1500"; }
       K.vue = null; dessine(); var f = el.querySelector(".s-feuille"); if (f) f.scrollTop = 0;
       I.message("Situation fictive : " + err.length + " erreurs dans la place de travail. Ferme le formulaire et fais le tour.", 5000); return err.map(function (e) { return e.id; }); }
-    function finSit(silence) { remet(); if (!K.sit) return; K.sit = null; K.res = null; G.arrete(); if (!silence) { K.vue = null; dessine(); } }
+    function finSit(silence) { remet(); if (!K.sit) return; if (K.sit.mode === "corrige") efface(true); K.sit = null; K.res = null; G.arrete(); if (!silence) { K.vue = null; dessine(); } }
     function verifie() { var S = K.sit; if (!S) return null; var R = { items: {}, trouvees: [], manquees: [], autres: [] }, vises = {};
       S.err.forEach(function (e) { vises[e.item] = true; if (K.rep[e.item] === "n") { R.trouvees.push(e); R.items[e.item] = "ok"; } else { R.manquees.push(e); R.items[e.item] = "ko"; } });
       ITEMS.forEach(function (x) { if (!vises[x.id] && K.rep[x.id] === "n") R.autres.push(x); });
@@ -17656,13 +17656,17 @@
       R.autres.forEach(function (x) { h += '<li class="neutre"><i>?</i><div><b>' + esc(x.q) + "</b><small>Coché Non, mais aucune erreur n’a été placée là dans cette situation. Si tu as vu un vrai problème, écris-le dans les commentaires.</small></div></li>"; });
       h += "</ul>"; if (R.trouvees.some(function (e) { return parId[e.item].r; })) h += '<p class="v-rouge">Item rouge trouvé non conforme : arrêt des travaux immédiat.</p>';
       return h + "</div>"; }
-    function efface(silence) { if (!K.sit) K.res = null; K.rep = {}; K.act = {}; K.resp = {}; K.ech = {}; K.cor = {}; K.ent = {}; K.com = ""; K.sel = null; if (!silence) { K.vue = null; dessine(); } }
+    function efface(silence) { if (!K.sit) K.res = null; K.rep = {}; K.act = {}; K.resp = {}; K.ech = {}; K.cor = {}; K.ent = {}; K.com = ""; K.sel = null; K.perso = false; if (!silence) { K.vue = null; dessine(); } }
+    // v255 : fiche remplie par le joueur (hors jeu et situation) : un 2e toucher est demande avant de l'effacer
+    function perso() { if (!K.sit && !JEU.on) K.perso = true; }
+    function confirme(t) { if (!K.perso || K.sit || JEU.on || t.hasAttribute("data-sur")) return true; var h = t.innerHTML; t.setAttribute("data-sur", "1"); t.textContent = "Effacer ta fiche? Touche encore";
+      setTimeout(function () { t.removeAttribute("data-sur"); t.innerHTML = h; }, 4000); return false; }
 
     // ---- evenements
     ["pointerdown", "pointerup", "pointermove", "touchstart", "touchmove", "touchend", "wheel", "keydown", "click", "dblclick", "contextmenu"].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "keydown" && t !== "click" && t !== "contextmenu" }); });
     el.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); if (K.vue) montre(null); else ferme(); } else if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
     el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-b],[data-q],[data-l],button[data-c],input[data-c]") : null; if (!t) { if (e.target === el) ferme(); return; }
-      var b = t.getAttribute("data-b");
+      var b = t.getAttribute("data-b"); if ((b === "efface" || b === "jeu" || b === "sit") && !confirme(t)) return; if (t.hasAttribute("data-q") || t.hasAttribute("data-c")) perso();
       if (b === "ferme") { ferme(); return; } if (b === "vferme") { montre(null); choisitRien(); if (K.vueListe) dessine(); return; } if (b === "choix") { montre("choix"); return; }
       if (b === "sit") { demarreSit(t.getAttribute("data-m")); return; } if (b === "verifie") { verifie(); return; } if (b === "finsit") { finSit(); I.message("Situation terminée : la place de travail est remise en place.", 3500); return; }
       if (b === "efface") { efface(); return; } if (b === "voir") { G.va(t.getAttribute("data-l")); return; }
@@ -17673,7 +17677,7 @@
         for (var i = 0; i < o.length; i++) { if (o[i].tagName === "INPUT") o[i].checked = K.cor[id]; else o[i].setAttribute("aria-pressed", K.cor[id] ? "true" : "false"); } return; }
       if (t.hasAttribute("data-l")) choisit(t.getAttribute("data-l")); });
     function choisitRien() { K.sel = null; var a = el.querySelectorAll(".s-ligne.sel,.l-it.sel"); for (var i = 0; i < a.length; i++) a[i].classList.remove("sel"); }
-    el.addEventListener("input", function (e) { var t = e.target; if (!t || !/INPUT|TEXTAREA/.test(t.tagName) || t.type === "checkbox") return; var v = t.value;
+    el.addEventListener("input", function (e) { var t = e.target; if (!t || !/INPUT|TEXTAREA/.test(t.tagName) || t.type === "checkbox") return; var v = t.value; perso();
       if (t.hasAttribute("data-e")) K.ent[t.getAttribute("data-e")] = v; else if (t.getAttribute("data-k") === "com") K.com = v; else synchro(t, v); });
     document.body.appendChild(el);
 
