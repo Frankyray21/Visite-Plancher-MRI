@@ -2841,8 +2841,14 @@
     if (!avatar) { creeAvatar(); return; }
     avatar.marche.setEffectiveWeight(allure); avatar.repos.setEffectiveWeight(1 - allure); avatar.marche.timeScale = Math.max(0.3, Math.min(2.4, vitesseAvatar / (MARCHE_LIBRE.foulee * ECHELLE_AVATAR / MARCHE_LIBRE.duree))); avatar.mixer.update(dt); if (!avatar.doigts) { doigtsDetendus(avatar.modele); avatar.doigts = true; } if (VIE.actif) respire(avatar.modele, 1 - allure, VIE.t + 0.9); }
 
-  window.addEventListener("keydown", function (e) { touches[e.code] = true; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); });
-  window.addEventListener("keyup", function (e) { touches[e.code] = false; });
+  // v255 : dans un champ, la glissiere du vol ou le lecteur video, les fleches et Espace servent au champ (et ne font pas marcher) ; Espace actionne le bouton qui a le focus
+  window.addEventListener("keydown", function (e) { var n = e.target && e.target.tagName || ""; if (/^(INPUT|TEXTAREA|SELECT|VIDEO)$/.test(n)) return; touches[e.code] = true;
+    if (/^Arrow/.test(e.code) || (e.code === "Space" && !/^(BUTTON|SUMMARY)$/.test(n))) e.preventDefault(); });
+  // v255 : en capture, avant la prise en main qui arrete les relachements ; et tout est relache quand la page perd le clavier (Alt+Tab, tablette des
+  // procedures) : la touche se relachait ailleurs et le visiteur marchait tout seul au retour
+  window.addEventListener("keyup", function (e) { touches[e.code] = false; }, true);
+  function relacheTouches() { for (var k in touches) touches[k] = false; }
+  window.addEventListener("blur", relacheTouches); document.addEventListener("visibilitychange", function () { if (document.hidden) relacheTouches(); });
   var vueManche = $("manche"), pastille = vueManche.firstElementChild;
   canvas.addEventListener("pointerdown", function (e) {
     canvas.setPointerCapture(e.pointerId); libere();
