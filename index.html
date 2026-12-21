@@ -2894,15 +2894,6 @@
 
   function taille() { var w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   window.addEventListener("resize", taille); taille();
-  // v255 : contexte WebGL perdu (memoire de la tablette, retour d'une autre app) : l'ecran restait noir ou fige, sans un mot. three.js reprend seul si le navigateur
-  // rend le contexte (le panneau se retire) ; sinon le bouton recharge la page, directement dans la place de travail si on y etait.
-  (function () { var P = null, minut = null;
-    canvas.addEventListener("webglcontextlost", function () { clearTimeout(minut); minut = setTimeout(function () { if (!P) { P = document.createElement("div"); P.className = "plaque"; P.id = "perte-3d"; P.setAttribute("role", "alert");
-          P.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;box-sizing:border-box;width:min(88vw,380px);padding:18px;text-align:center"; var t = document.createElement("p"), b = document.createElement("button");
-          t.style.margin = "0 0 14px"; t.textContent = "L'affichage 3D s'est interrompu sur cet appareil. Recharge la page pour le retrouver."; b.type = "button"; b.textContent = "Recharger";
-          b.addEventListener("click", function () { try { if (ACC.mode === "pret" && FOREUSE.type) window.sessionStorage.setItem("visite-foreuse", FOREUSE.type + "-pret"); } catch (e) {} window.location.reload(); }); P.appendChild(t); P.appendChild(b); document.body.appendChild(P); }
-        P.hidden = false; }, 1500); });
-    canvas.addEventListener("webglcontextrestored", function () { clearTimeout(minut); if (P) P.hidden = true; }); })();
 
   var fluidite = { depart: 0, n: 0, somme: 0, fait: false, moyenne: 0, allege: false };
   // v251 ALLEGE_MEMOIRE (ouverture lente sur tablette, 15 dec.) : un appareil lent passe en mode allege apres 100 images mesurees, une fois les
