@@ -17330,7 +17330,7 @@
     var vP = new V3(), vC = new V3(), enCours = false;
     function but() { if (K.actif) { var r = restants(K.actif); if (!r.length) return null; var best = null, bd = 1e9; r.forEach(function (i) { var p = repere(K.actif, i); if (!p) return; p.getWorldPosition(vC); var d = vC.distanceTo(cam.position); if (d < bd) { bd = d; best = p; } }); return best ? { o: best, mot: "Question " + K.actif } : null; }
       if (K.retour) { var g = scene.getObjectByName("Carte_travail_v175"); return g ? { o: g, mot: "Carte de travail" } : null; } return null; }
-    function maj() { var B = (K.actif || K.retour) ? but() : null; if (!B || C.ouvert) { el.hidden = true; return !!B; }
+    function maj() { var B = (K.actif || K.retour) ? but() : null; if (!B || C.ouvert || etape < ETAPE_EQ /* v255 : équipement pas en place (« Construire le plancher ») : pas de flèche vers des objets cachés */) { el.hidden = true; return !!B; }
       el.hidden = false; B.o.getWorldPosition(vP); var d = vP.distanceTo(cam.position); cam.updateMatrixWorld(); vC.copy(vP).project(cam);
       var W = innerWidth, H = innerHeight, x = (vC.x * 0.5 + 0.5) * W, y = (-vC.y * 0.5 + 0.5) * H, dedans = vC.z < 1 && x > 40 && x < W - 40 && y > 70 && y < H - 70;
       var txt = esc(B.mot) + " · <em>" + (d < 10 ? d.toFixed(1) : Math.round(d)) + " m</em>";
