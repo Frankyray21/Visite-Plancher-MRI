@@ -18309,7 +18309,7 @@
         tmpH.length = 0; if (q.p) { q.p.matrixWorld.copy(mv.matrixWorld); q.p.raycast(rcC, tmpH); } else mv.raycast(rcC, tmpH); if (tmpH.length) touche = true; }
       tmpH.length = 0; o.userData.cache = touche; return touche; };
     function anime() { var I = window.__inter71; if (!I || !I.anime) { setTimeout(anime, 1000); return; }
-      I.anime(function () { if (!rangeFini) rangeUn(); if (!enMainPermis() || !caches.length || (kImg++ % 6)) return; try { K.cache(caches[kCache++ % caches.length]); } catch (e) {} }); }
+      I.anime(function () { if (!rangeFini) rangeUn(); if (!enMainPermis() || !caches.length || (kImg++ % (rangeFini ? 2 : 6))) return;   /* v255 : un graisseur toutes les 2 images (morceaux ranges : rayon peu couteux) ; avant, en tournant autour de la foreuse, un repere mettait jusqu a 90 images a paraitre */ try { K.cache(caches[kCache++ % caches.length]); } catch (e) {} }); }
     anime();
     // foreuse fixe (STM a -30 degres) : repere de l'os a -30 en monde, ramene dans le repere de la foreuse
     var fixeFait = false;
