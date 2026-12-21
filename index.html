@@ -19133,8 +19133,9 @@
       var T = new THREE.Vector3().fromArray(c.tgt).applyMatrix4(rack.matrixWorld), P = new THREE.Vector3().fromArray(c.pos).applyMatrix4(rack.matrixWorld), d = P.clone().sub(T), L = d.length();
       try { cadreK({ tgt: T.toArray(), dir: d.normalize().toArray(), r: Math.max(0.5, L * 0.42) }); } catch (e) { K.erreurs++; } }
     // la vue guidee rendue (clic, glisser, fleche, ou fermeture) : le visiteur reste ou il etait a l'ouverture (libere() de la page le poserait a la camera)
+    function notePlace() { K.pos = { x: etat.x, z: etat.z, y: pieds }; }   // v255 : pieds (et non camera - 1,62 m, faux si l on est accroupi)
     function garde() { if (!K.pos) return; etat.x = K.pos.x; etat.z = K.pos.z; try { if (COLLISIONS && COLLISIONS.pose) COLLISIONS.pose(K.pos.x, K.pos.z, K.pos.y, "rack_installation"); } catch (e) {} }
-    I.anime(function (dt) { var g = typeof guide !== "undefined" ? guide : null; if (K.ouvert && K.avaitGuide && !g) garde(); K.avaitGuide = !!g;
+    I.anime(function (dt) { var g = typeof guide !== "undefined" ? guide : null; if (K.ouvert && K.avaitGuide && !g) garde(); else if (K.ouvert && !g) notePlace(); /* v255 : il a marche */ K.avaitGuide = !!g;
       if (!K.ouvert) return; if (typeof modeDeplacer !== "undefined" && modeDeplacer) { ferme(); return; }
       var ex = !!(I.examen && I.examen.actif); if (ex !== !!K.ficheCachee) { K.ficheCachee = ex; montre(fiche, !ex); }   // la fiche du rack laisse la place au mode examen
       for (var i = 0; i < K.anims.length; i++) { var a = K.anims[i]; if (a.t >= a.d) continue; a.t = Math.min(a.d, a.t + dt); var u = I.adouci(Math.max(0, a.t) / a.d); a.o.position.z = a.o.userData.base.z + a.dz * (1 - u); } });
@@ -19143,7 +19144,7 @@
     function entre() { var g = K.groupe; rack.add(g); g.position.set(0, 0, 0); g.quaternion.identity(); creeFiche();
       ficheOrig = document.getElementById("fiche"); ouvrirOrig = document.getElementById("btn-fiche-ouvrir");
       montre(ficheOrig, false); montre(ouvrirOrig, false);
-      K.pos = { x: etat.x, z: etat.z, y: cam.position.y - 1.62 }; montre(fiche, true); K.ouvert = true; K.etape = -1; etape(0); }
+      notePlace(); montre(fiche, true); K.ouvert = true; K.etape = -1; etape(0); }
     function ouvre() { if (K.ouvert) return; if (K.groupe) { entre(); return; } if (K.etat === "charge") return; if (typeof telecharge !== "function") { K.etat = "telecharge absent"; return; }
       K.etat = "charge"; I.message("Installation du rack : chargement…", 2500);
       telecharge(K.f, K.n, function () {}).then(function (gltf) { var g = gltf.scene.getObjectByName("Rack_installation") || gltf.scene.children[0];
