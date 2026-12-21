@@ -13466,7 +13466,7 @@
       for (var k = 0; k < n; k++) { var ta = tauHit * k / n, tb = tauHit * (k + 1) / n; histoire(t - ta, HE); oA.set(HE[1] + HE[4] * v * ta, HE[2] + HE[5] * v * ta + 0.5 * G * ta * ta, HE[3] + HE[6] * v * ta); histoire(t - tb, HE); oB.set(HE[1] + HE[4] * v * tb, HE[2] + HE[5] * v * tb + 0.5 * G * tb * tb, HE[3] + HE[6] * v * tb);
         oD.subVectors(oB, oA); var lg = oD.length(); if (lg < 1e-4) continue; oD.multiplyScalar(1 / lg); rayO.set(oA, oD); rayO.far = lg; rayO.near = k === 0 ? 0.03 : 0;
         var h = rayO.intersectObjects(L, false); for (var q = 0; q < h.length; q++) { var P = h[q].point; if (P.y <= solIci(P.x, P.z) + 0.012) continue;   /* le dessus du plancher : la nappe s en charge */
-          oN.copy(h[q].face ? h[q].face.normal : J.normale).transformDirection(h[q].object.matrixWorld); obs.res = { tau: ta + (tb - ta) * h[q].distance / lg, p: P.clone(), n: oN.clone(), nom: h[q].object.name }; K.obstacle = h[q].object.name; return obs.res; } }
+          oN.copy(h[q].face ? h[q].face.normal : J.normale).transformDirection(h[q].object.matrixWorld); if (oN.dot(oD) > 0) oN.negate();   /* v255 : face vue de dos (roc) : l eau rejaillit du cote du jet */ obs.res = { tau: ta + (tb - ta) * h[q].distance / lg, p: P.clone(), n: oN.clone(), nom: h[q].object.name }; K.obstacle = h[q].object.name; return obs.res; } }
       K.obstacle = null; return null; }
     function jetPas(dt, t) { var B = I.boyau; if (!B || !B.enMain || !B.tenu || !B.tenu.visible) { if (J.on) { J.on = false; J.tStop = t; } }
       var tient = (K.tenu || appui) && B && B.enMain && B.tenu && B.tenu.visible;
@@ -13486,7 +13486,7 @@
       // trouve l'impact (pas fins)
       var prev = null; for (var s = 0; s <= 60; s++) { var tau = s / 60 * 0.6; if (!histoire(t - tau, HE)) break; var px = HE[1] + HE[4] * v * tau, py = HE[2] + HE[5] * v * tau + 0.5 * G * tau * tau, pz = HE[3] + HE[6] * v * tau, ys = solIci(px, pz);
         if (py <= ys + 0.004 && s > 0) { var f = prev ? (prev[1] - prev[3]) / ((prev[1] - prev[3]) - (py - ys)) : 1; tauHit = prev ? prev[4] + (tau - prev[4]) * f : tau; hx = prev ? prev[0] + (px - prev[0]) * f : px; hz = prev ? prev[2] + (pz - prev[2]) * f : pz; hy = ys; hit = true; break; } prev = [px, py, pz, ys, tau]; }
-      J.objet = false; if (hit) { var ob = obstacle(t, v, tauHit); if (ob) { tauHit = ob.tau; hx = ob.p.x; hy = ob.p.y; hz = ob.p.z; J.objet = true; J.normale.copy(ob.n); } }
+      J.objet = false; { /* v255 : obstacles cherches aussi quand le jet n atteint pas le sol en 0,6 s (vise a l horizontale ou vers le haut : l eau traversait la paroi) */ var ob = obstacle(t, v, tauHit); if (ob) { hit = true; tauHit = ob.tau; hx = ob.p.x; hy = ob.p.y; hz = ob.p.z; J.objet = true; J.normale.copy(ob.n); } }
       var t1 = Math.min(tete, tauHit), t0 = Math.min(queue, t1);
       if (t1 - t0 < 0.004) { jetT.m.visible = false; haloT.m.visible = false; J.touche = false; return; }
       for (var a = 0; a <= n; a++) { var tau2 = t0 + (t1 - t0) * a / n; histoire(t - tau2, HE); var vx = HE[4] * v, vy = HE[5] * v + G * tau2, vz = HE[6] * v;
