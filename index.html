@@ -16972,6 +16972,18 @@
       "#carte192 .c-tourne{flex:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#e9edf0;font-weight:700;font-size:15px;padding:11px 16px;cursor:pointer}",
       "#carte192 .c-tourne:hover,#carte192 .c-tourne:focus-visible{border-color:#f2b705;outline:none}",
       "@media (max-width:560px){#carte192 .c-pages{flex-direction:column}#carte192 .c-page{flex:none;width:100%;min-width:0}#carte192 .c-reste{flex-basis:100%}#carte192 .c-signe{flex:1 1 auto}#carte192 .c-pages.ext .c-page.d{order:-1}}",
+      // v255 : au telephone, vue liste (cases de 23 x 13 px intouchables sur la page reduite) ; « Vue formulaire » montre la page imprimee, agrandie
+      "#carte192 .c-haut{position:sticky;left:0;top:0;z-index:4;display:flex;align-items:center;gap:8px;margin:0 -10px 8px;padding:8px 10px;background:#1f2225;color:#e9edf0}",
+      "#carte192 .c-haut h2{flex:1;min-width:0;margin:0;font:700 14px/1.2 var(--f-texte);text-transform:none;letter-spacing:0}#carte192 .c-haut .c-x{position:static;flex:none;width:44px;height:44px;background:rgba(255,255,255,.12)}",
+      "#carte192 .c-vue{flex:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#e9edf0;font-weight:700;font-size:13px;min-height:44px;padding:0 12px;cursor:pointer}",
+      "#carte192 .c-liste{display:flex;flex-direction:column;gap:10px}#carte192 .l-sec{background:#fff;border-radius:6px;overflow:hidden}",
+      "#carte192 .l-sec h3{margin:0;padding:9px 12px;background:#0a8fd0;color:#fff;font:700 14px/1.2 var(--f-texte);text-transform:none;letter-spacing:0}",
+      "#carte192 .l-q{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 10px;border-top:1px solid #dedcd3}#carte192 .l-q p{flex:1 1 150px;min-width:0;margin:0;font-size:14px;line-height:1.3}#carte192 .l-q p small{display:block;color:#5d5c56;font-size:12px}",
+      "#carte192 .l-on{flex:none;width:52px;height:44px;border:2px solid #1d1d1b;border-radius:6px;background:#fff;color:#1d1d1b;font-weight:700;font-size:14px;padding:0;cursor:pointer;touch-action:manipulation}#carte192 .l-on.omb{background:#f6c9bb}#carte192 .l-on[aria-pressed=true]{background:#1c3d8f;border-color:#1c3d8f;color:#fff}",
+      "#carte192 .l-q .c-ou{flex:none;width:44px;height:44px;border:8px solid transparent;background-clip:padding-box;box-shadow:none}",
+      "#carte192 .c-liste input{display:block;width:100%;min-height:40px;box-sizing:border-box;border:0;border-bottom:1px solid #9a988f;border-radius:0;background:transparent;color:#1c3d8f;font:500 16px/1.25 var(--f-texte);padding:4px 2px;outline:none}#carte192 .c-liste input:focus{border-color:#0a8fd0;background:rgba(10,143,208,.06)}",
+      "#carte192 .l-ch{padding:8px 12px;border-top:1px solid #dedcd3;font-size:12px;color:#3a3a36}#carte192 .l-ch label{display:block;margin-top:4px}#carte192 .l-ch b{font-size:14px;color:#1d1d1b}#carte192 .l-note{margin:0;padding:10px 12px;font-size:13px;color:#3a3a36}",
+      "@media (max-width:699px){#carte192{padding:0}#carte192 .c-feuille{height:100%;box-sizing:border-box;border-radius:0;padding-top:0}#carte192 .c-haut{padding-top:max(8px,env(safe-area-inset-top))}#carte192 .c-pages{min-width:0;width:820px;flex-direction:column}#carte192 .c-page{flex:none;width:100%}#carte192 .c-pages.ext .c-page.d{order:-1}#carte192 .c-pied{padding-bottom:max(12px,env(safe-area-inset-bottom));z-index:4}}",
       "html.carte192 #hud88,html.carte192 #hud88 *{visibility:hidden!important}"].join("\n");   /* v249 : les enfants aussi (le texte d'une invite ouverte restait visible) */ document.head.appendChild(st);
 
     var el = document.createElement("div"); el.id = "carte192"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Carte de travail MA4657078 : inspection et planification");
@@ -17064,10 +17076,25 @@
       return h; }
     K.FACE_EXT = true; K.face = "int";
     function fond(f) { var i = f === "ext" ? K.img1 : K.img; return i ? ' style="background-image:url(' + i + ')"' : ""; }
+    // v255 : vue liste de l'interieur (telephone) : memes questions, memes champs data-q / data-t / data-p / data-c que la page. Les colonnes
+    // Superviseur et les lignes facultatives restent sur la page imprimee (« Vue formulaire »).
+    function planListe() { var S = signalees().slice(0, 9);
+      return S.length ? S.map(function (x) { var p = K.plan[x.n] || {};
+        return '<div class="l-ch" id="c192-p' + x.n + '"><b>#R ' + x.n + "</b> " + esc(x.q) + '<label>Type de risques<input type="text" maxlength="40" data-p="' + x.n + '" data-k="type" value="' + esc(p.type || "") + '"></label><label>Moyen de contrôle<input type="text" maxlength="40" data-p="' + x.n + '" data-k="ctrl" value="' + esc(p.ctrl || "") + '"></label></div>'; }).join("")
+        : '<p class="l-note">Aucune réponse dans une case ombrée pour le moment.</p>'; }
+    function listeCarte() { var Gd = K.guideur, h = '<div class="c-liste"><div class="l-sec"><h3>INSPECTION : analyse de risque sur le terrain (travailleur)</h3><div class="l-ch"><label>Tâche analysée par le travailleur<input type="text" maxlength="60" data-c="tache" value="' + esc(K.tache) + '"></label></div>';
+      Q.forEach(function (x) { h += '<div class="l-q" id="c192-q' + x.n + '"><p><b>' + x.n + ".</b> " + esc(x.q) + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</p>";
+        if (Gd && Gd.cible(x.n)) h += '<button type="button" class="c-ou' + (Gd.vus[x.n] ? " vu" : "") + '" data-a="guide" data-g="' + x.n + '" aria-label="' + esc("Question " + x.n + " : voir " + Gd.cible(x.n).nom + " dans la place de travail") + '">' + PIN + "</button>";
+        if (x.t) h += '<input type="text" maxlength="40" data-t="' + x.n + '" aria-label="' + esc("Question " + x.n + " : " + x.q) + '" value="' + esc(K.txt[x.n] || "") + '">';
+        else ["o", "n"].forEach(function (v) { h += '<button type="button" class="l-on' + (x.a === v ? " omb" : "") + '" data-q="' + x.n + '" data-v="' + v + '" aria-pressed="' + (K.rep[x.n] === v) + '" aria-label="Question ' + x.n + ", travailleur : " + (v === "o" ? "oui" : "non") + '">' + (v === "o" ? "Oui" : "Non") + "</button>"; });
+        h += "</div>"; });
+      return h + '</div><div class="l-sec"><h3>PLANIFICATION</h3><div data-r="plan">' + planListe() + '</div></div><div class="l-sec"><h3>SIGNATURES</h3><div class="l-ch" id="c192-sig"><label>Travailleur<input type="text" maxlength="30" data-c="nom" autocomplete="name" value="' + esc(K.nom) + '"></label><p style="margin:6px 0 0">Heure : <b data-r="heure">' + esc(K.heure) + '</b></p></div><p class="l-note">« Vue formulaire » montre la carte imprimée, avec les colonnes du superviseur et les autres lignes.</p></div></div>'; }
+    function enListe() { return !!K.vueListe && K.face !== "ext"; }
     function dessine() { var ext = K.FACE_EXT && K.face === "ext", pret = ext ? K.img1 : K.img;
-      el.innerHTML = '<div class="c-feuille" tabindex="-1"><button type="button" class="c-x" data-a="ferme" aria-label="Fermer la carte">×</button><div class="c-pages' + (ext ? " ext" : "") + '">' +
+      if (K.vueListe === undefined) K.vueListe = innerWidth < 700; var li = enListe(), haut = innerWidth < 700 || K.vueListe;   // v255
+      el.innerHTML = '<div class="c-feuille" tabindex="-1">' + (haut ? '<div class="c-haut"><h2>Carte de travail MA4657078</h2>' + (ext ? "" : '<button type="button" class="c-vue" data-a="vue">' + (li ? "Vue formulaire" : "Vue liste") + "</button>") : "") + '<button type="button" class="c-x" data-a="ferme" aria-label="Fermer la carte">×</button>' + (haut ? "</div>" : "") + (li ? listeCarte() : '<div class="c-pages' + (ext ? " ext" : "") + '">' +
         '<div class="c-page g"' + fond(K.face) + ' aria-label="' + (ext ? "Extérieur : description du travail" : "Intérieur : inspection") + '">' + (pret ? (ext ? dos() : inspection()) : '<p class="c-attente">Chargement de la carte…</p>') + "</div>" +
-        '<div class="c-page d"' + fond(K.face) + ' aria-label="' + (ext ? "Extérieur : couverture" : "Intérieur : planification, décision, exécution") + '">' + (pret ? (ext ? couverture() : droite()) : "") + "</div></div>" +
+        '<div class="c-page d"' + fond(K.face) + ' aria-label="' + (ext ? "Extérieur : couverture" : "Intérieur : planification, décision, exécution") + '">' + (pret ? (ext ? couverture() : droite()) : "") + "</div></div>") +
         '<div class="c-pied"><p class="c-reste" data-r="reste" aria-live="polite"></p>' + (K.FACE_EXT ? '<button type="button" class="c-tourne" data-a="tourne">' + (ext ? "↻ Intérieur (inspection)" : "↻ Tourner la page") + "</button>" : "") +
         '<button type="button" class="c-tard" data-a="ferme">Plus tard</button><button type="button" class="c-signe" data-a="signe">Signer la carte</button></div></div>';
       majPied(); }
@@ -17081,18 +17108,18 @@
     // l'image de la page (base 64) n'est chargee qu'a la premiere ouverture
     function chargeImage() { if (K.img || K.chargement) return; K.chargement = true;
       fetch(K.FICHIER).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
-        .then(function (b) { K.img = "data:image/webp;base64," + b.trim(); if (K.ouvert && K.face !== "ext") { var f = el.querySelector(".c-feuille"), s = f ? f.scrollTop : 0; dessine(); var f2 = el.querySelector(".c-feuille"); if (f2) f2.scrollTop = s; } })
+        .then(function (b) { K.img = "data:image/webp;base64," + b.trim(); if (K.ouvert && K.face !== "ext" && !enListe()) { var f = el.querySelector(".c-feuille"), s = f ? f.scrollTop : 0; dessine(); var f2 = el.querySelector(".c-feuille"); if (f2) f2.scrollTop = s; } })
         .catch(function (e) { K.chargement = false; K.erreur = String(e && e.message || e); var a = el.querySelector(".c-attente"); if (a) a.textContent = "Carte introuvable (" + K.erreur + ")."; }); }
     K.FICHIER = "carte_p02.txt";
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'); if (!r || !b) return; var m = manque(), t = el.querySelector(".c-tard");
       if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + (typeof FOREUSE !== "undefined" && FOREUSE.type === "dr" ? "." : " : tu peux démarrer le groupe.") + "</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
-      r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie à droite." : "Tout est rempli : signe la carte.";
+      r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie dans la section Planification." : "Tout est rempli : signe la carte.";
       b.textContent = "Signer la carte"; b.classList.toggle("ok", !m.length); if (t) t.hidden = false; }
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
     function resigner() { if (!K.remplie) return; K.remplie = false; K.heure = ""; var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = ""; }   // carte modifiee : a resigner
     function signe() { if (K.remplie) { ferme(); return; } var m = manque(); if (m.length && K.face === "ext") tourne("int");   /* v224 */
       if (m.length) { var c = document.getElementById("c192-" + m[0].id); if (c) { try { c.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash");
-          var i = c.nextElementSibling; while (i && !(i.tagName === "INPUT")) { if (i.classList && i.classList.contains("c-rang")) { i = null; break; } i = i.nextElementSibling; } if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
+          var i = enListe() ? c.querySelector("input") : c.nextElementSibling; while (i && !(i.tagName === "INPUT")) { if (i.classList && i.classList.contains("c-rang")) { i = null; break; } i = i.nextElementSibling; } if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
       K.heure = hhmm(); K.remplie = true; K.bilan.signee = K.heure; try { localStorage.setItem("visite-carte-nom", K.nom.trim()); } catch (e) {}
       var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = K.heure; majPied();
       setTimeout(function () { ferme(); // v211 : depuis la fiche d'inspection (v199), le groupe refuse aussi tant que les verifications avant demarrage ne sont pas faites : le message le dit
@@ -17106,12 +17133,13 @@
     el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-a],[data-q],[data-cb]") : null; if (!t) { if (e.target === el) ferme(); return; }
       if (t.getAttribute("data-a") === "ferme") { ferme(); return; } if (t.getAttribute("data-a") === "signe") { signe(); return; }
       if (t.getAttribute("data-a") === "tourne") { tourne(); return; }   // v224
+      if (t.getAttribute("data-a") === "vue") { K.vueListe = !K.vueListe; tourne("int"); return; }   // v255
       if (t.getAttribute("data-a") === "guide") { if (K.guideur) K.guideur.va(+t.getAttribute("data-g")); return; }   // v220
       if (t.hasAttribute("data-cb")) { var k = t.getAttribute("data-cb"), w = t.getAttribute("data-v"); K.cb[k] = K.cb[k] === w ? "" : w;   // v220 : un 2e clic efface
         var bb = el.querySelectorAll('[data-cb="' + k + '"]'); for (var j = 0; j < bb.length; j++) bb[j].setAttribute("aria-pressed", bb[j].getAttribute("data-v") === K.cb[k] ? "true" : "false"); return; }
       var n = +t.getAttribute("data-q"), v = t.getAttribute("data-v"); if (!n || K.rep[n] === v) return; resigner();   // v255 : retoucher la réponse déjà cochée ne change rien, la signature reste
       K.rep[n] = v; var bs = el.querySelectorAll('[data-q="' + n + '"]'); for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", bs[i].getAttribute("data-v") === v ? "true" : "false");
-      var P = el.querySelector('[data-r="plan"]'); if (P) P.innerHTML = planif(); majPied(); });
+      var P = el.querySelector('[data-r="plan"]'); if (P) P.innerHTML = enListe() ? planListe() : planif(); majPied(); });
     el.addEventListener("input", function (e) { var t = e.target; if (!t || t.tagName !== "INPUT") return; var v = t.value, c = t.getAttribute("data-c");
       if (t.hasAttribute("data-ch")) { K.ch[t.getAttribute("data-ch")] = v; return; }   // v220 : facultatif pour signer
       if (t.hasAttribute("data-t")) K.txt[+t.getAttribute("data-t")] = v; else if (t.hasAttribute("data-p")) { var n = +t.getAttribute("data-p"); K.plan[n] = K.plan[n] || {}; K.plan[n][t.getAttribute("data-k")] = v; }
@@ -17236,7 +17264,7 @@
       "#fiche199 .f-signe.ok{background:#0fa94f}#fiche199 .f-tard{flex:none;border:0;background:transparent;color:#3a3a36;font-weight:600;font-size:15px;padding:12px 8px;cursor:pointer;text-decoration:underline}",
       "#fiche199 .f-sceau{display:inline-block;padding:8px 10px;border:2px solid #0fa94f;color:#0b7a39;font-weight:700;border-radius:4px}",
       "#fiche199 .flash{animation:f199f 1.2s ease-out}@keyframes f199f{0%,40%{background:rgba(242,183,5,.55)}100%{background:transparent}}",
-      "@media (max-width:480px){#fiche199 .f-feuille{padding:12px 10px 0}#fiche199 .f-tete,#fiche199 .f-l{grid-template-columns:26px 1fr 44px 30px}#fiche199 .f-ent{grid-template-columns:1fr}#fiche199 .f-pied{margin:12px -10px 0;padding:8px 10px 10px}#fiche199 .f-reste{flex-basis:100%}#fiche199 .f-signe{flex:1 1 auto}}",
+      "@media (max-width:480px){#fiche199 .f-feuille{padding:12px 10px 0}#fiche199 .f-tete,#fiche199 .f-l{grid-template-columns:26px 1fr 44px 30px}#fiche199 .f-ent{grid-template-columns:1fr}#fiche199 .f-pied{margin:12px -10px 0;padding:8px 10px 10px}#fiche199 .f-reste{flex-basis:100%}#fiche199 .f-signe{flex:1 1 auto}}@media (max-width:699px){#fiche199 .f-pied{background:#fbfaf5;border-top:1px solid #d9d6cb;z-index:1}#fiche199 .f-l{min-height:44px}#fiche199 .f-choix button{min-height:44px;min-width:64px}}",
       "#fiche199 .f-ronde{flex:none;border:0;background:transparent;color:#1f6fd0;font-weight:700;font-size:15px;padding:12px 8px;cursor:pointer;text-decoration:underline}",
       "#fiche199 .f-vu{font-style:normal;font-size:11px;font-weight:600;color:#1f6fd0;white-space:nowrap}",   // v218 : item vu pendant la ronde d'entretien
       "@media (pointer:coarse){#fiche199 .f-l{min-height:42px}#fiche199 .f-l p{display:flex;align-items:center;flex-wrap:wrap;gap:0 4px}}",   // v255
@@ -17657,7 +17685,7 @@
       "#insp252 .v-bilan li div{flex:1}#insp252 .v-bilan li small{display:block;color:#5d5c56}#insp252 .v-bilan li button{flex:none;border:0;border-radius:999px;background:#2f74d0;color:#fff;font-weight:700;padding:7px 12px;cursor:pointer}",
       "#insp252 .v-choix button{display:block;width:100%;text-align:left;margin:0 0 8px;border:2px solid #1d1d1b;background:#fff;color:#1d1d1b;border-radius:8px;padding:12px 14px;cursor:pointer;font-size:15px}",
       "#insp252 .v-choix button b{display:block;font-size:16px}",
-      "@media (max-width:699px){#insp252 .s-haut h2{font-size:14px}#jeu253{bottom:max(8px,env(safe-area-inset-bottom));padding:10px 12px}#jeu253 .j-q{font-size:15px}#insp252{padding:0}#insp252 .s-feuille{border-radius:0;height:100%;box-sizing:border-box}#insp252 .s-page{min-width:720px}#insp252 .s-volet{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:12px 12px 0 0;max-height:72vh;padding-bottom:max(14px,env(safe-area-inset-bottom))}#insp252 .s-feuille.v-ouvert .s-pied{display:none}#insp252 .s-reste{flex-basis:100%}#insp252 .v-ch{grid-template-columns:1fr}}",
+      "@media (max-width:699px){#insp252 .s-haut h2{font-size:14px}#jeu253{bottom:max(8px,env(safe-area-inset-bottom));padding:10px 12px}#jeu253 .j-q{font-size:15px}#insp252{padding:0}#insp252 .s-feuille{border-radius:0;height:100%;box-sizing:border-box}#insp252 .s-page{min-width:720px}#insp252 .s-volet{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:12px 12px 0 0;max-height:72vh;padding-bottom:max(14px,env(safe-area-inset-bottom))}#insp252 .s-feuille.v-ouvert .s-pied{display:none}#insp252 .s-reste{flex-basis:100%}#insp252 .v-ch{grid-template-columns:1fr}#insp252 .l-ent input,#insp252 .l-com textarea{font-size:16px}#insp252 .v-cor input{color-scheme:light}#insp252 .v-cor{min-height:44px;padding-top:6px}#jeu253 .j-x{position:relative}#jeu253 .j-x::before{content:'';position:absolute;inset:-8px}html.jeu253 #inter-aide{top:37%!important}}",
       "@media (pointer:coarse){#jeu253 .j-x{padding:11px 15px}#jeu253 summary{padding:9px 0}#jeu253 details{margin-top:2px}}",   // v255
       "html.insp252 #hud88,html.insp252 #hud88 *,html.insp252 #ronde213,html.insp252 #guide220{visibility:hidden!important}",
       // guidage vers un element de la scene (meme habillage que inter_carte_guide_v220.js)
@@ -18791,7 +18819,7 @@
       // se lisait au travers : la liste se replie le temps du pompage, il reste la barre du titre (compte des arrets)
       "@media (pointer:coarse){#ronde213 .r-tete{padding:4px 4px 4px 10px}#ronde213 .r-tete .r-x{width:38px;height:38px}}",   // v255
       "body.graisse194 #ronde213 ul,body.graisse194 #ronde213 .r-barre{display:none}",
-      "@media (max-width:699px){#ronde213{width:min(240px,calc(100vw - 24px));font-size:12px}#ronde213.replie{width:auto}#ronde213 .r-long{display:none}#ronde213 ul{max-height:42vh}}"].join("\n"); document.head.appendChild(st);
+      "@media (max-width:699px){#ronde213{width:min(240px,calc(100vw - 24px));font-size:12px}#ronde213.replie{width:auto}#ronde213 .r-long{display:none}#ronde213 ul{max-height:min(42vh,calc(100vh - var(--y,96px) - 150px))}#ronde213 .r-x{position:relative}#ronde213 .r-x::before{content:'';position:absolute;inset:-9px}}"].join("\n"); document.head.appendChild(st);
     var el = document.createElement("div"); el.id = "ronde213"; el.hidden = true; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Ronde d'entretien");
     var ICO_T = '<svg viewBox="0 0 24 30" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="22.6" rx="3" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/><path d="M8.6 3.2h6.8v3.2H8.6z" fill="#fff"/><path d="M7.4 14.6l3 3 6.2-6.4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     function compte() { var n = 0; ARRETS.forEach(function (a) { if (fait(a)) n++; }); return n; }
@@ -18811,7 +18839,9 @@
     el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-a]") : null; if (!t) return;
       if (t.getAttribute("data-a") === "ferme") { K.arrete(); return; } K.replie = !K.replie; dessine(); });
     document.body.appendChild(el);
-    function place() { var hd = document.getElementById("haut-droit"), y = 96; try { if (hd && hd.offsetParent !== null) { var r = hd.getBoundingClientRect(); if (r.bottom > 0) y = Math.round(r.bottom + 10); } } catch (e) {} el.style.top = y + "px"; }
+    function place() { var hd = document.getElementById("haut-droit"), y = 96; try { if (hd && hd.offsetParent !== null) { var r = hd.getBoundingClientRect(); if (r.bottom > 0) y = Math.round(r.bottom + 10); }
+        // v255 : telephone, sous les plaques du haut (hors ligne, nouvelle version) au lieu de les chevaucher
+        if (innerWidth < 700) document.querySelectorAll("#haut-gauche > .plaque").forEach(function (q) { var b = q.getBoundingClientRect(); if (b.height > 20 && b.bottom + 8 > y && b.bottom < innerHeight * 0.6) y = Math.round(b.bottom + 8); }); } catch (e) {} el.style.top = y + "px"; el.style.setProperty("--y", y + "px"); }
     K.demarre = function () { if (fictif()) { I.message("Termine d'abord le jeu ou la situation fictive : des erreurs sont placées dans la place de travail.", 5000); return false; }
       if (!poseReperes() && !poses) { I.message("La ronde se fait une fois l'équipement en place.", 4000); return false; }
       if (!K.actif) { K.actif = true; K.replie = doigt && innerWidth < 700; K.bilan.debut = K.bilan.debut || new Date().toISOString(); }
@@ -22729,7 +22759,7 @@
       "html.lis96 .angle{background:rgba(10,14,16,.93)}",
       // texte de l'etape : la boite grandit avec le texte ; la suite cachee s'annonce (bas estompe, bouton a chevron)
       "html.lis96 #etape-texte.suite96{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),rgba(0,0,0,.3));mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),rgba(0,0,0,.3))}",
-      "#suite96{display:none}",
+      "#suite96{display:none}@media (max-width:699px){html.lis96 .fiche.suite96:not(.reduite) #suite96{margin:-26px 0 0}#suite96::before{content:'';position:absolute;inset:-18px 0 0}}",
       "html.lis96 .fiche.suite96:not(.reduite) #suite96{display:grid;place-items:center;align-self:center;flex:none;width:56px;min-width:56px;height:26px;min-height:26px;margin:-16px 0 -10px;padding:0;border:0;border-radius:999px;background:rgba(244,246,247,.96);color:#14171a;box-shadow:0 3px 10px rgba(0,0,0,.5);position:relative;z-index:1;cursor:pointer;text-shadow:none}",
       "#suite96 svg{width:18px;height:18px;fill:none;stroke:#14171a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}",
       // (version 98) panneau de verre : ce qu'on voit a travers se clique. Le fond et le texte de la fiche laissent passer le clic ou le toucher vers la
@@ -23137,7 +23167,7 @@
     // ---- (v157) l ecran d accueil (« Par ou veux-tu commencer ? ») couvre toute la page : tant qu il est la, la pastille « Installer » et les
     // plaques (telechargement hors ligne, nouvelle version) passent dans une couche a elles, au-dessus de l accueil : pastille en haut a droite,
     // plaques en haut a droite, sur l image de la premiere carte (pas sur un texte). L accueil parti, chacune retourne a sa place d origine.
-    try { var cst = document.createElement("style"); cst.textContent = "#pwa-accueil{position:fixed;z-index:45;inset:0;pointer-events:none}#pwa-accueil>*{pointer-events:auto}#pwa-accueil #btn-installer{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}#pwa-accueil #btn-installer svg.jeu-ico{display:none}@media (min-width:641px){#pwa-accueil.retour #btn-installer{display:none}}#pwa-accueil .pwa-bas{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(90px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;width:min(300px,calc(100vw - 32px));pointer-events:none}#pwa-accueil .pwa-bas>*{pointer-events:auto}@media (max-width:699px){#pwa-accueil .pwa-bas{top:calc(108px + env(safe-area-inset-top,0px));right:12px}}"; document.head.appendChild(cst);
+    try { var cst = document.createElement("style"); cst.textContent = "#pwa-accueil{position:fixed;z-index:45;inset:0;pointer-events:none}#pwa-accueil>*{pointer-events:auto}#pwa-accueil #btn-installer{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}#pwa-accueil #btn-installer svg.jeu-ico{display:none}@media (min-width:641px){#pwa-accueil.retour #btn-installer{display:none}}#pwa-accueil .pwa-bas{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(90px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;width:min(300px,calc(100vw - 32px));pointer-events:none}#pwa-accueil .pwa-bas>*{pointer-events:auto}@media (max-width:699px){#pwa-accueil .pwa-bas{top:calc(108px + env(safe-area-inset-top,0px));right:12px}#accueil>.pwa-bas{flex:none;display:flex;flex-direction:column;gap:8px;padding:0 16px}#accueil>.pwa-bas>.plaque:not([hidden]){margin-bottom:10px}}"; document.head.appendChild(cst);
       var couche = document.createElement("div"); couche.id = "pwa-accueil"; couche.hidden = true; var bas = document.createElement("div"); bas.className = "pwa-bas"; couche.appendChild(bas); document.body.appendChild(couche);
       var lieux = [[btn, couche], [hl, bas], [maj, bas]].filter(function (x) { return x[0]; }).map(function (x) { return { e: x[0], dans: x[1], pere: null, apres: null }; }), dedans = false;
       var suitAccueil = function () { var acc = document.getElementById("accueil"), vu = !!(acc && !acc.hidden && acc.getClientRects().length); if (vu === dedans) return; dedans = vu; couche.hidden = !vu;
@@ -23148,6 +23178,8 @@
         var rt = document.getElementById("acc-retour"), avecRetour = !!(rt && !rt.hidden); if (couche.classList.contains("retour") !== avecRetour) couche.classList.toggle("retour", avecRetour);
         // v250 : ecran de 699 px et moins (telephone), les plaques hors ligne (en haut, sur l'image de la premiere carte) couvraient « Retour a la visite » :
         // tant que le bouton est la, elles descendent juste en dessous (elles reprennent leur place quand il sort de l'ecran)
+        // v255 : au telephone, la plaque couvrait le titre de la premiere carte et le bout de « Entrer » : elle s'insere dans la page, sous le titre
+        var enPage = dedans && innerWidth <= 699, ici = enPage ? ac : couche; if (bas.parentNode !== ici) { if (enPage) ac.insertBefore(bas, ac.querySelector(".acc-choix")); else couche.appendChild(bas); } if (enPage) { if (bas.style.top) bas.style.top = ""; return; }
         var hb = ""; if (avecRetour && dedans && innerWidth <= 699) { var rb = rt.getBoundingClientRect().bottom; if (rb > 0) hb = Math.round(rb + 12) + "px"; } if (bas.style.top !== hb) bas.style.top = hb; }, 300); } catch (e) { PWA.erreur = "couche accueil : " + (e && e.message || e); }
     var SW = navigator.serviceWorker;
     hl.addEventListener("click", function (e) { var a = e.target && e.target.getAttribute && e.target.getAttribute("data-a");
@@ -23714,6 +23746,7 @@
     + "#pm #pm-passer{background:none;border-color:transparent;color:var(--texte-doux,#9aa5ae)}#pm #pm-passer:hover{color:var(--texte,#e9edf0);border-color:var(--plaque-bord,#343c44)}"
     + "#pm #pm-suiv{background:var(--signal,#f2b705);border-color:var(--signal,#f2b705);color:var(--signal-encre,#1a1500);padding-left:18px;padding-right:18px}"
     + "#pm #pm-prec[hidden]{display:none}"
+    + "@media (max-width:699px){#pm .pm-boite{padding:14px 20px 12px}#pm .pm-pied{gap:6px;margin-top:10px}#pm #pm-suiv{white-space:nowrap;padding-left:10px;padding-right:10px}#pm #pm-passer{padding-left:4px;padding-right:4px}#pm #pm-prec{flex:none;min-width:44px}}"
     + "body.pm-boutons #haut-droit{outline:2px solid var(--signal,#f2b705);outline-offset:6px;border-radius:6px;animation:pm-cadre 1.6s ease-in-out infinite}"
     + "@media (max-height:560px){#pm .pm-boite{padding:14px 16px 12px}#pm .pm-img{min-height:0;padding:8px;margin-bottom:10px}#pm .pm-img>svg{height:80px}#pm .pm-clavier kbd.pm-k,#pm .pm-actions kbd.pm-k{width:34px;height:34px;font-size:16px}#pm h2{font-size:22px}#pm .pm-pied{margin-top:10px}}"
     + "@media (max-width:420px){#pm .pm-liste li{grid-template-columns:34px 1fr;gap:2px 10px}#pm .pm-liste li>span:last-child{grid-column:2}#pm .pm-pastille{grid-row:span 2}#pm h2{font-size:23px}}"
