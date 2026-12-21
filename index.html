@@ -15996,7 +15996,7 @@
           if (!l.length) return; K.col = l; }   // (correction v19b : une fermeture avant la 1re ouverture figeait une liste vide)
         K.col.forEach(function (e) { var i = boites.indexOf(e); if (oui) { e.o.updateMatrixWorld(true); e.b.setFromObject(e.o); if (i < 0) boites.push(e); } else if (i >= 0) boites.splice(i, 1); }); K.collisions = oui ? K.col.length : 0;
       } catch (e) { K.erreurs.push("collisions : " + String(e && e.message || e)); } }
-    function ferme() { K.ouvert = false; K.t.vu = 0; if (K.G && K.G.parent) K.G.parent.remove(K.G); collisions(false); }
+    function ferme() { K.ouvert = false; K.t.vu = 0; if (K.G) { K.G.visible = false; if (K.G.parent) K.G.parent.remove(K.G); } collisions(false); }   // v255 : visible = false, sinon les ombres de contact des piles (patch_lumiere, lisent .visible) restaient au sol toute la visite
     // entree dans la scene une piece par image, seulement quand leurs nuanceurs sont prets (chaud) ; puis textures une par image, puis outils
     // (correction v19b : corps protege, une exception ici n'arrete plus la boucle commune ; chauffe du bois liberee 120 images apres le bois)
     I.anime(function () { try {
