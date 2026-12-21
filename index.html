@@ -16900,7 +16900,7 @@
         h += champ(195, y0 + 2, 671, y1 - 2, 'data-p="' + x.n + '" data-k="type"', p.type, "Risque " + x.n + " : type de risques", 40);
         h += champ(675, y0 + 2, 1151, y1 - 2, 'data-p="' + x.n + '" data-k="ctrl"', p.ctrl, "Risque " + x.n + " : moyen de contrôle", 40); });
       // v220 : les lignes qui restent s'ecrivent a la main (#T, #R, type, controle), comme sur la carte papier
-      if (K.TOUT) for (var i = S.length; i < 9; i++) { var y0 = YP[i], y1 = YP[i + 1], k = "pl" + i;
+      if (K.TOUT) for (var i = S.length; i < 9; i++) { var y0 = YP[i], y1 = YP[i + 1], k = "pl" + (i - S.length);   // v255 : les lignes écrites à la main descendent quand un #R s'ajoute (la 1re disparaissait)
         h += champ(59, y0 + 2, 122, y1 - 2, 'data-ch="' + k + 't"', K.ch[k + "t"], "Planification ligne " + (i + 1) + " : #T", 3) + champ(126, y0 + 2, 191, y1 - 2, 'data-ch="' + k + 'r"', K.ch[k + "r"], "Planification ligne " + (i + 1) + " : #R", 3) +
           champ(195, y0 + 2, 671, y1 - 2, 'data-ch="' + k + 'y"', K.ch[k + "y"], "Planification ligne " + (i + 1) + " : type de risques", 40) + champ(675, y0 + 2, 1151, y1 - 2, 'data-ch="' + k + 'c"', K.ch[k + "c"], "Planification ligne " + (i + 1) + " : moyen de contrôle", 40); }
       return h; }
