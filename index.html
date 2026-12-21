@@ -2863,7 +2863,7 @@
   var vueManche = $("manche"), pastille = vueManche.firstElementChild;
   canvas.addEventListener("pointerdown", function (e) {
     canvas.setPointerCapture(e.pointerId); libere();
-    if (modeDeplacer && saisit(e)) return;
+    if (modeDeplacer && !saisi && saisit(e)) return;   // v255 : un 2e doigt ne vole plus la saisie (le 1er objet restait en plan, sa boite de collision a l'ancienne place)
     var aGauche = e.pointerType === "touch" && e.clientX < window.innerWidth * 0.45;
     if (aGauche && manche.id === null) { manche.id = e.pointerId; manche.ox = e.clientX; manche.oy = e.clientY; manche.dx = manche.dy = 0; vueManche.style.left = e.clientX + "px"; vueManche.style.top = e.clientY + "px"; pastille.style.transform = ""; vueManche.hidden = false; }
     else if (regard.id === null) { regard.id = e.pointerId; regard.x = e.clientX; regard.y = e.clientY; }
@@ -2875,7 +2875,7 @@
     else if (e.pointerId === regard.id) { etat.lacet -= (e.clientX - regard.x) * 0.0052; etat.tangage = Math.max(PP.actif ? -PP.TANGAGE_BAS : -1.25, Math.min(1.25, etat.tangage - (e.clientY - regard.y) * 0.0045)); regard.x = e.clientX; regard.y = e.clientY; }
   });
   function fin(e) { if (saisi && e.pointerId === saisi.id) { lache(); return; } if (e.pointerId === manche.id) { manche.id = null; manche.dx = manche.dy = 0; vueManche.hidden = true; } if (e.pointerId === regard.id) regard.id = null; }
-  canvas.addEventListener("pointerup", fin); canvas.addEventListener("pointercancel", fin);
+  canvas.addEventListener("pointerup", fin); canvas.addEventListener("pointercancel", fin); canvas.addEventListener("lostpointercapture", fin);   // v255 : doigt perdu sans pointerup ; sans effet apres un pointerup normal
   if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) $("guide").innerHTML = "<span><b>Vue guidée</b> · clique ou appuie sur une flèche pour reprendre la main</span>";
 
   function taille() { var w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
