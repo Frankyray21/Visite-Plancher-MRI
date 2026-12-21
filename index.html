@@ -6105,6 +6105,7 @@
       if (PREC.guide && !g && h) { AV.init = false; AV.mode = "vol"; }
       if (!g && Math.hypot(etat.x - PREC.x, etat.z - PREC.z) > 0.8) { if (h) { AV.init = false; AV.mode = "coupe"; } else K.snapFP = true; K.coupe = K.frame; }
       if (PREC.guide && !g && FONDU) fondu(0);
+      if (PREC.guide && !g && !h && Math.hypot(cam.position.x - etat.x, cam.position.z - etat.z) > 0.3) { K.snapFP = true; K.coupe = K.frame; }   // v255 : visiteur remis a sa place (coffre, coupe du plancher) : coupe nette, sans tomber de la hauteur de la vue guidee
       PREC.haut = h; PREC.guide = g; PREC.x = etat.x; PREC.z = etat.z; }
 
     // ---------------------------------------------------------------- 10. grillage : cache seulement si la camera est vraiment hors de la galerie
