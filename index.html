@@ -21322,7 +21322,7 @@
       K._fab = boyau; K.sortieBoyau = dB.userData.sortie;   // essais : autre style de rangement
       K.zone = I.zone({ o: gb, prio: 1, marque: "boyau d'arrosage", b: zb, actif: function () { return etape >= K.ETAPE_BOYAU && gb.visible; }, texte: function () { return K.enMain ? RANGE : PREND; }, agit: function () { if (K.enMain) K.raccroche(); else K.prend(); } });
       // le boyau ne quitte pas le chantier : il se raccroche tout seul si l'on recule avant l'etape 18
-      I.anime(function () { if (K.enMain && etape < K.ETAPE_BOYAU) K.raccroche(true); });
+      I.anime(function () { if (K.enMain && (etape < K.ETAPE_BOYAU || (window.__graissage && window.__graissage.enMain))) K.raccroche(true); });   /* v255 : un seul outil en main, prendre le pistolet a graisse raccroche le boyau */
       etatBoyau(); I.etat.tuyauterie = "pret"; return true; });
   })();
   // ---- inter_ranger_outil_v229.js (version 229, 2026-12-02). Utilisateur : « lorsque j'ai graisse gun ou hose pour arroser ajoute bouton pour retirer
