@@ -6083,7 +6083,7 @@
       // RC-C01 : ce cadrage n'est pas un fondu mais un voile reste (fondu interrompu par un nouveau cadrage) : il retombe en VG_FONDU s au plus
       if (!X.fondu && K.T4_FONDU && K.voile > 0) fondu(Math.max(0, K.voile - Math.max(Math.min(dt, 0.05), 0.016) / K.VG_FONDU));
       if (G.suivi) suivre(G, X, Math.min(dt, 0.05));
-      if (X.fondu) { var h = K.VG_FONDU; if (X.s < h) { fondu(X.s / h); X.e = 0; } else { if (!X.saute) { X.saute = true; K.coupe = K.frame; } fondu(Math.max(0, 1 - (X.s - h) / h)); X.e = 1; }
+      if (X.fondu) { var h = K.VG_FONDU; if (X.s < h) { fondu(X.s / h); X.e = 0; } else { if (!X.saute) { X.saute = true; K.coupe = K.frame; } fondu(Math.max(0, 1 - (X.s - h) / h)); X.e = 1; if (u >= 1) X.fondu = false; }   // v255 : fondu fini = vue posee comme les autres (l'ecran tourne et la nouvelle carte sont de nouveau suivis)
         cam.position.copy(X.e < 1 ? G.p0 : G.p1); cam.quaternion.copy(X.e < 1 ? G.q0 : G.q1); return true; }
       if (X.chemin && X.chemin.length > 2 && !G.suivi) pointChemin(X, e, cam.position); else cam.position.lerpVectors(G.p0, G.p1, e);
       cam.quaternion.slerpQuaternions(G.q0, G.q1, e);
