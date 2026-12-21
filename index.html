@@ -17288,7 +17288,7 @@
     function chaineVue(o) { while (o) { if (!o.visible) return false; if (o === scene) return true; o = o.parent; } return false; }
     // un repere = un objet vide accroche a l'element (il suit l'element s'il est deplace) + une zone du HUD (icone d'abord, texte au regard)
     var reperes = {};
-    function repere(n, i) { var cle = n + "_" + i; if (reperes[cle]) return reperes[cle]; var r = CIBLES[n].rep[i], o = scene.getObjectByName(r[0]); if (!o) return null;
+    function repere(n, i) { var cle = n + "_" + i; if (reperes[cle]) return reperes[cle]; var r = CIBLES[n].rep[i], o = scene.getObjectByName(r[0]) || (r[0] === "Groupe_hydraulique" ? scene.getObjectByName("Groupe_DR1500U") : null);   /* v255 : le groupe de la DR porte un autre nom */ if (!o) return null;
       try { o.updateMatrixWorld(true); var p = new THREE.Object3D(), c; p.name = "Guide220_" + cle;
         if (r[0] === "Conduit_ventilation") { var X = (window.__vent52 && window.__vent52.X_BOUCHE) || 14.45, bb = new THREE.Box3().setFromObject(o); c = new V3(X + 0.2, (bb.min.y + bb.max.y) / 2 - 0.3, (bb.min.z + bb.max.z) / 2); }   // la bouche, pas le milieu du conduit (22 m de long)
         else c = new THREE.Box3().setFromObject(o).getCenter(new V3()).add(new V3().fromArray(r[1]));
