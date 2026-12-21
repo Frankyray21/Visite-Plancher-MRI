@@ -8129,6 +8129,7 @@
       if (k === "table" && lienKnocker && mobiles.knocker && visibleMobile(mobiles.knocker)) { var fk = formeMobile("knocker"); if (!fk) return null; ajoute(fk, mobiles.knocker.o); racines.push(mobiles.knocker.o); }
       if (APPAREILS[k]) { var rc = racineConduits(); if (rc) racines.push(rc); if (SUIVI.pret) ajoute(formeBouts(k), m.o, { conduit: true }); }
       if (k === "foreuse") { var fr = racineFront(); if (fr) racines.push(fr); }
+      if (k === "groupe") { var c6 = scene.getObjectByName("Cable_600V_v172"); if (c6) racines.push(c6); }   // v255 : son propre cable (refait a chaque depot) ne l'empeche plus de revenir a sa place
       return { k: k, m: m, comps: comps, racines: racines, exclus: exclus }; }
     // ------------------------------------------------------------------ essai d'une pose du groupe
     // Compte les entrees du groupe qui recoupent quelque chose (arret des que le compte depasse « limite »). Grille du module : intervalle
