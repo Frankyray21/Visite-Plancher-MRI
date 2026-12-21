@@ -411,6 +411,17 @@
   var canvas = $("scene"), renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: "high-performance" }); }
   catch (e) { erreur("Ce navigateur n'affiche pas la 3D (WebGL indisponible)."); return; }
+  // v255 : perte du contexte WebGL (tablette ou telephone a court de memoire, retour de veille) : l'ecran restait fige ou noir sans un mot.
+  // Une plaque le dit et offre de recharger (retour direct a la place prete avec la meme foreuse) ; si l'appareil rend l'affichage, elle s'enleve.
+  (function () { var pl = null, t = null, P = { pertes: 0, reprises: 0 }; try { window.__perte3d = P; } catch (e) {}
+    function montrePlaque() { if (!pl) { pl = document.createElement("div"); pl.id = "perte3d"; pl.setAttribute("role", "alert");
+        pl.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:90;box-sizing:border-box;width:min(420px,calc(100vw - 32px));padding:18px 20px;border-radius:12px;border:2px solid #f2b705;background:#14171a;color:#e9edf0;font:500 16px/1.4 var(--f-texte,system-ui),sans-serif;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.7)";
+        pl.innerHTML = '<b style="display:block;margin-bottom:6px;font-size:19px">L’affichage 3D s’est arrêté</b>L’appareil a manqué de mémoire ou sort de veille. Recharge la page pour continuer ; la partie en cours recommence.<button type="button" style="display:block;width:100%;min-height:48px;margin:14px 0 0;border:0;border-radius:999px;background:#f2b705;color:#14171a;font:700 16px/1 var(--f-texte,system-ui),sans-serif;cursor:pointer">Recharger</button>';
+        ["pointerdown", "touchstart", "click"].forEach(function (n) { pl.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: n !== "click" }); });
+        pl.querySelector("button").addEventListener("click", function () { try { if (ACC.mode === "pret" && FOREUSE.type) window.sessionStorage.setItem("visite-foreuse", FOREUSE.type + "-pret"); } catch (e) {} window.location.reload(); });
+        document.body.appendChild(pl); } pl.hidden = false; pl.style.display = ""; }
+    canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); P.pertes++; clearTimeout(t); t = setTimeout(montrePlaque, 1500); });
+    canvas.addEventListener("webglcontextrestored", function () { P.reprises++; clearTimeout(t); if (pl) { pl.hidden = true; pl.style.display = "none"; } }); })();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
