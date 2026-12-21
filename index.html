@@ -17753,7 +17753,7 @@
     function jTire(L, n) { L = L.slice(); var o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
     function jDistance() { var best = Infinity; (JEU.pts || []).forEach(function (p) { p.getWorldPosition(vJ);
       var d = Math.sqrt((vJ.x - cam.position.x) * (vJ.x - cam.position.x) + (vJ.z - cam.position.z) * (vJ.z - cam.position.z)); if (d < best) best = d; }); return best; }
-    function jRecord() { try { var r = JSON.parse(localStorage.getItem(JEU.CLE) || "null"); return r && typeof r.points === "number" ? r : null; } catch (e) { return null; } }
+    function jRecord() { try { var r = JSON.parse(localStorage.getItem(JEU.CLE) || "null"); return r && r.points > 0 ? r : null; } catch (e) { return null; } }
     function jEtoiles(p, max) { var r = max > 0 ? Math.max(0, p) / max : 0; return r >= 0.9 ? 3 : r >= 0.6 ? 2 : r >= 0.3 ? 1 : 0; }
     function jSigne(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n); }
     function jDuree(s) { var m = Math.floor(s / 60); return (m ? m + " min " : "") + (s % 60) + " s"; }
@@ -17780,7 +17780,7 @@
       h += '<div class="j-et" aria-label="' + R.etoiles + ' étoiles sur 3">' + new Array(R.etoiles + 1).join("★") + "<s>" + new Array(4 - R.etoiles).join("★") + "</s></div>";
       h += "<h3>" + R.points + " points sur " + R.max + "</h3><p style=\"margin:0 0 4px\">" + R.trouvees + " erreur" + (R.trouvees > 1 ? "s" : "") + " trouvée" + (R.trouvees > 1 ? "s" : "") + " sur " + R.sur +
         " · " + R.bons + " bonne" + (R.bons > 1 ? "s" : "") + " réponse" + (R.bons > 1 ? "s" : "") + " sur " + R.n + " · " + jDuree(R.secondes) + "</p>";
-      h += '<p style="margin:0 0 10px;color:#f2b705;font-weight:700">' + (R.record ? "Nouveau record de cet appareil!" : "Record de cet appareil : " + R.ancien + " points") + "</p>";
+      if (R.record || R.ancien !== null) h += '<p style="margin:0 0 10px;color:#f2b705;font-weight:700">' + (R.record ? "Nouveau record de cet appareil!" : "Record de cet appareil : " + R.ancien + " points") + "</p>";
       h += '<div class="j-bs"><button type="button" class="j-suiv" data-j="rejoue">Rejouer (nouvelles erreurs)</button><button type="button" class="j-suiv gris" data-j="fiche">Voir le formulaire rempli</button></div><ul>';
       JEU.etapes.forEach(function (E) { var x = parId[E.id];
         h += '<li class="' + (E.ok ? "ok" : "ko") + '"><i>' + (E.ok ? "✓" : "✕") + "</i><div>" + esc(x.q) + "<small>" + esc(E.err ? E.err.dit : E.rep === "n" ? "Fausse alerte : conforme dans cette partie." : "Conforme.") + "</small></div><em>" + jSigne(E.pts) + "</em></li>"; });
@@ -17821,7 +17821,7 @@
     function jFin() { var err = JEU.etapes.filter(function (E) { return E.err; }), rec = jRecord(), secondes = Math.round((Date.now() - JEU.t0) / 1000);
       jRestaure(); G.arrete(); clearInterval(JEU.tic); JEU.on = false;
       JEU.dernier = { points: JEU.points, max: JEU.max, trouvees: err.filter(function (E) { return E.ok; }).length, sur: err.length, bons: JEU.etapes.filter(function (E) { return E.ok; }).length,
-        n: JEU.etapes.length, secondes: secondes, etoiles: jEtoiles(JEU.points, JEU.max), record: !rec || JEU.points > rec.points, ancien: rec ? rec.points : null };
+        n: JEU.etapes.length, secondes: secondes, etoiles: jEtoiles(JEU.points, JEU.max), record: JEU.points > (rec ? rec.points : 0), ancien: rec ? rec.points : null };
       if (JEU.dernier.record) try { localStorage.setItem(JEU.CLE, JSON.stringify({ points: JEU.points, max: JEU.max, date: new Date().toISOString().slice(0, 10) })); } catch (e) {}
       // le formulaire garde les reponses du jeu ; repere ✓ / ! sur chaque ligne jouee (comme apres « Vérifier mes réponses »)
       K.res = { items: {}, trouvees: [], manquees: [], autres: [], jeu: true }; JEU.etapes.forEach(function (E) { K.res.items[E.id] = E.ok ? "ok" : "ko"; });
