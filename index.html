@@ -17002,7 +17002,7 @@
     K.FICHIER = "carte_p02.txt";
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'); if (!r || !b) return; var m = manque(), t = el.querySelector(".c-tard");
       if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + " : tu peux démarrer le groupe.</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
-      r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie " + (enListe() ? "plus bas." : "à droite.") : "Tout est rempli : signe la carte.";
+      r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie " + (enListe() || innerWidth < 700 ? "plus bas." : "à droite.") : "Tout est rempli : signe la carte.";
       b.textContent = "Signer la carte"; b.classList.toggle("ok", !m.length); if (t) t.hidden = false; }
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
     function resigner() { if (!K.remplie) return; K.remplie = false; K.heure = ""; var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = ""; }   // carte modifiee : a resigner
@@ -18659,7 +18659,7 @@
       // v249 (revue complete) : pistolet branche, la fiche de pompage (#graisse194) se posait sur la liste de la ronde (meme coin, a droite) et la liste
       // se lisait au travers : la liste se replie le temps du pompage, il reste la barre du titre (compte des arrets)
       "body.graisse194 #ronde213 ul,body.graisse194 #ronde213 .r-barre{display:none}",
-      "@media (max-width:699px){#ronde213{width:min(240px,calc(100vw - 24px));font-size:12px}#ronde213.replie{width:auto}#ronde213 .r-long{display:none}#ronde213 ul{max-height:42vh}#ronde213 .r-x{position:relative}#ronde213 .r-x::before{content:'';position:absolute;inset:-9px}}"].join("\n"); document.head.appendChild(st);
+      "@media (max-width:699px){#ronde213{width:min(240px,calc(100vw - 24px));font-size:12px}#ronde213.replie{width:auto}#ronde213 .r-long{display:none}#ronde213 ul{max-height:min(42vh,calc(100vh - var(--y,96px) - 150px))}#ronde213 .r-x{position:relative}#ronde213 .r-x::before{content:'';position:absolute;inset:-9px}}"].join("\n"); document.head.appendChild(st);
     var el = document.createElement("div"); el.id = "ronde213"; el.hidden = true; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Ronde d'entretien");
     var ICO_T = '<svg viewBox="0 0 24 30" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="22.6" rx="3" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/><path d="M8.6 3.2h6.8v3.2H8.6z" fill="#fff"/><path d="M7.4 14.6l3 3 6.2-6.4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     function compte() { var n = 0; ARRETS.forEach(function (a) { if (fait(a)) n++; }); return n; }
@@ -18681,7 +18681,7 @@
     document.body.appendChild(el);
     function place() { var hd = document.getElementById("haut-droit"), y = 96; try { if (hd && hd.offsetParent !== null) { var r = hd.getBoundingClientRect(); if (r.bottom > 0) y = Math.round(r.bottom + 10); }
         // v255 : telephone, sous les plaques du haut (hors ligne, nouvelle version) au lieu de les chevaucher
-        if (innerWidth < 700) document.querySelectorAll("#haut-gauche > .plaque").forEach(function (q) { var b = q.getBoundingClientRect(); if (b.height > 20 && b.bottom + 8 > y && b.bottom < innerHeight * 0.6) y = Math.round(b.bottom + 8); }); } catch (e) {} el.style.top = y + "px"; }
+        if (innerWidth < 700) document.querySelectorAll("#haut-gauche > .plaque").forEach(function (q) { var b = q.getBoundingClientRect(); if (b.height > 20 && b.bottom + 8 > y && b.bottom < innerHeight * 0.6) y = Math.round(b.bottom + 8); }); } catch (e) {} el.style.top = y + "px"; el.style.setProperty("--y", y + "px"); }
     K.demarre = function () { if (!poseReperes() && !poses) { I.message("La ronde se fait une fois l'équipement en place.", 4000); return false; }
       if (!K.actif) { K.actif = true; K.replie = doigt && innerWidth < 700; K.bilan.debut = K.bilan.debut || new Date().toISOString(); }
       el.hidden = false; dernier = ""; place(); dessine();
@@ -22589,7 +22589,7 @@
       "html.lis96 .angle{background:rgba(10,14,16,.93)}",
       // texte de l'etape : la boite grandit avec le texte ; la suite cachee s'annonce (bas estompe, bouton a chevron)
       "html.lis96 #etape-texte.suite96{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),rgba(0,0,0,.3));mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),rgba(0,0,0,.3))}",
-      "#suite96{display:none}@media (max-width:699px){#suite96::before{content:'';position:absolute;inset:-9px 0}}",
+      "#suite96{display:none}@media (max-width:699px){html.lis96 .fiche.suite96:not(.reduite) #suite96{margin:-26px 0 0}#suite96::before{content:'';position:absolute;inset:-18px 0 0}}",
       "html.lis96 .fiche.suite96:not(.reduite) #suite96{display:grid;place-items:center;align-self:center;flex:none;width:56px;min-width:56px;height:26px;min-height:26px;margin:-16px 0 -10px;padding:0;border:0;border-radius:999px;background:rgba(244,246,247,.96);color:#14171a;box-shadow:0 3px 10px rgba(0,0,0,.5);position:relative;z-index:1;cursor:pointer;text-shadow:none}",
       "#suite96 svg{width:18px;height:18px;fill:none;stroke:#14171a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}",
       // (version 98) panneau de verre : ce qu'on voit a travers se clique. Le fond et le texte de la fiche laissent passer le clic ou le toucher vers la
@@ -22997,7 +22997,7 @@
     // ---- (v157) l ecran d accueil (« Par ou veux-tu commencer ? ») couvre toute la page : tant qu il est la, la pastille « Installer » et les
     // plaques (telechargement hors ligne, nouvelle version) passent dans une couche a elles, au-dessus de l accueil : pastille en haut a droite,
     // plaques en haut a droite, sur l image de la premiere carte (pas sur un texte). L accueil parti, chacune retourne a sa place d origine.
-    try { var cst = document.createElement("style"); cst.textContent = "#pwa-accueil{position:fixed;z-index:45;inset:0;pointer-events:none}#pwa-accueil>*{pointer-events:auto}#pwa-accueil #btn-installer{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}#pwa-accueil #btn-installer svg.jeu-ico{display:none}@media (min-width:641px){#pwa-accueil.retour #btn-installer{display:none}}#pwa-accueil .pwa-bas{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(90px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;width:min(300px,calc(100vw - 32px));pointer-events:none}#pwa-accueil .pwa-bas>*{pointer-events:auto}@media (max-width:699px){#pwa-accueil .pwa-bas{top:calc(108px + env(safe-area-inset-top,0px));right:12px}}"; document.head.appendChild(cst);
+    try { var cst = document.createElement("style"); cst.textContent = "#pwa-accueil{position:fixed;z-index:45;inset:0;pointer-events:none}#pwa-accueil>*{pointer-events:auto}#pwa-accueil #btn-installer{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}#pwa-accueil #btn-installer svg.jeu-ico{display:none}@media (min-width:641px){#pwa-accueil.retour #btn-installer{display:none}}#pwa-accueil .pwa-bas{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(90px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;width:min(300px,calc(100vw - 32px));pointer-events:none}#pwa-accueil .pwa-bas>*{pointer-events:auto}@media (max-width:699px){#pwa-accueil .pwa-bas{top:calc(108px + env(safe-area-inset-top,0px));right:12px}#accueil>.pwa-bas{flex:none;display:flex;flex-direction:column;gap:8px;padding:0 16px}#accueil>.pwa-bas>.plaque:not([hidden]){margin-bottom:10px}}"; document.head.appendChild(cst);
       var couche = document.createElement("div"); couche.id = "pwa-accueil"; couche.hidden = true; var bas = document.createElement("div"); bas.className = "pwa-bas"; couche.appendChild(bas); document.body.appendChild(couche);
       var lieux = [[btn, couche], [hl, bas], [maj, bas]].filter(function (x) { return x[0]; }).map(function (x) { return { e: x[0], dans: x[1], pere: null, apres: null }; }), dedans = false;
       var suitAccueil = function () { var acc = document.getElementById("accueil"), vu = !!(acc && !acc.hidden && acc.getClientRects().length); if (vu === dedans) return; dedans = vu; couche.hidden = !vu;
@@ -23008,6 +23008,8 @@
         var rt = document.getElementById("acc-retour"), avecRetour = !!(rt && !rt.hidden); if (couche.classList.contains("retour") !== avecRetour) couche.classList.toggle("retour", avecRetour);
         // v250 : ecran de 699 px et moins (telephone), les plaques hors ligne (en haut, sur l'image de la premiere carte) couvraient « Retour a la visite » :
         // tant que le bouton est la, elles descendent juste en dessous (elles reprennent leur place quand il sort de l'ecran)
+        // v255 : au telephone, la plaque couvrait le titre de la premiere carte et le bout de « Entrer » : elle s'insere dans la page, sous le titre
+        var enPage = dedans && innerWidth <= 699, ici = enPage ? ac : couche; if (bas.parentNode !== ici) { if (enPage) ac.insertBefore(bas, ac.querySelector(".acc-choix")); else couche.appendChild(bas); } if (enPage) { if (bas.style.top) bas.style.top = ""; return; }
         var hb = ""; if (avecRetour && dedans && innerWidth <= 699) { var rb = rt.getBoundingClientRect().bottom; if (rb > 0) hb = Math.round(rb + 12) + "px"; } if (bas.style.top !== hb) bas.style.top = hb; }, 300); } catch (e) { PWA.erreur = "couche accueil : " + (e && e.message || e); }
     var SW = navigator.serviceWorker;
     hl.addEventListener("click", function (e) { var a = e.target && e.target.getAttribute && e.target.getAttribute("data-a");
@@ -23566,6 +23568,7 @@
     + "#pm #pm-passer{background:none;border-color:transparent;color:var(--texte-doux,#9aa5ae)}#pm #pm-passer:hover{color:var(--texte,#e9edf0);border-color:var(--plaque-bord,#343c44)}"
     + "#pm #pm-suiv{background:var(--signal,#f2b705);border-color:var(--signal,#f2b705);color:var(--signal-encre,#1a1500);padding-left:18px;padding-right:18px}"
     + "#pm #pm-prec[hidden]{display:none}"
+    + "@media (max-width:699px){#pm #pm-suiv{white-space:nowrap;padding-left:12px;padding-right:12px}#pm #pm-passer{padding-left:4px;padding-right:4px}#pm #pm-prec{flex:none;min-width:44px}}"
     + "body.pm-boutons #haut-droit{outline:2px solid var(--signal,#f2b705);outline-offset:6px;border-radius:6px;animation:pm-cadre 1.6s ease-in-out infinite}"
     + "@media (max-height:560px){#pm .pm-boite{padding:14px 16px 12px}#pm .pm-img{min-height:0;padding:8px;margin-bottom:10px}#pm .pm-img>svg{height:80px}#pm .pm-clavier kbd.pm-k,#pm .pm-actions kbd.pm-k{width:34px;height:34px;font-size:16px}#pm h2{font-size:22px}#pm .pm-pied{margin-top:10px}}"
     + "@media (max-width:420px){#pm .pm-liste li{grid-template-columns:34px 1fr;gap:2px 10px}#pm .pm-liste li>span:last-child{grid-column:2}#pm .pm-pastille{grid-row:span 2}#pm h2{font-size:23px}}"
