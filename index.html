@@ -23423,7 +23423,8 @@
   // pendant l'animation de la caméra est ignoré par la page, d'où le pas de temps), puis l'écran de la partie s'il y en a un
   var enRoute = null;
   function arrete() { if (enRoute) { clearInterval(enRoute); enRoute = null; } }
-  function versEtape(n, puis) { arrete(); var k = 0; enRoute = setInterval(function () { try { var E = ecransV19(), c = etapeLue(), ouvert = !!(E && E.actif); if (c === null) c = PV.etape;
+  function versEtape(n, puis) { arrete(); var k = 0; enRoute = setInterval(function () { try { if (window.__accueil && window.__accueil.ouvert) { arrete(); return; }   // v255 : Menu ouvert en plein trajet : on s'arrete (sinon la place prete se defaisait etape par etape)
+        var E = ecransV19(), c = etapeLue(), ouvert = !!(E && E.actif); if (c === null) c = PV.etape;
         if (c === n && !ouvert) { arrete(); if (puis) puis(); return; }
         if (++k > 120 || c === null) { arrete(); return; }
         var id = (c > n || (c === n && ouvert)) ? 'btn-prec' : 'btn-suiv', b = D(id); if (b && !b.disabled) b.click(); } catch (e) { PV.erreur = String(e); arrete(); } }, 300); }
