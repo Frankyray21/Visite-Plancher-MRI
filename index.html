@@ -11988,7 +11988,7 @@
       K.lignes.forEach(function (L, i) { var y = Y_L + i * H_L; if (K.repere && K.repere.ligne === L) { g.fillStyle = "#f6d25a"; g.fillRect(28, y + 2, LW - 56, H_L - 2); }
         g.fillStyle = L.pieces.length || L.special ? "#111" : "#9a9a9a"; g.font = "36px Arial, sans-serif"; g.fillText(String(L.q), 44, y + 36); g.fillText(L.nom, 120, y + 36);
         g.font = "34px Arial, sans-serif"; g.fillText(L.pn || "—", LW - 230, y + 36); g.fillStyle = "#cfcac0"; g.fillRect(30, y + H_L, LW - 60, 1); });
-      g.fillStyle = "#8a8a8a"; g.font = "italic " + (K.lignes.length > 9 ? 22 : 24) + "px Arial, sans-serif"; g.fillText("Reste de la liste : pas encore dans le dépôt pieces-3d.", 36, Y_L + K.lignes.length * H_L + (K.lignes.length > 9 ? 30 : 40));   // (version 104) dix lignes : la note remonte pour rester dans la feuille
+      g.fillStyle = "#8a8a8a"; g.font = "italic " + (K.lignes.length > 9 ? 22 : 24) + "px Arial, sans-serif"; g.fillText("Suite de la liste : pas encore modélisée.", 36, Y_L + K.lignes.length * H_L + (K.lignes.length > 9 ? 30 : 40));   // (version 104) dix lignes : la note remonte pour rester dans la feuille
       if (K.feuille) K.feuille.material.map.needsUpdate = true; }
 
     // ---- reperage : la piece s'allume doucement (matiere clonee le temps du reperage, rendue ensuite)
@@ -11997,9 +11997,9 @@
     function repere(L) { if (K.repere) { K.repere.ligne.pieces.forEach(function (p) { allume(p, 0); }); } K.repere = { ligne: L, t: 0, quand: performance.now() }; dessine();
       if (L.special) { L.special.montre(); return; }   // (version 104) ligne tenue par un autre module (scie va-et-vient, inter_scie.js) : c'est lui qui la montre
       var dedans = L.pieces.filter(function (p) { return p.etat === "coffre"; }), dehors = L.pieces.length - dedans.length, txt;
-      if (!L.pieces.length) txt = L.nom + " : pas de modèle 3D dans le dépôt";
+      if (!L.pieces.length) txt = L.nom + " : pas de modèle 3D";
       else { var lieux = []; dedans.forEach(function (p) { var w = ou(p); if (lieux.indexOf(w) < 0) lieux.push(w); }); if (dehors) lieux.push(dehors + " sur la table à carottes");
-        txt = L.nom + (L.q > 1 ? " (" + L.q + ")" : "") + " : " + lieux.join(" ; ") + (dedans.length && !OU[L.rep] ? " — reclique la ligne pour la sortir" : OU[L.rep] ? " — reclique pour sa fiche" : ""); }
+        txt = L.nom + (L.q > 1 ? " (" + L.q + ")" : "") + " : " + lieux.join(" ; ") + (dedans.length && !OU[L.rep] ? (I.tactile ? " — touche encore la ligne pour la sortir" : " — reclique la ligne pour la sortir") : OU[L.rep] ? (I.tactile ? " — touche encore pour sa fiche" : " — reclique pour sa fiche") : ""); }
       I.message(txt, 5000); }
     function ligneClic(L) { K.actions++; if (K.repere && K.repere.ligne === L && performance.now() - K.repere.quand < K.DOUBLE_CLIC) { var p = L.pieces.filter(function (x) { return x.etat === "coffre"; })[0];
         if (p) sort(p); else if (L.pieces.length) I.message(L.nom + " : déjà sortie sur la table à carottes", 3000); else repere(L); } else repere(L); }
@@ -12066,7 +12066,7 @@
     // (version 99) dans l'ecran du coffre, la barre de la piece donne deja son nom, son numero et sa place : la bulle de l'examen ne garde que l'usage, quand il est connu
     function remplitExamen() { var W = I.coffreVue; return W && W.ecran && W.EXAMEN ? W.REMPLIT_PIECE || 0 : 0; }   // part de la zone libre que la piece examinee occupe a l'arrivee (ecran du coffre seulement)
     function ficheExamen(p) { var W = I.coffreVue; if (W && W.ecran && W.EXAMEN) return USAGE[p.rep] ? p.nom + " : " + USAGE[p.rep] : ""; return fiche(p); }
-    function sort(p) { chargeHD(); if (p.etat !== "coffre") return; if (OU[p.rep]) { if (!K.repere || K.repere.ligne !== p.ligne) repere(p.ligne); I.message(fiche(p) + " Accroché dehors : se consulte sur place.", 7000); return; } if (!C.veutOuvert) { I.ouvreCoffre(); if (!C.veutOuvert) return; } if (K.COUVERCLES && !fabriqueCouvercles()) K.COUVERCLES = false; if (K.COUVERCLES) K.couv.veut = true; p.etat = "attente"; p.attente = "sort"; I.message(p.nom + " : vers la table à carottes", 2500); }
+    function sort(p) { chargeHD(); if (p.etat !== "coffre") return; if (OU[p.rep]) { if (!K.repere || K.repere.ligne !== p.ligne) repere(p.ligne); I.message(fiche(p) + ". À l'extérieur du coffre : se consulte sur place.", 7000); return; } if (!C.veutOuvert) { I.ouvreCoffre(); if (!C.veutOuvert) return; } if (K.COUVERCLES && !fabriqueCouvercles()) K.COUVERCLES = false; if (K.COUVERCLES) K.couv.veut = true; p.etat = "attente"; p.attente = "sort"; I.message(p.nom + " : vers la table à carottes", 2500); }
     function depart(p) { mesureTable(); var place = placeLibre(p); if (!place) { p.etat = "coffre"; I.message("Plus de place libre sur la table à carottes : range des pièces d'abord.", 3500); return; }
       p.place = place; racine.updateMatrixWorld(true); table.updateMatrixWorld(true); p.etat = "vol"; metHD(p, true);
       vole(p, chemin(p, place), qTableMonde(p), function () { table.attach(p.o); p.o.quaternion.copy(p.qT); p.o.position.copy(place.c); if (place.glisse) p.o.position.z += K.decalage; p.etat = "table"; K.sorties++; majBouton(); I.collisions(table, false); I.collisions(table, true); });
@@ -14496,7 +14496,7 @@
           '<button type="button" data-a="suiv" aria-label="Pièce suivante" title="Pièce suivante" style="' + BT + 'min-width:42px;min-height:40px;padding:0 8px;font-size:20px">›</button>' : "") +
         '<button type="button" data-a="ferme" aria-label="Fermer" title="Fermer" style="' + BT + 'min-width:40px;min-height:40px;padding:0 8px;font-size:20px">×</button></span>';
       if (E.panneau === "fiche" && i >= 0) { var u = R[i].u, ai = (u.ailleurs || []).length, pages = ((u.ensemble && u.ensemble.pages) || [u.assemblage]).join(", ");
-        h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="font-size:19px;font-weight:700;line-height:1.2;padding-top:4px">' + esc(u.nom_fr || u.nom || "sans nom au dépôt") + "</div>" + nav + "</div>" +
+        h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="font-size:19px;font-weight:700;line-height:1.2;padding-top:4px">' + esc(u.nom_fr || u.nom || "sans nom") + "</div>" + nav + "</div>" +
           '<div style="margin-top:4px;font-size:15px">Repère ' + esc(u.repere) + (u.numero ? ' · N° <strong style="font-size:17px;letter-spacing:.02em">' + esc(u.numero) + "</strong>" : "") + (u.quantite != null ? " · Qté " + esc(u.quantite) : "") + "</div>" +
           (u.usage ? '<div style="margin-top:4px">Sert à : ' + esc(u.usage) + "</div>" : "") +
           '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:13px;opacity:.85">' +
@@ -14579,7 +14579,7 @@
       var bx = new THREE.Box3(), m = new THREE.Matrix4(), bb = new THREE.Box3();
       E.reps.forEach(function (r) { var o = r.noeuds[0].o, mi = new THREE.Matrix4().copy(o.matrixWorld).invert(); bx.makeEmpty();
         o.traverse(function (x) { if (!x.isMesh || x.isSprite || !x.geometry) return; if (!x.geometry.boundingBox) x.geometry.computeBoundingBox(); bb.copy(x.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(mi, x.matrixWorld)); bx.union(bb); });
-        if (!bx.isEmpty()) { var t = bx.getSize(new THREE.Vector3()).toArray().map(function (q) { return q * 1000; }).sort(function (a, b) { return b - a; }); r.taille = t.map(function (q) { return q < 10 ? q.toFixed(1) : Math.round(q); }).join(" × ") + " mm (modèle du dépôt)"; } });
+        if (!bx.isEmpty()) { var t = bx.getSize(new THREE.Vector3()).toArray().map(function (q) { return q * 1000; }).sort(function (a, b) { return b - a; }); r.taille = t.map(function (q) { return q < 10 ? q.toFixed(1) : Math.round(q); }).join(" × ") + " mm (modèle 3D)"; } });
       var u0 = E.noeuds[0].o.userData; E.reps.ensemble = u0.ensemble ? u0.ensemble.titre : ""; }
     function matPrepare() { if (sauve.clones) return; sauve.clones = []; E.noeuds.forEach(function (n) { n.o.traverse(function (x) { if (!x.isMesh || x.isSprite || x.userData.matSel) return;
       x.userData.matSel = x.material; x.material = x.material.clone(); x.userData.noeudRep = n.rep; sauve.clones.push(x); }); }); }
@@ -14587,8 +14587,8 @@
       var k = r === E.sel ? F.LUEUR : (r === E.survol ? F.SURVOL : 0), dim = E.sel && r !== E.sel ? F.ASSOMBRI : 1;
       if (m.color && o.color) m.color.copy(o.color).multiplyScalar(dim); if (m.emissive && o.emissive) m.emissive.setRGB(o.emissive.r + 0.95 * k, o.emissive.g + 0.62 * k, o.emissive.b + 0.12 * k); }); }
     function matRend() { if (!sauve || !sauve.clones) return; sauve.clones.forEach(function (x) { x.material.dispose(); x.material = x.userData.matSel; delete x.userData.matSel; delete x.userData.noeudRep; }); sauve.clones = null; }
-    var ASTUCE = "Clique (ou touche) une pièce ou son numéro pour voir sa fiche";
-    function bulleExamen() { if (!E.actif) return; var ai = document.getElementById("inter-aide"); if (ai) ai.style.visibility = E.panneau ? "hidden" : ""; if (E.panneau === "fiche" && E.sel) { I.message("", 1); return; } if (E.tVise > 0.5 && E.noeuds.length) I.message(ASTUCE, 600000); else if (E.fiche) I.message(E.fiche, 600000); else I.message("", 1);   /* (version 99) examen sans fiche (ecran du coffre) : l'astuce de la vue eclatee ne reste pas */ }
+    function astuce() { return (I.tactile ? "Touche" : "Clique sur") + " une pièce ou son numéro pour voir sa fiche"; }   // v255 : geste selon l'appareil
+    function bulleExamen() { if (!E.actif) return; var ai = document.getElementById("inter-aide"); if (ai) ai.style.visibility = E.panneau ? "hidden" : ""; if (E.panneau === "fiche" && E.sel) { I.message("", 1); return; } if (E.tVise > 0.5 && E.noeuds.length) I.message(astuce(), 600000); else if (E.fiche) I.message(E.fiche, 600000); else I.message("", 1);   /* (version 99) examen sans fiche (ecran du coffre) : l'astuce de la vue eclatee ne reste pas */ }
     // cible de la sous-piece choisie (repere de l'objet examine, piece eclatee) : centre, taille, rayon de la piece entiere autour d'elle
     function cibleSousPiece(rep) { var r = E.reps.filter(function (x) { return x.rep === rep; })[0]; if (!r) return; var o = E.o, mi = new THREE.Matrix4(), b = new THREE.Box3(), bb = new THREE.Box3(), m = new THREE.Matrix4(), te = E.t;
       poseEclate(1); o.updateMatrixWorld(true); mi.copy(o.matrixWorld).invert(); r.noeuds.slice(0, 1).forEach(function (n) { n.o.traverse(function (x) { if (!x.isMesh || x.isSprite || !x.geometry) return; if (!x.geometry.boundingBox) x.geometry.computeBoundingBox(); bb.copy(x.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(mi, x.matrixWorld)); b.union(bb); }); });
@@ -14616,7 +14616,7 @@
       return best; }
     function lueur(n) { if (E.lueur) eteint(); var l = { mailles: [], t: 0 }; n.o.traverse(function (x) { if (!x.isMesh || x.isSprite) return; x.userData.matEx = x.material; x.material = x.material.clone(); l.mailles.push(x); }); E.lueur = l; }
     function eteint() { if (!E.lueur) return; E.lueur.mailles.forEach(function (x) { x.material.dispose(); x.material = x.userData.matEx; delete x.userData.matEx; }); E.lueur = null; }
-    function infoSousPiece(n) { if (E.FICHE.ACTIF) { selectionne(n.rep); return; } var u = n.o.userData; I.message("Repère " + u.repere + " · " + (u.nom || "sans nom au dépôt") + (u.numero ? " · n° " + u.numero : "") + " (page " + u.assemblage + " du catalogue)", 600000); lueur(n); }
+    function infoSousPiece(n) { if (E.FICHE.ACTIF) { selectionne(n.rep); return; } var u = n.o.userData; I.message("Repère " + u.repere + " · " + (u.nom || "sans nom") + (u.numero ? " · n° " + u.numero : "") + " (page " + u.assemblage + " du catalogue)", 600000); lueur(n); }
     // ---- bulle pendant l'examen : sous la piece, a droite des boutons, jamais sur la fiche d'etape
     var aide = null, aideCss = null, rect = new THREE.Box3(), coin = new THREE.Vector3(), nImg = 0;
     // bulle : bande du bas de l'ecran, juste au-dessus de la fiche d'etape ; pleine largeur si elle passe sous les boutons, sinon a leur droite.
@@ -22914,7 +22914,7 @@
     var PARTAGE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
     function gestes() {
       if (ios) return { intro: "Sur iPhone ou iPad, dans Safari :", pas: ["touche le bouton Partager " + PARTAGE + " ;", "choisis « Sur l'écran d'accueil »."] };
-      if (integre) return { intro: "Cette page est ouverte à l'intérieur d'une autre application, qui ne peut pas l'installer.", pas: ["ouvre le menu de cette fenêtre, puis « Ouvrir dans le navigateur » ;", "dans le navigateur, reviens toucher « Installer »."] };
+      if (integre) return { intro: "Cette page est ouverte à l'intérieur d'une autre application, qui ne peut pas l'installer.", pas: ["ouvre le menu de cette fenêtre, puis « Ouvrir dans le navigateur » ;", "dans le navigateur, ouvre le menu ☰ du jeu et touche « Installer l'application »."] };
       if (android) return { intro: "Sur Android :", pas: ["ouvre le menu du navigateur (les trois points) ;", "choisis « Installer l'application » ou « Ajouter à l'écran d'accueil »."], deja: true };
       return { intro: "Sur ordinateur, dans Chrome ou Edge :", pas: ["clique sur l'icône d'installation au bout de la barre d'adresse, ou ouvre le menu du navigateur ;", "choisis « Installer… »."], note: "Safari sur Mac : menu Fichier, puis « Ajouter au Dock ». Firefox sur ordinateur n'installe pas les applications web.", deja: true }; }
     var aide = document.createElement("dialog"); aide.id = "pwa-aide"; aide.setAttribute("aria-labelledby", "pwa-aide-titre"); document.body.appendChild(aide);
