@@ -18272,8 +18272,12 @@
         zones.push(I.zone({ o: o, prio: 2, niveau: "graisse", icone: ICONE, fiche: FI, rayonEcran: K.RAYON_ECRAN, decalEcran: K.DECAL_ECRAN, marque: "graissage " + d[0] + " " + groupe, b: new THREE.Box3(new V3(-b, -b, -b), new V3(b, b, b)),
           actif: function () { if (!enMainPermis() || K.branche || o.userData.cache || !chaineVue(o)) return false; var s = o.getWorldScale(vS); return s.x > 0.5; },
           texte: function () { return o.userData.fait ? TXD : TX; }, agit: function () { K.brancher(o, d); } }));
-        o.userData.zone = zones[zones.length - 1]; }); }
+        o.userData.zone = zones[zones.length - 1]; var j = jumeau(o); if (j && j.o.userData.fait) marque(o.userData.zone, j.o.userData.fait); }); }
     var vS = new V3();
+    // v255 : la foreuse fixe et la STM de l ecran Angle sont la meme machine : un graisseur fait sur l une est fait sur l autre
+    // (avant : tout graisser a un autre angle, puis quitter l angle, remettait la ronde a 0 et les reperes en ambre)
+    function jumeau(o) { var n = /_fixe$/.test(o.name) ? o.name.replace(/_fixe$/, "_articulee") : o.name.replace(/_articulee$/, "_fixe"); return zones.filter(function (z) { return z.o.name === n; })[0] || null; }
+    function marque(z, f) { if (!z) return; z.o.userData.fait = f; z.icone = f === "ok" ? ICONE_OK : ICONE_TROP; z.niveau = f === "ok" ? "secours" : "avertissement"; }
     // graisseur cache par la foreuse fixe (de l'autre cote du mat, sous le traineau) : pas de repere ; un graisseur verifie toutes les 6 images (environ 9 ms par rayon sous SwiftShader), pistolet en main
     // seulement (rayon de l'oeil au graisseur contre les mailles de la foreuse). La STM articulee n'est pas testee (rayons sur la pose de repos des os).
     var caches = [], kCache = 0, kImg = 0, rcC = new THREE.Raycaster(), vC1 = new V3(), vC2 = new V3();
@@ -18378,7 +18382,7 @@
       var n = 1 + Math.floor(Math.random() * 5); B = K.branche = { o: o, d: d, n: 0, propre: n, t0: performance.now(), sort: 0, coup: -1, fin: 0 };
       K.branchements++; gouttes().visible = false; panneau(true); maj(); return true; };
     K.debrancher = function (silence) { if (!B) return false; var d = B.d, n = B.n, f = n === 0 ? "" : n < B.propre ? "peu" : n === B.propre ? "ok" : "trop"; B.fin = performance.now(); K.dernier = { id: d[0], coups: n, propre: B.propre, resultat: f };
-      if (f === "ok" || f === "trop") { B.o.userData.fait = f; var z = B.o.userData.zone; if (z) { z.icone = f === "ok" ? ICONE_OK : ICONE_TROP; z.niveau = f === "ok" ? "secours" : "avertissement"; } }
+      if (f === "ok" || f === "trop") { marque(B.o.userData.zone, f); marque(jumeau(B.o), f); }
       if (!silence) { var I = window.__inter71; if (f === "peu") I.message("Trop peu de graisse : usure, grippage. Rebranche et pompe jusqu'à voir la graisse propre.", 6000);
         else if (f === "ok") I.message(d[1] + " : graissé.", 3500); else if (f === "trop") I.message("Trop de graisse : le joint peut crever et laisser entrer la saleté.", 6000); }
       K.sortie = B; B = K.branche = null; panneau(false); return true; };
