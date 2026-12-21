@@ -14720,6 +14720,7 @@
       if (e.key === "Escape" || e.key === "Esc") { stop(e); if (E.panneau) fermeFiche(); else fin(); return; }
       if (E.panneau === "fiche" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { stop(e); suivante(e.key === "ArrowRight" ? 1 : -1); return; } if (e.key === "+" || e.key === "=") { stop(e); zoom(0.25); return; } if (e.key === "-") { stop(e); zoom(-0.25); return; }
       if (e.key === "Tab" || (t === "BUTTON" && (e.key === "Enter" || e.key === " "))) return; stop(e); }, true);
+    window.addEventListener("resize", function () { setTimeout(relayout, 80); });   // v255 : tablette tournee pendant l examen : boutons, bulle et piece remis en place
     I.examine = examine; I.finExamen = fin; I.relayoutExamen = relayout;   /* (version 99) */ I.zoomExamen = function (k) { if (!sauve) return null; E.kVise = Math.max(0, Math.min(1, k)); E.k = E.kVise; E.d = E.dVise = distance(E.k); E.fov = E.fovVise; cam.updateProjectionMatrix(); return { fov: +E.fov.toFixed(2), fovLu: E.fovLu, d: +E.d.toFixed(3), pres: +E.dPres.toFixed(3), loin: +E.dLoin.toFixed(3), r: +sauve.r.toFixed(3), proche: +cam.near.toFixed(3), obstacle: E.obstacle === null ? null : +E.obstacle.toFixed(2), libre: +E.frac.toFixed(2) }; };
     I.ficheSousPiece = function (rep) { return selectionne(rep); }; I.sousPieceSuivante = function (d) { suivante(d || 1); return E.sel; }; I.nomenclature = function (oui) { return nomenclature(oui !== false); }; I.fermeFiche = function () { fermeFiche(); };
     I.eclateExamen = function (oui, duree) { return eclate(!!oui, duree); };
