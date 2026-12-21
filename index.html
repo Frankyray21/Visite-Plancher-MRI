@@ -10296,8 +10296,12 @@
     PP.os = { pelvis: m.getObjectByName("pelvis") };
     PP.flexOs = [["spine_01", 0, 0], ["spine_02", 0, 0], ["spine_03", 0.3, 0], ["spine_04", 0.35, 0], ["spine_05", 0.35, 0], ["neck_01", 0.5, 1], ["neck_02", 0.25, 1], ["head", 0.25, 1]].map(function (q) { return [m.getObjectByName(q[0]), q[1], q[2]]; }).filter(function (q) { return q[0]; });
     return true; }
+  // v255 : bascule de vue ou saut de place : boucle d'attente, clip et fondu en cours oublies (sinon, au retour d'une vue guidee ou du coffre, la boucle
+  // continuait sans jamais remontrer le corps, ou tirait les jambes vers les pieds cloues a l'ancienne place) ; la marche repart debout (AVM.cap nul)
+  function ppCoupeClips() { if (PP.boucle || PP.lecture) { PP.boucle = PP.lecture = null; AVM.cap = null; } PP.sortie = null; PP.tRepos = 0; }
   // matieres et geometrie du moment gardees a chaque bascule (une autre part peut retoucher les matieres de l avatar entre deux bascules)
-  function ppBascule(on) { PP.actif = on; PP.mailles.forEach(function (E) { var o = E.o;
+  function ppBascule(on) { PP.actif = on; ppCoupeClips();
+    PP.mailles.forEach(function (E) { var o = E.o;
       if (on) { if (o.material !== E.matFP) E.mat = o.material; if (o.geometry !== E.geoFP) E.geo = o.geometry; }
       if (E.matFP) o.material = on ? E.matFP : E.mat; if (E.geoFP) o.geometry = on ? E.geoFP : E.geo;
       if (E.clone) { E.clone.visible = on; o.castShadow = on ? false : E.ombre; } });
@@ -10360,7 +10364,7 @@
     // pas refuse ou rabote par les collisions : la vitesse prend ce qui a vraiment ete parcouru
     var vDem = Math.hypot(PP.va, PP.vc); if (vDem > 0.1 && dt > 1e-4) { var vr = Math.hypot(etat.x - xAvant, etat.z - zAvant) / dt; if (vr < 0.6 * vDem) { var r = Math.max(0, vr / vDem); PP.va *= r; PP.vc *= r; } }
     var mouv = bouge || vDem > 0.05, saut = !PP.posPrec || Math.hypot(etat.x - PP.posPrec[0], etat.z - PP.posPrec[1]) > 0.5; PP.posPrec = PP.posPrec || [0, 0]; PP.posPrec[0] = etat.x; PP.posPrec[1] = etat.z;
-    if (saut) { capAvatar = etat.lacet; if (PP.lecture) ppClipFin(true); }   // place par le programme (retour au depart, banc) : corps face au regard, pas de tour
+    if (saut) { ppCoupeClips(); capAvatar = etat.lacet; }   // place par le programme (retour au depart, banc) : corps face au regard, pas de tour
     // (livraison 4) boucle voulue : reculer ou pas de cote (touches), attente debout (immobile depuis ATTENTE_APRES s) ; changement = fin propre puis debut
     PP.tRepos = !mouv && !PP.lecture && AVM.etat === "repos" ? (PP.tRepos || 0) + dt : 0;
     var bv = null; try { bv = ppBoucleVoulue(mouv); } catch (e) { bv = null; }
