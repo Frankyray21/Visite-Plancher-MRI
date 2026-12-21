@@ -2855,7 +2855,7 @@
     if (saisi && e.pointerId === saisi.id) { glisse(e); return; }
     if (e.pointerId === manche.id) { var dx = e.clientX - manche.ox, dy = e.clientY - manche.oy, d = Math.hypot(dx, dy), max = 46; if (d > max) { dx *= max / d; dy *= max / d; }
       manche.dx = dx / max; manche.dy = dy / max; pastille.style.transform = "translate(" + dx + "px," + dy + "px)"; }
-    else if (e.pointerId === regard.id) { etat.lacet -= (e.clientX - regard.x) * 0.0052; etat.tangage = Math.max(PP.actif ? -PP.TANGAGE_BAS : -1.25, Math.min(1.25, etat.tangage - (e.clientY - regard.y) * 0.0045)); regard.x = e.clientX; regard.y = e.clientY; }
+    else if (e.pointerId === regard.id) { etat.lacet -= (e.clientX - regard.x) * 0.0052; etat.tangage = Math.max(etat.haut ? -0.7 : PP.actif ? -PP.TANGAGE_BAS : -1.25, Math.min(etat.haut ? 0.35 : 1.25, etat.tangage - (e.clientY - regard.y) * 0.0045)); /* v255 : vue avatar, bornes de el0De : plus de course morte du doigt */ regard.x = e.clientX; regard.y = e.clientY; }
   });
   function fin(e) { if (saisi && e.pointerId === saisi.id) { lache(); return; } if (e.pointerId === manche.id) { manche.id = null; manche.dx = manche.dy = 0; vueManche.hidden = true; } if (e.pointerId === regard.id) regard.id = null; }
   canvas.addEventListener("pointerup", fin); canvas.addEventListener("pointercancel", fin);
