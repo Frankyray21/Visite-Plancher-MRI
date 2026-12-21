@@ -21215,8 +21215,8 @@
     K.AVANCE_BUSE = 0.10; /* la buse (13 cm devant le boyau) est plus courte que l ancienne lance (25 cm) : on la tient 10 cm plus loin, le bec reste a la meme place */ K.BUSE = { f: "buse_eau.txt", n: 679888, Y0: 0.132, TOUR: Math.PI, RECUL: 0.0025 }; K.T_REGLAGE = 0.6; K.reglage = 0; K.diffus = false; K.reglages = 0;
     K.BEC_LOCAL = new THREE.Vector3(0, -0.132, 0); K.ARRIERE_LOCAL = new THREE.Vector3(0, 0.001, 0);
     var lances = [], buseModele = null;
-    function regleLance(g) { var m = g.userData.manchon; if (!m) return; m.rotation.y = -K.BUSE.TOUR * K.reglage; m.position.y = -K.BUSE.RECUL * K.reglage; }
-    function habille(g) { if (!buseModele || g.userData.buse) return; var c = buseModele.clone(true); c.name = "Buse_eau"; c.position.y = -K.BUSE.Y0; g.add(c); g.userData.buse = c; g.userData.manchon = c.getObjectByName("Buse_manchon");
+    /* v255 : g.buse254 et g.manchon254, pas dans userData (Object3D.clone recopie userData en JSON : tout le modele de la buse y passait) */ function regleLance(g) { var m = g.manchon254; if (!m) return; m.rotation.y = -K.BUSE.TOUR * K.reglage; m.position.y = -K.BUSE.RECUL * K.reglage; }
+    function habille(g) { if (!buseModele || g.buse254) return; var c = buseModele.clone(true); c.name = "Buse_eau"; c.position.y = -K.BUSE.Y0; g.add(c); g.buse254 = c; g.manchon254 = c.getObjectByName("Buse_manchon");
       var tenue = false, p = g; while (p) { if (p.name === "Boyau_en_main") tenue = true; p = p.parent; } c.traverse(function (o) { if (o.isMesh) { o.castShadow = !tenue && !g.userData.tenue; o.receiveShadow = true; o.frustumCulled = !g.userData.tenue; } }); regleLance(g); }
     function lance(tenue) { var g = new THREE.Group(); g.name = "Lance_arrosage"; g.userData.tenue = !!tenue; lances.push(g); habille(g); return g; }
     K.lances = lances;
