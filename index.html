@@ -23661,7 +23661,11 @@
   acc.insertBefore(rang, pied);
   var bouton = rang.firstChild; bouton.querySelector(".vid-vign").style.backgroundImage = "url(" + JSON.stringify(VID.AFFICHE) + ")";
 
-  var boite = null, lecteur = null, msg = null, retour = null;
+  // v255 : hors ligne, la rangée le dit AVANT le toucher (la vidéo n'est pas gardée sur l'appareil) ; dans l'APK, elle est dans l'application
+  function horsLigne() { return navigator.onLine === false && !(window.__pwa && window.__pwa.APK); }
+  function majRang() { bouton.querySelector(".vid-sur").textContent = "Vidéo · " + VID.DUREE + (horsLigne() ? " · en ligne seulement" : ""); }
+  majRang(); window.addEventListener("online", majRang); window.addEventListener("offline", majRang);
+  var boite = null, lecteur = null, msg = null, retour = null, repere = 0;
   function construit() {
     boite = document.createElement("div"); boite.id = "vid203"; boite.hidden = true;
     boite.setAttribute("role", "dialog"); boite.setAttribute("aria-modal", "true"); boite.setAttribute("aria-label", "Vidéo de la procédure");
@@ -23671,16 +23675,20 @@
     lecteur = boite.querySelector("video"); msg = boite.querySelector(".vid-err");
     lecteur.poster = VID.AFFICHE;
     lecteur.addEventListener("error", function () { var c = lecteur.error && lecteur.error.code; VID.erreur = "code " + c;
-      msg.textContent = navigator.onLine === false ? "La vidéo se regarde en ligne seulement : elle n'est pas gardée sur l'appareil. Reconnecte-toi puis réessaie."
+      msg.textContent = horsLigne() ? "La vidéo se regarde en ligne seulement : elle n'est pas gardée sur l'appareil. Reconnecte-toi puis réessaie."
         : "La vidéo n'a pas pu se charger (" + VID.erreur + "). Vérifie ta connexion puis réessaie."; msg.hidden = false; });
     lecteur.addEventListener("playing", function () { msg.hidden = true; VID.erreur = null; });
+    lecteur.addEventListener("timeupdate", function () { if (!lecteur.error && lecteur.currentTime > 0) repere = lecteur.currentTime; });
+    window.addEventListener("online", function () { if (!VID.ouvert || !lecteur.error) return; relance(); var p = lecteur.play(); if (p && p.catch) p.catch(function () {}); });
     boite.querySelector(".vid-fermer").addEventListener("click", ferme);
     boite.addEventListener("click", function (e) { if (e.target === boite) ferme(); });
     window.addEventListener("keydown", function (e) { if (VID.ouvert && (e.key === "Escape" || e.key === "Esc")) { e.stopImmediatePropagation(); e.preventDefault(); ferme(); } }, true);
   }
+  function relance() { msg.hidden = true; VID.erreur = null; lecteur.load(); if (repere > 1) lecteur.currentTime = repere; }   // reprend où la coupure est arrivée
   function ouvre() { if (!boite) construit(); retour = document.activeElement; boite.hidden = false; VID.ouvert = true;
     if (!lecteur.getAttribute("src")) { lecteur.src = VID.SRC; }
-    if (navigator.onLine === false && lecteur.readyState === 0) { msg.textContent = "La vidéo se regarde en ligne seulement : elle n'est pas gardée sur l'appareil. Reconnecte-toi puis réessaie."; msg.hidden = false; }
+    else if (lecteur.error) { relance(); }   // v255 : après une erreur, play() seul est refusé : la vidéo restait morte jusqu'au rechargement de la page
+    if (horsLigne() && lecteur.readyState === 0) { msg.textContent = "La vidéo se regarde en ligne seulement : elle n'est pas gardée sur l'appareil. Reconnecte-toi puis réessaie."; msg.hidden = false; }
     var p = lecteur.play(); if (p && p.catch) p.catch(function () {});
     boite.querySelector(".vid-fermer").focus(); }
   function ferme() { if (!boite) return; try { lecteur.pause(); } catch (e) {} boite.hidden = true; VID.ouvert = false; if (retour && retour.focus) try { retour.focus(); } catch (e) {} }
