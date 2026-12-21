@@ -4311,7 +4311,9 @@
     function region(E) { return E && E.n ? [E.i0, E.i1, E.j0, E.j1] : null; }
     function salit(E) { var r = region(E); if (!r) return; if (!sale) sale = r.slice(); else { sale[0] = Math.min(sale[0], r[0]); sale[1] = Math.max(sale[1], r[1]); sale[2] = Math.min(sale[2], r[2]); sale[3] = Math.max(sale[3], r[3]); } }
     function active(c) { if (c.actif || !c.E) return; c.actif = true; K.verse(DYN, c.E); stats.versements++; if (c.piece) piecesNeuves = true; }
-    function metEnMouvement(c, oui) { var k = enMouvement.indexOf(c); if (oui && k < 0) enMouvement.push(c); if (!oui && k >= 0) enMouvement.splice(k, 1); c.bouge = oui; if (!oui) c.boites = null; }
+    function metEnMouvement(c, oui) { var k = enMouvement.indexOf(c); if (oui && k < 0) enMouvement.push(c); if (!oui && k >= 0) enMouvement.splice(k, 1); c.bouge = oui; if (!oui) { c.boites = null; c.exact = false; }
+      // v255 : les conduits en cours de trace n'arretent personne (la boite d'un tube couvre des metres : mur invisible, visiteur projete au loin) ; ils reviennent dans la grille, exacts, a l'arret
+      var bx = chantier.boyaux; c.sansBoites = !!(oui && bx && (c.r === bx || (bx.parent !== scene && c.r === bx.parent))); }
     function desactive(c) { if (!c.actif) return; c.actif = false; salit(c.E); }
     // reconstruction de la region salie par bandes de 8 colonnes (20 cm), dans le budget de l'image ; tant qu'elle n'est pas finie, le reste de la region
     // garde l'ancien contenu (une piece cachee bloque encore quelques images, jamais l'inverse : une piece ajoutee est versee tout de suite)
@@ -4487,12 +4489,12 @@
     // ------------------------------------------------------------------ requetes
     function solTotal(x, z, ref) { return K.sol(x, z, ref, appuisMobiles); }
     // jeu des volumes mobiles (personnes, planche, objets en mouvement) autour du corps pose a s ; <= 0 = contact ; rayon : rayon du corps
-    function jeuMobiles(x, z, s, rayon) { var ya = s + K.Y0, yb = s + K.Y1, jeu = Infinity, i, j;
+    function jeuMobiles(x, z, s, rayon, duFilet) { var ya = s + K.Y0, yb = s + K.Y1, jeu = Infinity, i, j;
       for (i = 0; i < personnes.length; i++) { var P = personnes[i]; if (P.peauActive || !visibleDansScene(P.r)) continue; P.maj(); var B = P.boite;
         if (x < B[0] - rayon || x > B[1] + rayon || z < B[4] - rayon || z > B[5] + rayon || B[3] < ya || B[2] > yb) continue;
         for (j = 0; j < P.caps.length; j++) { var c = P.caps[j], d = jeuCapsule(c.p, c.r, x, z, ya, yb) - rayon; if (d < jeu) jeu = d; } }
       var b = boitePlanche(); if (b) { var d2 = jeuBoite(b, x, z, ya, yb, rayon) - rayon; if (d2 < jeu) jeu = d2; }
-      for (i = 0; i < enMouvement.length; i++) { var c2 = enMouvement[i]; if (!c2.boites || !c2.vis) continue; for (j = 0; j < c2.boites.length; j++) { var d3 = jeuBoite(c2.boites[j], x, z, ya, yb, rayon) - rayon; if (d3 < jeu) jeu = d3; } }
+      for (i = 0; i < enMouvement.length; i++) { var c2 = enMouvement[i]; if (!c2.boites || !c2.vis || c2.sansBoites || (duFilet && c2.exact)) continue; for (j = 0; j < c2.boites.length; j++) { var d3 = jeuBoite(c2.boites[j], x, z, ya, yb, rayon) - rayon; if (d3 < jeu) jeu = d3; } }
       return jeu; }
     function corpsLibre(x, z, s, o) { var rayon = (o && o.rayon) || CST.R_LIBRE; if (!K.libreGrille(x, z, s, null, rayon)) return false; if (o && o.sansMobiles) return true; return jeuMobiles(x, z, s, rayon) > 0; }
     // jeu total (m) : distance de l'axe a ce qui gene, moins le rayon (negatif = dedans) ; plafonne a +5 cm
@@ -4516,7 +4518,7 @@
       for (i = 0; i < personnes.length; i++) { var P = personnes[i]; if (P.peauActive || !visibleDansScene(P.r)) continue; P.maj();
         for (j = 0; j < P.caps.length; j++) { var c = P.caps[j], d = jeuCapsule(c.p, c.r, x, z, ya, yb); if (d - CST.R_LIBRE > 0.03) continue; var p = c.p, ex = p[3] - p[0], ez = p[5] - p[2], l2 = ex * ex + ez * ez, t = l2 > 1e-12 ? ((x - p[0]) * ex + (z - p[2]) * ez) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
           var qx = x - (p[0] + ex * t), qz = z - (p[2] + ez * t), q = Math.hypot(qx, qz) || 1e-6; nx += qx / q; nz += qz / q; } }
-      var b = boitePlanche(), mob = []; if (b) mob.push(b); enMouvement.forEach(function (c2) { if (c2.boites && c2.vis) mob.push.apply(mob, c2.boites); });
+      var b = boitePlanche(), mob = []; if (b) mob.push(b); enMouvement.forEach(function (c2) { if (c2.boites && c2.vis && !c2.sansBoites) mob.push.apply(mob, c2.boites); });
       mob.forEach(function (bo) { var d0 = jeuBoite(bo, x, z, ya, yb, CST.R_LIBRE + 0.03); if (d0 - CST.R_LIBRE > 0.03) return; var e = 0.01, gx = jeuBoite(bo, x + e, z, ya, yb, 1) - jeuBoite(bo, x - e, z, ya, yb, 1), gz = jeuBoite(bo, x, z + e, ya, yb, 1) - jeuBoite(bo, x, z - e, ya, yb, 1), g = Math.hypot(gx, gz);
         if (isFinite(g) && g > 1e-9) { nx += gx / g; nz += gz / g; } });
       if (Math.hypot(nx, nz) < 1e-9) { for (i = 0; i < 12; i++) { var a = i * Math.PI / 6, px = x + Math.cos(a) * 0.04, pz = z + Math.sin(a) * 0.04, sv = solTotal(px, pz, s); if (sv < -9 || Math.abs(sv - s) > CST.MONTEE) { nx -= Math.cos(a); nz -= Math.sin(a); } } }
@@ -4530,7 +4532,7 @@
       for (i = 0; i < personnes.length; i++) { var P = personnes[i]; if (P.peauActive || !visibleDansScene(P.r)) continue; P.maj(); var B = P.boite; if (x < B[0] - 0.3 || x > B[1] + 0.3 || z < B[4] - 0.3 || z > B[5] + 0.3) continue;
         for (j = 0; j < P.caps.length; j++) { var c = P.caps[j], d = jeuCapsule(c.p, c.r, x, z, ya, yb); if (d - CST.R_LIBRE > M) continue; var p = c.p, ex = p[3] - p[0], ez = p[5] - p[2], l2 = ex * ex + ez * ez, t = l2 > 1e-12 ? ((x - p[0]) * ex + (z - p[2]) * ez) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
           var qx = x - (p[0] + ex * t), qz = z - (p[2] + ez * t), q = Math.hypot(qx, qz) || 1e-6; ajouteContact(qx / q, qz / q); } }
-      var b = boitePlanche(), mob = []; if (b) mob.push(b); for (i = 0; i < enMouvement.length; i++) { var c2 = enMouvement[i]; if (c2.boites && c2.vis) for (j = 0; j < c2.boites.length; j++) mob.push(c2.boites[j]); }
+      var b = boitePlanche(), mob = []; if (b) mob.push(b); for (i = 0; i < enMouvement.length; i++) { var c2 = enMouvement[i]; if (c2.boites && c2.vis && !c2.sansBoites) for (j = 0; j < c2.boites.length; j++) mob.push(c2.boites[j]); }
       for (i = 0; i < mob.length; i++) { var bo = mob[i], d0 = jeuBoite(bo, x, z, ya, yb, CST.R_LIBRE + 0.03); if (d0 - CST.R_LIBRE > M) continue; var e = 0.01, gx = jeuBoite(bo, x + e, z, ya, yb, 1) - jeuBoite(bo, x - e, z, ya, yb, 1), gz = jeuBoite(bo, x, z + e, ya, yb, 1) - jeuBoite(bo, x, z - e, ya, yb, 1), g = Math.hypot(gx, gz);
         if (isFinite(g) && g > 1e-9) ajouteContact(gx / g, gz / g); }
       // bornes de la marche (bout de la galerie) : des murs comme les autres
@@ -4679,7 +4681,7 @@
     // ------------------------------------------------------------------ chaque image
     // aussi pendant une vue guidee : l avatar reste visible a sa place (T1 qui passe, pieces qui apparaissent)
     function filet() { if (!CST.FILET) return; var x = etat.x, z = etat.z, r = niveauRef(), s = solTotal(x, z, r);
-      if (s > -9 && Math.abs(s - r) <= CST.MONTEE + 0.01 && K.libreGrille(x, z, s, null, CST.R_FILET) && jeuMobiles(x, z, s, CST.R_FILET) > 0) {
+      if (s > -9 && Math.abs(s - r) <= CST.MONTEE + 0.01 && K.libreGrille(x, z, s, null, CST.R_FILET) && jeuMobiles(x, z, s, CST.R_FILET, true) > 0) {
         if (!(Math.abs(x - niv.x) + Math.abs(z - niv.z) < 0.5)) niv.okGen = -1;   // pose d'un coup par du code : sa place n'est plus connue
         niv.x = x; niv.z = z; niv.s = s;
         // jamais coince : la carte d acces (a jour pour cette geometrie) dit qu on ne revient pas au depart d ici -> on sort
@@ -4782,7 +4784,9 @@
       for (i = 0; boites && i < boites.length; i++) if (jeuBoite(boites[i], etat.x, etat.z, ya, yb, CST.R + marge) - CST.R < marge) return true; return false; }
 
     // ------------------------------------------------------------------ enveloppe de finDeplacement (mode Deplacer) : on est prevenu tout de suite
-    if (typeof finDeplacement === "function") { var finDeplacementAvantCollisions = finDeplacement; finDeplacement = function (m) { finDeplacementAvantCollisions(m); try { if (m && m.o) lache(m.o); } catch (e) {} }; }
+    // v255 : un objet seulement choisi (touche sans glisser) n'a pas bouge : ses boites larges chassaient le visiteur debout a cote et la carte d'acces etait refaite pour rien
+    function immobile(o) { var c = parRacine.get(o); if (!c || c.bouge || !c.sig || !c.actif) return false; o.updateMatrixWorld(true); var s = signature(c); return s.s === c.sig.s && memePlace(s.m, c.sig.m); }
+    if (typeof finDeplacement === "function") { var finDeplacementAvantCollisions = finDeplacement; finDeplacement = function (m) { finDeplacementAvantCollisions(m); try { if (m && m.o && !immobile(m.o)) lache(m.o); } catch (e) {} }; }
     var api = { erreurs: 0, CST: CST, K: K, FIXE: FIXE, DYN: DYN, image: image, passage: passage, solSous: solSous, avance: avance, borne: borne, pose: pose, depart: depart,
       corpsLibre: corpsLibre, sol: solTotal, jeu: jeu, retourPossible: retourPossible, visiteur: function () { var s = niveauRef(); return { x: etat.x, z: etat.z, s: s, r: CST.R, y0: s + K.Y0, y1: s + K.Y1 }; },
       ecartCapsule: ecartCapsule, ecartBoite: ecartBoite, capsulesT1: capsulesT1, capsulesDe: capsulesDe, toucheVisiteur: toucheVisiteur, boiteRef: function (m) { m.updateMatrixWorld(); return boiteMaille(m); }, sphereLibre: sphereLibre,
@@ -8293,8 +8297,8 @@
     function finMessage() { if (MSG.base === null || performance.now() - MSG.t < CST.MSG_MS) return; var el = $("deplacer-aide"); if (el && el.textContent === MSG.texte) el.textContent = MSG.base; MSG.base = null; MSG.texte = ""; }
 
     // ------------------------------------------------------------------ preparation d'un deplacement (glisser ou rotation)
-    function saisitRacines(G) { G.contribs = G.racines.map(function (o) { try { CO.saisit(o); } catch (e) {} return contribDe(o); }); }
-    function verifieSortis(G) { for (var i = 0; i < G.contribs.length; i++) { var c = G.contribs[i]; if (c && c.actif) { try { CO.saisit(G.racines[i]); } catch (e) {} } } }   // rasterise de nouveau entre-temps : on le ressort
+    function saisitRacines(G) { G.contribs = G.racines.map(function (o) { try { CO.saisit(o); } catch (e) {} var c = contribDe(o); if (c && c.bouge) c.exact = true; return c; }); }   // v255 : exact = sa vraie forme est deja testee contre le visiteur a chaque pas ; le filet ne le chasse plus pour les boites larges de ses mailles
+    function verifieSortis(G) { for (var i = 0; i < G.contribs.length; i++) { var c = G.contribs[i]; if (c && c.actif) { try { CO.saisit(G.racines[i]); c.exact = true; } catch (e) {} } } }   // rasterise de nouveau entre-temps : on le ressort
     function relacheRacines(G, sauf) { G.racines.forEach(function (o) { if (o !== sauf) { try { CO.lache(o); } catch (e) {} } }); }
     function videSelf() { for (var i = 0; i < selfListe.length; i++) SELF[selfListe[i]] = 0; selfListe.length = 0; }
     function marqueSelf(G) { videSelf(); G.exclus.forEach(function (r) { var P = personneDe(r); if (!P || !P.peauActive || !P.peau || !P.peau.E) return; var E = P.peau.E; for (var q = 0; q < E.n; q++) { SELF[E.c[q]] = 1; selfListe.push(E.c[q]); } }); }
