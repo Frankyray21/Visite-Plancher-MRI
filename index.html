@@ -1991,7 +1991,7 @@
     if (!S.cadre) { S.cadre = new THREE.Box3Helper(S.boite, 0xffd24a); S.cadre.material.depthTest = false; S.cadre.material.transparent = true; S.cadre.renderOrder = 10; scene.add(S.cadre); }
     function tic() { if (!modeDeplacer || choisi !== m) { if (choisi === m) surbrillance(null); return; } var k = 0.17 + 0.10 * Math.sin(performance.now() / 260); S.mats.forEach(function (e) { e.mat.emissiveIntensity = k; }); S.boite.setFromObject(corps); S.cadre.visible = true; }
     tic(); S.minuterie = setInterval(tic, 60); }
-  function choisit(m) { choisi = m; if (m && !m.origine) m.origine = { x: m.o.position.x, z: m.o.position.z, r: m.o.rotation.y }; surbrillance(m); $("btn-tourne-g").disabled = $("btn-tourne-d").disabled = !m || !!m.sansTour; $("deplacer-aide").textContent = m ? "Sélection : " + m.nom + (m.sansTour ? ". Glisse pour " + (/^la /.test(m.nom) ? "la" : "le") + " déplacer le long de la galerie." : /^la /.test(m.nom) ? ". Glisse pour la déplacer, ou tourne-la." : ". Glisse pour le déplacer, ou tourne-le.") /* v255 : accord avec le nom */ : "Touche un équipement, puis glisse pour le déplacer."; }
+  function choisit(m) { choisi = m; if (m && !m.origine) m.origine = { x: m.o.position.x, z: m.o.position.z, r: m.o.rotation.y }; surbrillance(m); $("btn-tourne-g").disabled = $("btn-tourne-d").disabled = !m || !!m.sansTour; $("deplacer-aide").textContent = m ? "Sélection : " + m.nom + ". Glisse pour " + (/^(la|les) /.exec(m.nom) || ["", "le"])[1] + " déplacer" + (m.sansTour ? " le long de la galerie." : ", ou tourne-" + (/^(la|les) /.exec(m.nom) || ["", "le"])[1] + ".") /* v255 : accord avec le nom (la foreuse, les chaudières) */ : "Touche un équipement, puis glisse pour le déplacer."; }
   function finDeplacement(m) { m.o.updateMatrixWorld(true); if (m.boite) m.boite.b.setFromObject(m.corps || m.o); verifieRegles(); majBoyaux(); }
   // Saisie : le premier objet deplacable sous le doigt. Il suit ensuite le doigt sur son plan d appui.
   function saisit(e) { var r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)); rayonSouris.setFromCamera(ndc, cam); var mieux = null;
@@ -8370,10 +8370,10 @@
       var yH = Math.max(y0, yT) + 0.012, d = Math.hypot(tx - x0, tz - z0), n = Math.max(1, Math.ceil(d / 0.04));
       for (var k = 1; k < n; k++) if (essai(G, x0 + (tx - x0) * k / n, yH, z0 + (tz - z0) * k / n, G.r, false)) { G.surTable = surTable0; return false; }
       PZ.y = yT; PZ.n = nT; accepte(G, tx, tz, G.r); stats.sauts++; note("souleve " + G.k + " : " + y0.toFixed(3) + " -> " + yT.toFixed(3)); return true; }
-    function dit(G, cause) { var nom = maj1(G.m.nom || G.k);
-      if (cause === "recoupe") message(nom + " bute contre " + nomTouche() + ".");
-      else if (cause === "cheval") message(nom + " ne se pose pas à cheval sur un bord ou une marche.");
-      else if (cause === "marche") message(nom + " ne passe pas une marche de plus de 25 cm.");
+    function dit(G, cause) { var nom = maj1(G.m.nom || G.k), pl = /^les /i.test(nom);   // v255 : accord au pluriel
+      if (cause === "recoupe") message(nom + (pl ? " butent" : " bute") + " contre " + nomTouche() + ".");
+      else if (cause === "cheval") message(nom + (pl ? " ne se posent" : " ne se pose") + " pas à cheval sur un bord ou une marche.");
+      else if (cause === "marche") message(nom + (pl ? " ne passent" : " ne passe") + " pas une marche de plus de 25 cm.");
       else if (cause === "vide") message("Rien ne porte " + (G.m.nom || G.k) + " à cet endroit."); }
 
     // ------------------------------------------------------------------ la pose acceptee est appliquee : objets lies, boites, regles, travailleur
@@ -8484,7 +8484,7 @@
       finDeplacement(m); relacheRacines(G, m.o); EXTRA = null; FANT.length = 0; videSelf(); mesure(performance.now() - t0); }
     function tourne(sens) { if (!choisi || choisi.sansTour || D) return; var m = choisi, t0 = performance.now(), G = prepare(m); if (!G) { message("Préparation des collisions… réessaie dans un instant."); return; }
       var r1 = G.r0 + sens * Math.PI / 12, ok = essaiPose(G, G.x0, G.z0, r1);
-      if (!ok) { message(PZ.cause === "recoupe" ? "Rotation impossible : " + nomTouche() + " gêne." : PZ.cause === "vide" ? "Rotation impossible : " + (m.nom || G.k) + " ne serait plus porté" + (/^la /.test(m.nom) ? "e." : ".") : "Rotation impossible : " + (m.nom || G.k) + " serait à cheval sur un bord."); stats.refus++; }
+      if (!ok) { message(PZ.cause === "recoupe" ? "Rotation impossible : " + nomTouche() + (/^les /.test(nomTouche()) ? " gênent." : " gêne.") : PZ.cause === "vide" ? "Rotation impossible : " + (m.nom || G.k) + (/^les /.test(m.nom) ? " ne seraient plus portées." : " ne serait plus porté" + (/^la /.test(m.nom) ? "e." : ".")) /* v255 : « les » = les chaudières de savon, seul nom pluriel */ : "Rotation impossible : " + (m.nom || G.k) + (/^les /.test(m.nom) ? " seraient" : " serait") + " à cheval sur un bord."); stats.refus++; }
       else { accepte(G, G.x0, G.z0, r1); applique(G); var v = verifieAcces(G); if (!v.ok) { G.x = G.x0; G.y = G.y0; G.z = G.z0; G.r = G.r0; applique(G); message(v.quoi === "visiteur" ? "Rotation refusée : tu ne pourrais plus revenir au départ." : "Rotation refusée : elle fermerait " + v.quoi + "."); stats.refus++; } }
       finDeplacement(m); relacheRacines(G, m.o); EXTRA = null; FANT.length = 0; videSelf(); mesure(performance.now() - t0); }
     // ------------------------------------------------------------------ conduits hydrauliques retraces (OBJ-COND)
@@ -11325,7 +11325,7 @@
     function panneau() { if (PN) return PN; PN = document.createElement("div"); PN.id = "angle147"; PN.setAttribute("data-obstacle-ecran", "1");
       PN.style.cssText = "position:fixed;left:12px;top:104px;z-index:5;box-sizing:border-box;width:min(370px,calc(100vw - 24px));max-height:calc(100vh - 330px);overflow:auto;background:rgba(16,16,16,.9);color:#fff;border-radius:14px;padding:10px 12px;font:14px/1.35 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.5)";
       PN.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="letter-spacing:.06em;font-size:12px;color:#f4c01e">ANGLE DE FORAGE</b><b id="a147v" style="font-size:22px">−30°</b></div>' +
-        '<input id="a147r" type="range" min="' + K.MIN + '" max="' + K.MAX + '" step="1" value="' + K.ANGLE0 + '" style="width:100%;accent-color:#f4c01e;margin:6px 0">' +
+        '<input id="a147r" type="range" aria-label="Angle de forage, en degrés" min="' + K.MIN + '" max="' + K.MAX + '" step="1" value="' + K.ANGLE0 + '" style="width:100%;accent-color:#f4c01e;margin:6px 0">' +
         '<div id="a147t" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div><div id="a147p" style="font-size:13px;margin-bottom:4px;display:flex;justify-content:space-between;gap:8px;align-items:center"></div><ul id="a147l" style="margin:0;padding-left:0;list-style:none"></ul>';
       document.body.appendChild(PN); var r = PN.querySelector("#a147r"); r.addEventListener("input", function () { regle(+r.value); }); ["pointerdown", "touchstart", "wheel"].forEach(function (e) { PN.addEventListener(e, function (ev) { ev.stopPropagation(); }, { passive: true }); });
       var T = PN.querySelector("#a147t"); K.TRANCHES.forEach(function (t) { var b = document.createElement("button"); b.type = "button"; b.dataset.t = t.id; b.textContent = t.nom; b.style.cssText = "border:0;border-radius:999px;padding:5px 10px;font:600 12px system-ui;cursor:pointer";
