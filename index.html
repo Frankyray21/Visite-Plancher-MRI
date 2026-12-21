@@ -16029,7 +16029,7 @@
           if (!l.length) return; K.col = l; }   // (correction v19b : une fermeture avant la 1re ouverture figeait une liste vide)
         K.col.forEach(function (e) { var i = boites.indexOf(e); if (oui) { e.o.updateMatrixWorld(true); e.b.setFromObject(e.o); if (i < 0) boites.push(e); } else if (i >= 0) boites.splice(i, 1); }); K.collisions = oui ? K.col.length : 0;
       } catch (e) { K.erreurs.push("collisions : " + String(e && e.message || e)); } }
-    function ferme() { K.ouvert = false; K.t.vu = 0; if (K.G && K.G.parent) K.G.parent.remove(K.G); collisions(false); }
+    function ferme() { K.ouvert = false; K.t.vu = 0; if (K.G) { K.G.visible = false; if (K.G.parent) K.G.parent.remove(K.G); } collisions(false); }   // v255 : visible = false, sinon les ombres de contact des piles (patch_lumiere, lisent .visible) restaient au sol toute la visite
     // entree dans la scene une piece par image, seulement quand leurs nuanceurs sont prets (chaud) ; puis textures une par image, puis outils
     // (correction v19b : corps protege, une exception ici n'arrete plus la boucle commune ; chauffe du bois liberee 120 images apres le bois)
     I.anime(function () { try {
@@ -18768,6 +18768,10 @@
     I.anime(function () { if (++n % 2) return; try {
         var video = document.body.classList.contains("mode-video"), E = window.__ecransV19, k = etape + "|" + (E && E.actif || "") + (video ? "|v" : "");
         if (k !== cleEt) { cleEt = k; arrete("changement"); K.attend = !video && !(E && E.actif) && !!K.PLANS[etape]; K.tAttend = performance.now(); return; }
+        // v255 : « Place de travail prete » : jamais de plans (la camera quittait toute seule la place du joueur pour le tour de l etape 18) ;
+        // premiere page ou carton d ouverture par-dessus : les plans attendent que la scene soit vue (ils jouaient caches derriere)
+        if (etape === ETAPES.length - 1 && document.body.classList.contains("acc-mode-pret")) { K.attend = false; if (J) arrete("place prete"); return; }
+        if (K.attend && ((window.__accueil && window.__accueil.ouvert) || (window.__ouvertureV19 && window.__ouvertureV19.ouvert))) { K.tAttend = performance.now(); return; }
         if (K.attend) { if (occupe()) return; if (performance.now() - K.tAttend < (K.APRES[etape] || 0) * 1000) return; if (typeof guide !== "undefined" && guide && guide.duree && performance.now() - guide.t < guide.duree + 200) return;
           if (tGeste > K.tAttend) { K.attend = false; K.dernierArret = "le visiteur a repris la main"; return; }   // le visiteur a deja repris la main
           K.attend = false; var d = dureeNormale(etape), P = K.plansSur(etape, d, true); if (!P) return; J = { n: etape, plans: P, t0: performance.now(), j: -1, g: null }; K.enCours = true; K.joues++; }
@@ -23338,16 +23342,16 @@
   function remplitFilm(k) { var touche = false; for (var j = 0; j < NX * NZ * 4; j += 4) { var v = Math.min(255, filmA[j + 1] + Math.ceil(k * (255 - filmA[j + 1]))); if (v > filmA[j + 1]) { filmA[j] = filmA[j + 1] = filmA[j + 2] = v; filmA[j + 3] = 255; touche = true; } }
     if (touche) filmTex.needsUpdate = true; }
   var frontFait = -1;
-  function effaceFilmJusqua(xF) { var W = PL.x1 - PL.x0, dx = W / NX, ixF = Math.min(NX, Math.floor((xF - PL.x0) / dx)); if (ixF <= frontFait) return; frontFait = ixF;
-    for (var iz = 0; iz < NZ; iz++) for (var ix = 0; ix < ixF; ix++) { var j = (iz * NX + ix) * 4; filmA[j] = filmA[j + 1] = filmA[j + 2] = 0; } filmTex.needsUpdate = true; }
+  function effaceFilmJusqua(xF, xA) { var W = PL.x1 - PL.x0, dx = W / NX, ixF = Math.min(NX, Math.floor((xF - PL.x0) / dx)), ixA = Math.max(0, Math.floor((xA - PL.x0) / dx)); if (ixF === frontFait) return; frontFait = ixF;
+    for (var iz = 0; iz < NZ; iz++) for (var ix = ixA; ix < ixF; ix++) { var j = (iz * NX + ix) * 4; filmA[j] = filmA[j + 1] = filmA[j + 2] = 0; } filmTex.needsUpdate = true; }
   function videFilm() { filmA.fill(0); filmTex.needsUpdate = true; frontFait = -1; A.film = 0; }
 
   // ---------------------------------------------------------------- saleté des planches (inter_salete.js)
   var saleReset = false, aLave = false;
   function salete() { return I.salete && typeof I.salete.lave === "function" ? I.salete : null; }
-  function saletePrete() { var S = salete(); if (!S) { A.dirt = "inter_salete absent"; return; } if (!saleReset) { try { S.resalit(); } catch (e) {} saleReset = true; } S.propre = true; A.dirt = "resalie puis lavée (K.lave), message « Plancher nettoyé » coupé"; }
+  function saletePrete() { var S = salete(); if (!S) { A.dirt = "inter_salete absent"; return; } if (!saleReset) { A.etaitPropre = !!S.propre; try { S.resalit(); } catch (e) {} saleReset = true; } S.propre = true; A.dirt = "resalie puis lavée (K.lave), message « Plancher nettoyé » coupé"; }
   function laveIci(x, z, r, k) { var S = salete(); if (!S) return; try { A.lave += S.lave(x, z, r, k) || 0; aLave = true; } catch (e) { err(e, "lave"); } }
-  function rendSalete() { var S = salete(); if (!S || !aLave) return; try { S.resalit(); S.propre = false; } catch (e) {} aLave = false; saleReset = false; }
+  function rendSalete() { var S = salete(); if (!S || !aLave) return; try { if (A.etaitPropre) { S.propre = true; S.lave((PL.x0 + PL.x1) / 2, 0, 20, 1); } else { S.resalit(); S.propre = false; } } catch (e) {} aLave = false; saleReset = false; }   // v255 : plancher deja nettoye par le joueur : il le reste
 
   // ---------------------------------------------------------------- trajectoire du jet (u = 0 → 1 pendant [T0, T1])
   function cible(u, out) { var s, z, x;
@@ -23395,7 +23399,8 @@
       var v = enVideo(), K = I.demontage;
       if (!v) { cacheTout(); rendSalete(); rendB(); tPrec = null; if (G && (A.film || frontFait >= 0)) videFilm(); return; }
       if (!K || !K.T) return;
-      if (!K.ouvert) { poseB(); cacheTout(); tPrec = null; return; }
+      if (!K.ouvert) { poseB(); cacheTout(); tPrec = null; rendSalete();   // v255 : ecran quitte : la salete revient (le plancher restait « propre », plus rien a laver en place prete) et la pellicule est neuve a la reouverture
+        if (G && (A.film || frontFait >= 0)) { videFilm(); film.visible = true; A.finiPropre = false; } return; }
       var vp = VP(), m = vp && vp.maintenant ? vp.maintenant() : null, n = NV(), b = n && n.BLOCS && n.BLOCS[n.i];
       var ecranDem = true;   /* variante SITE : l'ecran est ouvert (K.ouvert) */
       var s = sceneVisite(); if (!s) return;
@@ -23419,8 +23424,9 @@
         else { A.phase = "mouille"; boyau.visible = false; lance.visible = false; montreJet(false); }
         film.material.opacity = (A.reglages.opacite === null ? 0.35 : A.reglages.opacite) - 0.25 * cl((tv - T1) / T_SECHE, 0, 1);
         // les planches partent du fond (x 0) vers la sortie pendant K.T.b : la pellicule s'efface avec elles (un peu en avance)
-        var Tb = K.T.b, front = PL.x0 + (PL.x1 - PL.x0) * cl((K.t - Tb[0]) / (Tb[1] - Tb[0] - (K.DUREE || 600)), 0, 1) + 0.25;
-        if (K.t > Tb[0]) effaceFilmJusqua(front); if (front >= PL.x1) { A.phase = "fini"; film.visible = false; } else film.visible = true;
+        // v255 : section 2 (entree) d'abord, puis section 1, comme les planches (v198) : l'eau restait suspendue au-dessus de la section 2 deja enlevee
+        var Ts = K.T.sections, sec1 = K.t >= Ts[2], xA = sec1 ? PL.x0 : K.X_SECTION, xB = sec1 ? K.X_SECTION : PL.x1, t0 = sec1 ? Ts[2] : Ts[0], front = xA + (xB - xA) * cl((K.t - t0) / (Ts[1] - Ts[0] - (K.DUREE || 600)), 0, 1) + 0.25;
+        if (K.t > Ts[0]) effaceFilmJusqua(front, xA); if (sec1 && front >= xB + 0.25 - 1e-6) { A.phase = "fini"; film.visible = false; } else film.visible = true;
       }
       tPrec = tv;
     } catch (e) { err(e, "image"); }
@@ -23491,7 +23497,8 @@
   // pendant l'animation de la caméra est ignoré par la page, d'où le pas de temps), puis l'écran de la partie s'il y en a un
   var enRoute = null;
   function arrete() { if (enRoute) { clearInterval(enRoute); enRoute = null; } }
-  function versEtape(n, puis) { arrete(); var k = 0; enRoute = setInterval(function () { try { var E = ecransV19(), c = etapeLue(), ouvert = !!(E && E.actif); if (c === null) c = PV.etape;
+  function versEtape(n, puis) { arrete(); var k = 0; enRoute = setInterval(function () { try { if (window.__accueil && window.__accueil.ouvert) { arrete(); return; }   // v255 : Menu ouvert en plein trajet : on s'arrete (sinon la place prete se defaisait etape par etape)
+        var E = ecransV19(), c = etapeLue(), ouvert = !!(E && E.actif); if (c === null) c = PV.etape;
         if (c === n && !ouvert) { arrete(); if (puis) puis(); return; }
         if (++k > 120 || c === null) { arrete(); return; }
         var id = (c > n || (c === n && ouvert)) ? 'btn-prec' : 'btn-suiv', b = D(id); if (b && !b.disabled) b.click(); } catch (e) { PV.erreur = String(e); arrete(); } }, 300); }
