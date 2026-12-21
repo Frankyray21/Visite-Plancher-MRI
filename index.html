@@ -21802,7 +21802,8 @@
     function majHauteur() { var h = hauteur(), t = Math.round(h) + " m"; if (t !== dernH) { dernH = t; affH.textContent = t; } if (document.activeElement !== glis) glis.value = String(Math.round(1000 * (h - VOL.HMIN) / (VOL.HMAX - VOL.HMIN))); }
     glis.addEventListener("input", function () { metHauteur(VOL.HMIN + (VOL.HMAX - VOL.HMIN) * (+glis.value) / 1000); });
     Array.prototype.forEach.call(ph.querySelectorAll("button"), function (bt) { var rep = null, pas = function () { metHauteur(hauteur() * (+bt.getAttribute("data-h") > 0 ? 1.12 : 1 / 1.12)); };
-      bt.addEventListener("pointerdown", function (e) { e.preventDefault(); pas(); clearInterval(rep); rep = setInterval(pas, 120); }); ["pointerup", "pointerleave", "pointercancel"].forEach(function (ty) { bt.addEventListener(ty, function () { clearInterval(rep); rep = null; }); });
+      bt.addEventListener("pointerdown", function (e) { e.preventDefault(); pas(); clearInterval(rep); rep = setInterval(function () { if (VOL.sens > 0) pas(); else { clearInterval(rep); rep = null; } }, 120); });   // v255 : s'arrete si la vue se ferme bouton tenu
+      ["pointerup", "pointerleave", "pointercancel"].forEach(function (ty) { bt.addEventListener(ty, function () { clearInterval(rep); rep = null; }); });
       bt.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pas(); } }); });
     window.addEventListener("keydown", function (e) { if (!VOL.actif || VOL.sens <= 0) return; if (e.key === "PageUp" || e.key === "+" || e.key === "=") { metHauteur(hauteur() * 1.12); e.preventDefault(); } else if (e.key === "PageDown" || e.key === "-") { metHauteur(hauteur() / 1.12); e.preventDefault(); } });
     function recadre() { VOL.az = cam.aspect >= 1 ? 0 : Math.PI / 2; VOL.el = 1.25; VOL.zoom = 1; VOL.pan.set(0, 0, 0); }
