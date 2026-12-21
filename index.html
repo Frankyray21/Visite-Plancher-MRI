@@ -16861,6 +16861,18 @@
       "#carte192 .c-tourne{flex:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#e9edf0;font-weight:700;font-size:15px;padding:11px 16px;cursor:pointer}",
       "#carte192 .c-tourne:hover,#carte192 .c-tourne:focus-visible{border-color:#f2b705;outline:none}",
       "@media (max-width:560px){#carte192 .c-pages{flex-direction:column}#carte192 .c-page{flex:none;width:100%;min-width:0}#carte192 .c-reste{flex-basis:100%}#carte192 .c-signe{flex:1 1 auto}#carte192 .c-pages.ext .c-page.d{order:-1}}",
+      // v255 : au telephone, vue liste (cases de 23 x 13 px intouchables sur la page reduite) ; « Vue formulaire » montre la page imprimee, agrandie
+      "#carte192 .c-haut{position:sticky;left:0;top:0;z-index:4;display:flex;align-items:center;gap:8px;margin:0 -10px 8px;padding:8px 10px;background:#1f2225;color:#e9edf0}",
+      "#carte192 .c-haut h2{flex:1;min-width:0;margin:0;font:700 14px/1.2 var(--f-texte);text-transform:none;letter-spacing:0}#carte192 .c-haut .c-x{position:static;flex:none;width:44px;height:44px;background:rgba(255,255,255,.12)}",
+      "#carte192 .c-vue{flex:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#e9edf0;font-weight:700;font-size:13px;min-height:44px;padding:0 12px;cursor:pointer}",
+      "#carte192 .c-liste{display:flex;flex-direction:column;gap:10px}#carte192 .l-sec{background:#fff;border-radius:6px;overflow:hidden}",
+      "#carte192 .l-sec h3{margin:0;padding:9px 12px;background:#0a8fd0;color:#fff;font:700 14px/1.2 var(--f-texte);text-transform:none;letter-spacing:0}",
+      "#carte192 .l-q{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 10px;border-top:1px solid #dedcd3}#carte192 .l-q p{flex:1 1 150px;min-width:0;margin:0;font-size:14px;line-height:1.3}#carte192 .l-q p small{display:block;color:#5d5c56;font-size:12px}",
+      "#carte192 .l-on{flex:none;width:52px;height:44px;border:2px solid #1d1d1b;border-radius:6px;background:#fff;color:#1d1d1b;font-weight:700;font-size:14px;padding:0;cursor:pointer;touch-action:manipulation}#carte192 .l-on.omb{background:#f6c9bb}#carte192 .l-on[aria-pressed=true]{background:#1c3d8f;border-color:#1c3d8f;color:#fff}",
+      "#carte192 .l-q .c-ou{flex:none;width:44px;height:44px;border:8px solid transparent;background-clip:padding-box;box-shadow:none}",
+      "#carte192 .c-liste input{display:block;width:100%;min-height:40px;box-sizing:border-box;border:0;border-bottom:1px solid #9a988f;border-radius:0;background:transparent;color:#1c3d8f;font:500 16px/1.25 var(--f-texte);padding:4px 2px;outline:none}#carte192 .c-liste input:focus{border-color:#0a8fd0;background:rgba(10,143,208,.06)}",
+      "#carte192 .l-ch{padding:8px 12px;border-top:1px solid #dedcd3;font-size:12px;color:#3a3a36}#carte192 .l-ch label{display:block;margin-top:4px}#carte192 .l-ch b{font-size:14px;color:#1d1d1b}#carte192 .l-note{margin:0;padding:10px 12px;font-size:13px;color:#3a3a36}",
+      "@media (max-width:699px){#carte192{padding:0}#carte192 .c-feuille{height:100%;box-sizing:border-box;border-radius:0;padding-top:0}#carte192 .c-haut{padding-top:max(8px,env(safe-area-inset-top))}#carte192 .c-pages{min-width:0;width:820px;flex-direction:column}#carte192 .c-page{flex:none;width:100%}#carte192 .c-pages.ext .c-page.d{order:-1}#carte192 .c-pied{padding-bottom:max(12px,env(safe-area-inset-bottom));z-index:4}}",
       "html.carte192 #hud88,html.carte192 #hud88 *{visibility:hidden!important}"].join("\n");   /* v249 : les enfants aussi (le texte d'une invite ouverte restait visible) */ document.head.appendChild(st);
 
     var el = document.createElement("div"); el.id = "carte192"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Carte de travail MA4657078 : inspection et planification");
@@ -16953,10 +16965,25 @@
       return h; }
     K.FACE_EXT = true; K.face = "int";
     function fond(f) { var i = f === "ext" ? K.img1 : K.img; return i ? ' style="background-image:url(' + i + ')"' : ""; }
+    // v255 : vue liste de l'interieur (telephone) : memes questions, memes champs data-q / data-t / data-p / data-c que la page. Les colonnes
+    // Superviseur et les lignes facultatives restent sur la page imprimee (« Vue formulaire »).
+    function planListe() { var S = signalees().slice(0, 9);
+      return S.length ? S.map(function (x) { var p = K.plan[x.n] || {};
+        return '<div class="l-ch" id="c192-p' + x.n + '"><b>#R ' + x.n + "</b> " + esc(x.q) + '<label>Type de risques<input type="text" maxlength="40" data-p="' + x.n + '" data-k="type" value="' + esc(p.type || "") + '"></label><label>Moyen de contrôle<input type="text" maxlength="40" data-p="' + x.n + '" data-k="ctrl" value="' + esc(p.ctrl || "") + '"></label></div>'; }).join("")
+        : '<p class="l-note">Aucune réponse dans une case ombrée pour le moment.</p>'; }
+    function listeCarte() { var Gd = K.guideur, h = '<div class="c-liste"><div class="l-sec"><h3>INSPECTION : analyse de risque sur le terrain (travailleur)</h3><div class="l-ch"><label>Tâche analysée par le travailleur<input type="text" maxlength="60" data-c="tache" value="' + esc(K.tache) + '"></label></div>';
+      Q.forEach(function (x) { h += '<div class="l-q" id="c192-q' + x.n + '"><p><b>' + x.n + ".</b> " + esc(x.q) + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</p>";
+        if (Gd && Gd.cible(x.n)) h += '<button type="button" class="c-ou' + (Gd.vus[x.n] ? " vu" : "") + '" data-a="guide" data-g="' + x.n + '" aria-label="' + esc("Question " + x.n + " : voir " + Gd.cible(x.n).nom + " dans la place de travail") + '">' + PIN + "</button>";
+        if (x.t) h += '<input type="text" maxlength="40" data-t="' + x.n + '" aria-label="' + esc("Question " + x.n + " : " + x.q) + '" value="' + esc(K.txt[x.n] || "") + '">';
+        else ["o", "n"].forEach(function (v) { h += '<button type="button" class="l-on' + (x.a === v ? " omb" : "") + '" data-q="' + x.n + '" data-v="' + v + '" aria-pressed="' + (K.rep[x.n] === v) + '" aria-label="Question ' + x.n + ", travailleur : " + (v === "o" ? "oui" : "non") + '">' + (v === "o" ? "Oui" : "Non") + "</button>"; });
+        h += "</div>"; });
+      return h + '</div><div class="l-sec"><h3>PLANIFICATION</h3><div data-r="plan">' + planListe() + '</div></div><div class="l-sec"><h3>SIGNATURES</h3><div class="l-ch" id="c192-sig"><label>Travailleur<input type="text" maxlength="30" data-c="nom" autocomplete="name" value="' + esc(K.nom) + '"></label><p style="margin:6px 0 0">Heure : <b data-r="heure">' + esc(K.heure) + '</b></p></div><p class="l-note">« Vue formulaire » montre la carte imprimée, avec les colonnes du superviseur et les autres lignes.</p></div></div>'; }
+    function enListe() { return !!K.vueListe && K.face !== "ext"; }
     function dessine() { var ext = K.FACE_EXT && K.face === "ext", pret = ext ? K.img1 : K.img;
-      el.innerHTML = '<div class="c-feuille" tabindex="-1"><button type="button" class="c-x" data-a="ferme" aria-label="Fermer la carte">×</button><div class="c-pages' + (ext ? " ext" : "") + '">' +
+      if (K.vueListe === undefined) K.vueListe = innerWidth < 700; var li = enListe(), haut = innerWidth < 700 || K.vueListe;   // v255
+      el.innerHTML = '<div class="c-feuille" tabindex="-1">' + (haut ? '<div class="c-haut"><h2>Carte de travail MA4657078</h2>' + (ext ? "" : '<button type="button" class="c-vue" data-a="vue">' + (li ? "Vue formulaire" : "Vue liste") + "</button>") : "") + '<button type="button" class="c-x" data-a="ferme" aria-label="Fermer la carte">×</button>' + (haut ? "</div>" : "") + (li ? listeCarte() : '<div class="c-pages' + (ext ? " ext" : "") + '">' +
         '<div class="c-page g"' + fond(K.face) + ' aria-label="' + (ext ? "Extérieur : description du travail" : "Intérieur : inspection") + '">' + (pret ? (ext ? dos() : inspection()) : '<p class="c-attente">Chargement de la carte…</p>') + "</div>" +
-        '<div class="c-page d"' + fond(K.face) + ' aria-label="' + (ext ? "Extérieur : couverture" : "Intérieur : planification, décision, exécution") + '">' + (pret ? (ext ? couverture() : droite()) : "") + "</div></div>" +
+        '<div class="c-page d"' + fond(K.face) + ' aria-label="' + (ext ? "Extérieur : couverture" : "Intérieur : planification, décision, exécution") + '">' + (pret ? (ext ? couverture() : droite()) : "") + "</div></div>") +
         '<div class="c-pied"><p class="c-reste" data-r="reste" aria-live="polite"></p>' + (K.FACE_EXT ? '<button type="button" class="c-tourne" data-a="tourne">' + (ext ? "↻ Intérieur (inspection)" : "↻ Tourner la page") + "</button>" : "") +
         '<button type="button" class="c-tard" data-a="ferme">Plus tard</button><button type="button" class="c-signe" data-a="signe">Signer la carte</button></div></div>';
       majPied(); }
@@ -16970,18 +16997,18 @@
     // l'image de la page (base 64) n'est chargee qu'a la premiere ouverture
     function chargeImage() { if (K.img || K.chargement) return; K.chargement = true;
       fetch(K.FICHIER).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
-        .then(function (b) { K.img = "data:image/webp;base64," + b.trim(); if (K.ouvert && K.face !== "ext") { var f = el.querySelector(".c-feuille"), s = f ? f.scrollTop : 0; dessine(); var f2 = el.querySelector(".c-feuille"); if (f2) f2.scrollTop = s; } })
+        .then(function (b) { K.img = "data:image/webp;base64," + b.trim(); if (K.ouvert && K.face !== "ext" && !enListe()) { var f = el.querySelector(".c-feuille"), s = f ? f.scrollTop : 0; dessine(); var f2 = el.querySelector(".c-feuille"); if (f2) f2.scrollTop = s; } })
         .catch(function (e) { K.chargement = false; K.erreur = String(e && e.message || e); var a = el.querySelector(".c-attente"); if (a) a.textContent = "Carte introuvable (" + K.erreur + ")."; }); }
     K.FICHIER = "carte_p02.txt";
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'); if (!r || !b) return; var m = manque(), t = el.querySelector(".c-tard");
       if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + " : tu peux démarrer le groupe.</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
-      r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie à droite." : "Tout est rempli : signe la carte.";
+      r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie " + (enListe() ? "plus bas." : "à droite.") : "Tout est rempli : signe la carte.";
       b.textContent = "Signer la carte"; b.classList.toggle("ok", !m.length); if (t) t.hidden = false; }
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
     function resigner() { if (!K.remplie) return; K.remplie = false; K.heure = ""; var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = ""; }   // carte modifiee : a resigner
     function signe() { if (K.remplie) { ferme(); return; } var m = manque(); if (m.length && K.face === "ext") tourne("int");   /* v224 */
       if (m.length) { var c = document.getElementById("c192-" + m[0].id); if (c) { try { c.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash");
-          var i = c.nextElementSibling; while (i && !(i.tagName === "INPUT")) { if (i.classList && i.classList.contains("c-rang")) { i = null; break; } i = i.nextElementSibling; } if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
+          var i = enListe() ? c.querySelector("input") : c.nextElementSibling; while (i && !(i.tagName === "INPUT")) { if (i.classList && i.classList.contains("c-rang")) { i = null; break; } i = i.nextElementSibling; } if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
       K.heure = hhmm(); K.remplie = true; K.bilan.signee = K.heure; try { localStorage.setItem("visite-carte-nom", K.nom.trim()); } catch (e) {}
       var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = K.heure; majPied();
       setTimeout(function () { ferme(); // v211 : depuis la fiche d'inspection (v199), le groupe refuse aussi tant que les verifications avant demarrage ne sont pas faites : le message le dit
@@ -16994,12 +17021,13 @@
     el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-a],[data-q],[data-cb]") : null; if (!t) { if (e.target === el) ferme(); return; }
       if (t.getAttribute("data-a") === "ferme") { ferme(); return; } if (t.getAttribute("data-a") === "signe") { signe(); return; }
       if (t.getAttribute("data-a") === "tourne") { tourne(); return; }   // v224
+      if (t.getAttribute("data-a") === "vue") { K.vueListe = !K.vueListe; tourne("int"); return; }   // v255
       if (t.getAttribute("data-a") === "guide") { if (K.guideur) K.guideur.va(+t.getAttribute("data-g")); return; }   // v220
       if (t.hasAttribute("data-cb")) { var k = t.getAttribute("data-cb"), w = t.getAttribute("data-v"); K.cb[k] = K.cb[k] === w ? "" : w;   // v220 : un 2e clic efface
         var bb = el.querySelectorAll('[data-cb="' + k + '"]'); for (var j = 0; j < bb.length; j++) bb[j].setAttribute("aria-pressed", bb[j].getAttribute("data-v") === K.cb[k] ? "true" : "false"); return; }
       var n = +t.getAttribute("data-q"), v = t.getAttribute("data-v"); if (!n) return; resigner();
       K.rep[n] = v; var bs = el.querySelectorAll('[data-q="' + n + '"]'); for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", bs[i].getAttribute("data-v") === v ? "true" : "false");
-      var P = el.querySelector('[data-r="plan"]'); if (P) P.innerHTML = planif(); majPied(); });
+      var P = el.querySelector('[data-r="plan"]'); if (P) P.innerHTML = enListe() ? planListe() : planif(); majPied(); });
     el.addEventListener("input", function (e) { var t = e.target; if (!t || t.tagName !== "INPUT") return; var v = t.value, c = t.getAttribute("data-c");
       if (t.hasAttribute("data-ch")) { K.ch[t.getAttribute("data-ch")] = v; return; }   // v220 : facultatif pour signer
       if (t.hasAttribute("data-t")) K.txt[+t.getAttribute("data-t")] = v; else if (t.hasAttribute("data-p")) { var n = +t.getAttribute("data-p"); K.plan[n] = K.plan[n] || {}; K.plan[n][t.getAttribute("data-k")] = v; }
