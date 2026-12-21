@@ -18701,6 +18701,10 @@
     I.anime(function () { if (++n % 2) return; try {
         var video = document.body.classList.contains("mode-video"), E = window.__ecransV19, k = etape + "|" + (E && E.actif || "") + (video ? "|v" : "");
         if (k !== cleEt) { cleEt = k; arrete("changement"); K.attend = !video && !(E && E.actif) && !!K.PLANS[etape]; K.tAttend = performance.now(); return; }
+        // v255 : « Place de travail prete » : jamais de plans (la camera quittait toute seule la place du joueur pour le tour de l etape 18) ;
+        // premiere page ou carton d ouverture par-dessus : les plans attendent que la scene soit vue (ils jouaient caches derriere)
+        if (etape === ETAPES.length - 1 && document.body.classList.contains("acc-mode-pret")) { K.attend = false; if (J) arrete("place prete"); return; }
+        if (K.attend && ((window.__accueil && window.__accueil.ouvert) || (window.__ouvertureV19 && window.__ouvertureV19.ouvert))) { K.tAttend = performance.now(); return; }
         if (K.attend) { if (occupe()) return; if (performance.now() - K.tAttend < (K.APRES[etape] || 0) * 1000) return; if (typeof guide !== "undefined" && guide && guide.duree && performance.now() - guide.t < guide.duree + 200) return;
           if (tGeste > K.tAttend) { K.attend = false; K.dernierArret = "le visiteur a repris la main"; return; }   // le visiteur a deja repris la main
           K.attend = false; var d = dureeNormale(etape), P = K.plansSur(etape, d, true); if (!P) return; J = { n: etape, plans: P, t0: performance.now(), j: -1, g: null }; K.enCours = true; K.joues++; }
