@@ -12606,8 +12606,11 @@
       ["haut-droit", "haut-gauche"].forEach(function (id) { var q = boiteVue(id); if (q && q.right > x0 && q.left < x1 && q.top < Hh * 0.4) top = Math.max(top, Math.round(q.bottom + 8)); });
       if (fi && fi.right > x0 - 8 && fi.left < x1 + 8 && fi.bottom > top + 40) bas = Math.min(bas, Math.round(fi.top - 8));
       var h = bas - top, ok = h >= V.QUAI_MIN; V.quaiVu = ok; s.visibility = ok ? "" : "hidden";
-      if (etroit) { var hh = Math.min(Math.round(Hh * 0.26), Math.max(0, h)); s.left = "8px"; s.right = "8px"; s.width = "auto"; s.top = "auto"; s.bottom = (Hh - bas) + "px"; s.height = hh + "px"; s.maxHeight = hh + "px"; limites(ok ? { bas: bas - hh - 6 } : null); }
-      else { s.height = ""; s.left = "auto"; s.right = "12px"; s.width = "270px"; s.bottom = "auto"; s.top = top + "px"; s.maxHeight = Math.max(0, h) + "px"; limites(ok ? { droite: x0 - 4 } : null); } }
+      if (etroit) { var hh = Math.min(Math.round(Hh * 0.26), Math.max(0, h)); s.left = "8px"; s.right = "8px"; s.width = "auto"; s.top = "auto"; s.bottom = (Hh - bas) + "px"; s.height = hh + "px"; s.maxHeight = hh + "px"; limites(ok ? { bas: bas - hh - 6 } : null); laisse(ok ? "quai-bas" : "", { "--quai-b": Hh - bas + hh + 8 + "px" }); }
+      else { s.height = ""; s.left = "auto"; s.right = "12px"; s.width = "270px"; s.bottom = "auto"; s.top = top + "px"; s.maxHeight = Math.max(0, h) + "px"; limites(ok ? { droite: x0 - 4 } : null);
+        var m = 2 * (x0 - 12) - W, la = ok && (tir.getBoundingClientRect().bottom > Hh * 0.6 || boiteVue("jeu253")); laisse(la ? "quai-cote" : "", m < 420 ? { "--quai-l": x0 / 2 + "px", "--quai-m": x0 - 24 + "px" } : { "--quai-l": "50%", "--quai-m": m + "px" }); } }
+    // ronde 4 (VI-E03) : place que la liste a quai laisse aux messages du jeu (#inter-aide, dernier <style>), qui passaient derriere elle : au-dessus (ecran etroit) ou a sa gauche
+    function laisse(c, v) { var B = document.body, k; ["quai-bas", "quai-cote"].forEach(function (x) { B.classList.toggle(x, x === c); }); for (k in v) B.style.setProperty(k, v[k]); }
     function metQuai(oui) { oui = !!oui; if (oui === !!V.quai) return; V.quai = oui; if (oui) { cree(); V.sel = null; V.quais = (V.quais || 0) + 1; } if (!barre) return; classes(); tiroir(false); if (oui) { if (V.PANNEAU && K) rend(); place(); } else limites(null); }
     function placeEtiq() { if (!etqs.length || V.STYLE !== "etiquettes") return; var r = canvas.getBoundingClientRect(), pos = [];
       etqs.forEach(function (e) { if (e.p.cHD) ve.copy(e.p.cHD); else ve.set(0, 0, 0); e.p.o.localToWorld(ve); ve.applyMatrix4(cam.matrixWorldInverse); var derriere = ve.z > -0.1; ve.applyMatrix4(cam.projectionMatrix);
@@ -30729,6 +30732,10 @@ REAL.zone("perf", function (Z) {
   /* jeu « Trouve les erreurs » : son panneau (en bas) cachait les messages du jeu (a 62 % de l'ecran), dont la consigne du pistolet a graisse : messages en haut */
   @media (min-width: 700px) { body:not(.coffre88-ecran):has(#jeu253:not([hidden])) #inter-aide { top: calc(96px + env(safe-area-inset-top, 0px)) !important; } }
   @media (min-width: 700px) and (max-width: 959px) { body:not(.coffre88-ecran):has(#jeu253:not([hidden])) #inter-aide { left: 16px !important; transform: none !important; max-width: calc(100vw - 312px) !important; } }
+  /* ronde 4 (VI-E03) : coffre laisse ouvert, sa liste a quai : les messages du jeu passaient derriere elle (refus du bouton vert, depart de la ronde). placeQuai() dit ou se mettre.
+     Formulaire ouvert, ou jeu au telephone : leurs propres regles */
+  html:not(.carte192):not(.fiche199):not(.insp252):not(.jeu253) body.coffre88-quai.quai-bas #inter-aide { top: auto !important; bottom: var(--quai-b) !important; }
+  html:not(.carte192):not(.fiche199):not(.insp252) body.coffre88-quai.quai-cote #inter-aide#inter-aide { left: var(--quai-l) !important; transform: translateX(-50%) !important; max-width: min(88vw, var(--quai-m)) !important; box-sizing: border-box; }
   /* v256 : telephone, outil en main : la consigne de securite du pistolet passait sous le bouton RANGER */
   @media (max-width: 699px) { body:has(#btn-ranger229:not([hidden])) #inter-aide { left: 12px !important; transform: none !important; max-width: calc(100vw - 154px) !important; } }
   /* panneau « Angle de forage » ouvert et fiche de l'etape rouverte (ecran couche) : la fiche se range a droite du panneau au lieu de passer dessous */
