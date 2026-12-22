@@ -19011,12 +19011,14 @@
     var CH = null;
     // place de la bulle : sous les boutons du haut ; telephone couche, la fiche occupe un cote de l'ecran : la bulle se centre dans l'autre (elle couvrait le titre)
     function poseCle() { try { var h = document.getElementById("haut-droit"), b = h && h.getBoundingClientRect(); var y = (b && b.height && innerWidth < 760) ? Math.round(b.bottom + 8) : 112; CH.style.setProperty("--cle156-top", y + "px");
+        // telephone debout : « Vue guidee » occupe cette place pendant 4 s ; la bulle la couvrait. Elle se met dessous s'il reste de la place au-dessus de la fiche
+        var gu = document.getElementById("guide"), q = gu && innerWidth < 760 && innerHeight > 500 ? gu.getBoundingClientRect() : null, hf = document.getElementById("fiche").getBoundingClientRect().top || innerHeight;
+        if (q && q.height && q.bottom + 8 + CH.offsetHeight < hf) CH.style.setProperty("--cle156-top", Math.round(q.bottom + 8) + "px");
         var f = document.getElementById("fiche"), r = f && !f.hidden && innerHeight <= 500 ? f.getBoundingClientRect() : null, g = !r || !r.width || r.top > y + 60 ? null : r.left >= innerWidth - r.right ? [0, r.left] : [r.right, innerWidth]; if (g && g[1] - g[0] < 200) g = null;
         CH.style.left = g ? Math.round((g[0] + g[1]) / 2) + "px" : ""; CH.style.maxWidth = g ? Math.round(g[1] - g[0] - 24) + "px" : ""; } catch (e) {} }
     window.addEventListener("resize", function () { if (CH) setTimeout(poseCle, 120); });
     function cle(txt) { if (!CH) { CH = document.createElement("div"); CH.id = "cle156"; CH.setAttribute("data-etiq-obstacle", "1"); CH.setAttribute("aria-live", "polite"); document.body.appendChild(CH); }
-      poseCle();
-      if (txt) { CH.textContent = txt; CH.classList.add("vu"); } else CH.classList.remove("vu"); }
+      if (txt) { CH.textContent = txt; poseCle(); setTimeout(poseCle, 0); CH.classList.add("vu"); } else CH.classList.remove("vu"); }
     K.cle = cle;
     // plans d'une etape repartis sur une duree (secondes) : [{ t, cam, cle }]
     K.plansSur = function (n, duree, sansDelai) { var L = K.PLANS[n]; if (!L || !L.length) return null; var tot = L.reduce(function (s, p) { return s + (p.poids || 1); }, 0), a = sansDelai ? 0 : (K.APRES[n] || 0), t = 0;
