@@ -10058,7 +10058,7 @@
       (function pas() { var t0 = performance.now(); try { L[k++](); } catch (e) { CON63.erreur = String(e && e.stack || e).slice(0, 400); try { CON63.defait(); } catch (x) {} if (typeof console !== "undefined") console.warn("console v63 :", e); return; }
         B.ms_passes.push(+(performance.now() - t0).toFixed(1)); if (k < L.length) { if (dUnCoup) pas(); else setTimeout(pas, 40); } })(); }
     CON63.refait = function () { CON63.defait(); CON63.bilan = {}; var m = typeof mobiles !== "undefined" && mobiles.console; if (m && m.o) lance(m.o, true); return CON63.bilan; };
-    var essais = 0, minuterie = setInterval(function () { essais++; var m = typeof mobiles !== "undefined" && mobiles.console;
+    var essais = 0, minuterie = setInterval(function () { if (typeof FOREUSE === "undefined" || FOREUSE.type) essais++; /* compte seulement une fois la foreuse choisie : la premiere page peut rester ouverte longtemps */ var m = typeof mobiles !== "undefined" && mobiles.console;
       if (m && m.o && (typeof FOREUSE !== "undefined" && FOREUSE.type === "dr")) { clearInterval(minuterie); CON63.bilan.sansObjet = "DR1500-U : console du depot, sans le habillage de la STM"; }
       else if (m && m.o) { clearInterval(minuterie); lance(m.o, false); }
       else if (essais > 4800) clearInterval(minuterie); }, 250);   // v255 : 20 min au lieu de 2 (premiere ouverture sur un reseau lent)
@@ -10275,7 +10275,7 @@
   (function () { var P68 = { ACTIF: true, PIED: [2.545, 0.455], TETE: [2.91, 2.00], Z: [-0.48, -0.86], SOCLE_Y: 0.384, MAT_DESSOUS: 2.131, MAT_PENTE: 30,
       R_GROS: 0.0475, R_FIN: 0.035, COLLIER: true, ANCIENNES: /^(jambe_de_soutien|jambe_tige_filetee|jambe_trou)$/ }; try { window.__pattes68 = P68; } catch (e) {}
     if (!P68.ACTIF) return; var essais = 0;
-    var minuterie = setInterval(function () { essais++; if ((typeof FOREUSE !== "undefined" && FOREUSE.type === "dr")) { clearInterval(minuterie); return; } var R = (typeof foreuse !== "undefined" && foreuse) ? foreuse.getObjectByName("Foreuse_STM1500001") : null;
+    var minuterie = setInterval(function () { if (typeof FOREUSE === "undefined" || FOREUSE.type) essais++; if ((typeof FOREUSE !== "undefined" && FOREUSE.type === "dr")) { clearInterval(minuterie); return; } var R = (typeof foreuse !== "undefined" && foreuse) ? foreuse.getObjectByName("Foreuse_STM1500001") : null;
       if (!R) { if (essais > 4800) clearInterval(minuterie); return; } clearInterval(minuterie); try { construit(R); } catch (e) { P68.erreur = String(e); } }, 250);
     function texture(rouge) { var c = document.createElement("canvas"); c.width = c.height = 256; var g = c.getContext("2d"), i, x, y, r;
       var s0 = rouge ? 68 : 19, alea = function () { s0 = (s0 * 16807) % 2147483647; return s0 / 2147483647; };
@@ -17449,9 +17449,9 @@
   (function () {
     var V3 = THREE.Vector3, K = { ACTIF: true, POSES: { Carte_travail_v175: [8.12, -1.985], Fiche_inspection_v199: [8.12, -1.335] }, JEU: 0.002, pose: false, bilan: {} };
     try { window.__pochettes220 = K; } catch (e) {} if (!K.ACTIF) return;
-    var fait = false, essais = 0;
+    var fait = false;
     function essaie() { if (fait) return; var C = window.__carteTravail, F = window.__ficheInspection, G = mobiles.groupe;
-      if (!(C && F && G && (C.pose || C.etat === "erreur") && (F.pose || F.etat === "erreur"))) { if (++essais < 400) setTimeout(essaie, 700); return; } fait = true;
+      if (!(C && F && G && (C.pose || C.etat === "erreur") && (F.pose || F.etat === "erreur"))) { setTimeout(essaie, 700); return; } fait = true;   // sans limite, comme la carte et la fiche : le groupe n'arrive qu'au choix de la foreuse, et la video de la premiere page dure 10 min (avant : abandon apres 4 min 40)
       var rc = new THREE.Raycaster(), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0, 0, 1), new V3(1, 0, 0), new V3(0, 1, 0)));
       Object.keys(K.POSES).forEach(function (nom) { var g = scene.getObjectByName(nom), p = K.POSES[nom]; if (!g) { K.bilan[nom] = "absente"; return; }
         g.visible = false; G.o.updateMatrixWorld(true); rc.set(new V3(p[0], 3, p[1]), new V3(0, -1, 0)); rc.far = 4;
@@ -18058,7 +18058,7 @@
     K.avantEtape = function (n) { if (n >= ETAPE_EQ || !(JEU.on || JEU.fin || K.sit)) return false; var joue = JEU.on || !!K.sit; if (JEU.on || JEU.fin) JEU.quitte(true); finSit(true); return joue; };
     K.recache = function () { caches.forEach(function (o) { o.visible = false; }); };
     // ---- 3D : pochette couchee sur le dessus du power pack (comme inter_pochettes_dessus_v220.js), recto du formulaire en texture
-    var fait = false, essais = 0;
+    var fait = false;
     function construit(b64) { var Gr = mobiles.groupe; if (!Gr || fait) return; fait = true;
       var img = new Image(), tex = new THREE.Texture(img); img.onload = function () { tex.needsUpdate = true; }; img.src = "data:image/jpeg;base64," + b64.trim();
       tex.encoding = THREE.sRGBEncoding; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -18074,7 +18074,7 @@
       var h = rc.intersectObject(Gr.o, true).filter(function (h) { return h.object.visible && !(h.object.material && h.object.material.transparent) && !/pochette|carte_travail|fiche_inspection/.test(h.object.material && h.object.material.name || ""); })[0];
       var y = h ? h.point.y : 1.43; g.position.set(K.POSE[0], y + K.JEU, K.POSE[1]); g.quaternion.copy(q); scene.add(g); g.updateMatrixWorld(true); Gr.o.attach(g);
       K.bilan.pose = [K.POSE[0], +y.toFixed(3), K.POSE[1]]; K.pose = true; K.etat = "pret"; }
-    function essaie() { if (fait || K.etat === "charge") return; var P2 = window.__pochettes220; if (!mobiles.groupe || !(P2 && P2.pose)) { if (++essais < 400) setTimeout(essaie, 700); return; } K.etat = "charge";
+    function essaie() { if (fait || K.etat === "charge") return; var P2 = window.__pochettes220; if (!mobiles.groupe || !(P2 && P2.pose)) { setTimeout(essaie, 700); return; } K.etat = "charge";   // sans limite (avant : 4 min 40 sur la premiere page, et plus de formulaire SSE ni de jeu de la partie)
       fetch(K.FICHIER).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); }).then(construit)
         .catch(function (e) { K.erreur = String(e && e.message || e); K.essais = (K.essais || 0) + 1; if (K.essais < 5 && !fait) { K.etat = "attente"; setTimeout(essaie, 3000 * K.essais); return; }   // comme la carte et la fiche : une coupure au chargement retirait ce formulaire et le jeu pour toute la partie
           K.etat = "erreur"; if (window.console) console.warn("v252", e); }); }
