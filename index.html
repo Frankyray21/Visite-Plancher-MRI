@@ -654,7 +654,7 @@
     function place(p) { etat.x = p.x; etat.z = p.z; etat.lacet = p.lacet; etat.tangage = -0.05; try { if (typeof capAvatar !== "undefined") capAvatar = p.lacet; } catch (e) {}
       try { if (COLLISIONS && COLLISIONS.pose) { var b = COLLISIONS.pose(p.x, p.z, SOL, "accueil"); if (b && !etat.haut) cam.position.y = b[2] + 1.62; } } catch (e) { ACC.erreur = "pose : " + String(e && e.message || e).slice(0, 200); } }
     // ce qui est derriere la premiere page ne prend plus la selection au clavier (Tab passait d'abord par six boutons du jeu, caches)
-    function derriere(oui) { ["haut-gauche", "haut-droit", "bas", "ronde213", "jeu253"].forEach(function (id) { var d = $(id); if (d) d.inert = oui; }); }
+    function derriere(oui) { ["scene", "haut-gauche", "haut-droit", "bas", "ronde213", "jeu253"].forEach(function (id) { var d = $(id); if (d) d.inert = oui; }); }
     function ferme() { ACC.ouvert = false; el.hidden = true; derriere(false); if (minut) { clearInterval(minut); minut = null; } try { canvas.focus(); } catch (e) {} }
     function entre(mode) { ACC.mode = mode; ACC.choix = null; ACC.entrees++; ACC.avance = null; tFor = tCalme = 0; ferme();
       try { if (mode === "pret") { if (etape !== 18) montre(18, false); depart(); if (ACC.PRET) place(ACC.PRET); ficheVue(false); }
