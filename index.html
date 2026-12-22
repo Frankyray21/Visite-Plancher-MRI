@@ -24493,8 +24493,17 @@
     html.pj-verre .fiche:not(.reduite) .pj-prog { margin: 3px 0 0; }
     html.pj-verre .fiche:not(.reduite) #etape-texte { margin: 2px 0 4px; }
     html.pj-verre .fiche .nav button { min-height: 44px; }
+    /* ronde : sa liste couvrait la fin des messages et « Fiche de l'etape » */
+    body:has(#ronde213:not([hidden])) #inter-aide { left: 16px !important; transform: none !important; max-width: calc(100vw - 312px) !important; }
+    body:has(#ronde213:not([hidden])):has(#fiche[hidden]) #bas { right: 296px; width: auto; }
+    /* formulaire SSE : « Fermer » prenait une rangee a lui seul, la liste n'avait plus que 150 px ; le × du haut ferme aussi */
+    #insp252 .s-pied .s-b.fort[data-b="ferme"] { display: none; }
   }
-  /* cibles d'au moins 40 px au doigt */
+  /* place prete : les sept boutons sur une rangee ; le Menu ☰ tombait seul sur une 2e (telephone couche, tablette debout), ou la liste de la ronde le couvrait */
+  @media (min-width: 641px) { body.acc-mode-pret #haut-droit { max-width: none; } }
+  /* textes d'au moins 12 px (ils etaient a 11 px) */
+  #fiche199 .f-ref, #fiche199 .f-vu, #fiche199 small, #insp252 .v-sec, #jeu253 .j-sec, #ronde213 li .n, #coffre88 .ligne em, .angle small, html.t52-angles .angle small, #hud88.s-marqueur .invite.fiche small, #hud88.s-marqueur .invite.fiche b .fl-plus { font-size: 12px; }
+  /* cibles d'au moins 44 px au doigt (40 px avant la ronde 3) */
   @media (pointer: coarse) {
     html.pj-verre .outils-fiche button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
     .fiche #etape-num, .fiche #etape-titre { padding-right: 104px; }
