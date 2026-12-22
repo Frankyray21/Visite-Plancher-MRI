@@ -87,6 +87,24 @@ test('câble 600 V : à 3 cm ou plus de tous les bois du garde-corps, passé ent
     for (let i = 0; i <= 600; i++) { const p = c.getPointAt(i / 600); if (Math.abs(p.x - 9.735) < 0.02) passe.push(p.y); for (const o of bois) { const d = new THREE.Box3().setFromObject(o).distanceToPoint(p) - K.R; assert.ok(d >= 0.03, `${ou} : le câble est à ${(d * 100).toFixed(1)} cm de ${o.name}`); } }
     assert.ok(passe.length && passe.every((y) => y > 0.808 && y < 1.21), ou + ' : ne passe pas entre les deux lisses'); assert.ok(c.getPointAt(1).x - K.bilan.entree[0] < 0.02, ou + ' : n’arrive pas au groupe'); } });
 
+// un vrai modèle de la page (les formes, sans les images), lu avec les chargeurs du dépôt
+async function modele(fichier) { const lib = (f) => fs.readFileSync(path.join(RACINE, 'vendor', 'three-0.128.0', 'examples', 'js', f), 'utf8'), b = Buffer.from(fs.readFileSync(path.join(RACINE, fichier), 'latin1'), 'base64'), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString('utf8'));
+  j.materials = (j.materials || []).map((m) => ({ name: m.name })); for (const k of ['images', 'textures', 'samplers']) delete j[k]; for (const k of ['extensionsUsed', 'extensionsRequired']) j[k] = (j[k] || []).filter((x) => /meshopt|quantization/i.test(x));
+  let texte = JSON.stringify(j); while (Buffer.byteLength(texte) % 4) texte += ' '; const t = Buffer.from(texte), tete = Buffer.alloc(20), reste = b.subarray(20 + n); [0x46546c67, 2, 20 + t.length + reste.length, t.length, 0x4e4f534a].forEach((v, k) => tete.writeUInt32LE(v, 4 * k)); const tout = Uint8Array.from(Buffer.concat([tete, t, reste])).buffer;
+  const D = new Function(lib('libs/meshopt_decoder.js') + '\nreturn MeshoptDecoder;')(), Chargeur = new Function('THREE', lib('loaders/GLTFLoader.js') + '\nreturn THREE.GLTFLoader;')({ ...THREE }), C = new Chargeur(); C.setMeshoptDecoder(D); await D.ready;
+  const s = (await new Promise((ok, ko) => C.parse(tout, '', ok, ko))).scene; s.updateMatrixWorld(true); return s; }
+
+test('jeu, erreur « clôture » : un seul panneau part, et il ne porte rien ; les poteaux, la lisse et le panneau du poste de secours restent', async () => {
+  const m = (await modele('cloture_cage.txt')).getObjectByName('Cloture_cage001'), rc = new THREE.Raycaster(), V = THREE.Vector3;
+  const triangles = (o, a, b) => { const P = o.geometry.attributes.position, I = o.geometry.index.array; let n = 0; for (let i = 0; i < I.length; i += 3) if ([0, 1, 2].every((k) => P.getZ(I[i + k]) > a && P.getZ(I[i + k]) < b)) n++; return n; }, ZONES = [[-9, 9], [-2.45, -1.14], [-1.14, -1.1], [-0.285, -0.24], [0.88, 0.932], [0.932, 2.4]], avant = ZONES.map(([a, b]) => triangles(m, a, b));
+  const p = new Function('THREE', /  function rayonParBoites[\s\S]*?\n(?=  \/\/ ---- v169)/.exec(HTML)[0] + /  var CAGE_PANNEAU[\s\S]*?\n(?=  function rhabilleCage)/.exec(HTML)[0] + ' return separePanneau;')(THREE)(m);
+  assert.deepEqual(ERREURS.find((e) => e.id === 'cloture').cache, [p.name], 'l’erreur du jeu n’enlève pas ce panneau, ou pas lui seul'); assert.match(HTML, /separePanneau\(cl\.getObjectByName\("Cloture_cage001"\)\)/);
+  assert.equal(triangles(m, -9, 9) + triangles(p, -9, 9), avant[0], 'des fils ont disparu'); ZONES.slice(1).forEach(([a, b], k) => { assert.ok(avant[k + 1] > 0); assert.equal(triangles(m, a, b), avant[k + 1], `un poteau ou un autre panneau (z ${a} à ${b} m) part avec lui`); });
+  const b = new THREE.Box3().setFromObject(p); assert.ok(b.min.z > -1.1 && b.max.z < -0.285 && b.max.z - b.min.z > 0.7 && b.min.y < 0.02, 'ce n’est pas le panneau à côté de la porte'); assert.ok(b.max.z < 1.45 - 0.43, 'le poste de secours est accroché dessus');
+  const touche = (y, z, vrai) => { const L = []; rc.set(new V(1, y, z), new V(-1, 0, 0)); if (vrai) THREE.Mesh.prototype.raycast.call(m, rc, L); else for (const o of [m, p]) o.raycast(rc, L); return L.sort((u, v) => u.distance - v.distance).map((h) => h.object.name)[0] || null; };
+  assert.equal(touche(1.755, -0.69, true), m.name, 'la lisse haute ne passe plus au-dessus de l’ouverture'); assert.equal(touche(1, -0.69), p.name); assert.equal(touche(1, 1.45), m.name); assert.equal(touche(1, -1.12), m.name);
+  p.visible = false; assert.equal(touche(1, -0.69), null, 'panneau enlevé : on doit pointer au travers'); assert.equal(touche(1, 1.45), m.name); });
+
 test('affiche de la porte : se touche, s’ouvre avec ses deux règles et se ferme ; « À retenir » les reprend', () => {
   const M = monde('stm'), prets = []; M.I.prepare = (f) => prets.push(f); globalThis.AFFICHE_V169 = { LISTE: [{ nom: 'Affiche_Important_Interverrouillage', L: 0.216, H: 0.299, COULEUR: 'data:,' }] }; M.joue('inter_affiche_porte.js'); const K = M.window.__affichePorte, el = M.crees.find((e) => e.id === 'affiche-porte');
   assert.equal(prets[0](), false, 'l’affiche n’est pas encore posée'); const g = new THREE.Group(); g.name = K.NOM; M.scene.add(g); assert.equal(prets[0](), true);
