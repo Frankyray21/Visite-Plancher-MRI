@@ -17587,7 +17587,7 @@
     I.inspectionSSE = K; try { window.__inspection252 = K; } catch (e) {} I.etat.inspectionSSE = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
     var R56 = "Fiche d'inspection MA4657056", R78 = "Carte de travail MA4657078";
     // ---- items du formulaire, mot pour mot (fautes comprises) ; p = page, y = [haut, bas] en pixels de l'image recadree ; r = rouge
-    // v = elements de la scene a aller voir ; ref = liens vers des sources deja validees
+    // v = elements de la scene a aller voir ; ref = liens vers des sources deja validees ; inv = question a l'envers : la reponse conforme est « Non »
     var SEC = [
       { t: "Environnement (Accès et Site de forage)", L: [
         { id: "e1", p: 1, y: [519, 582], q: "Propreté de la foreuse et de la place de travail", ref: [R78 + ", question 10 : « Est-ce que l’état et la propreté des lieux sont satisfaisants? »", R56 + ", avant démarrage 2 : « Éliminer toutes sources d’incendie (surplus d’huile, guenilles, carton) »"] },
@@ -17602,7 +17602,7 @@
         { id: "s2", p: 1, y: [1103, 1165], q: "Barricade (ruban) jaune et lumières clignotantes", v: ["Entree_s00_001"], ref: [R78 + ", question 1 : « Est-ce que j’ai besoin de délimiter ma zone de travail? »", "Barricade de l’entrée : procédure PRO-DD-ST-003, p. 1"] }] },
       { t: "Entreposage de Lubrifiant:", L: [
         { id: "l1", p: 1, y: [1227, 1288], q: "Contenants de lubrifiants entreposés correctementt et dans un bac de rétention adéquat avec affiche 100 litres maximum", v: ["Piece_bacHuile"], ref: [R56 + ", avant démarrage 12 : « Trousse de déversement et bac de rétention (100 litres max) »"] },
-        { id: "l2", p: 1, y: [1288, 1350], q: "Signe de fuite? (rapporter au Dép. Environ.)", v: ["Groupe_hydraulique"], ref: [R56 + ", avant démarrage 7 : « Vérifier présence de fuites » ; après démarrage 1 : « Inspection visuelle des fuites »"] },
+        { id: "l2", p: 1, y: [1288, 1350], inv: 1, q: "Signe de fuite? (rapporter au Dép. Environ.)", v: ["Groupe_hydraulique"], ref: [R56 + ", avant démarrage 7 : « Vérifier présence de fuites » ; après démarrage 1 : « Inspection visuelle des fuites »"] },
         { id: "l3", p: 1, y: [1350, 1412], q: "Kit de déversement d'urgence présent et complet", v: ["Piece_trousseZenith"], ref: [R56 + ", avant démarrage 12 : « Trousse de déversement et bac de rétention (100 litres max) »"] }] },
       { t: "EPI de l'équipe / Sécurité", L: [
         { id: "p1", p: 1, y: [1500, 1562], q: "Casque de protection", ref: [R78 + ", question 7 : « ... les outils / équipements / élingues / échelles / EPI appropriés et sont-ils en bon état? »"] },
@@ -17797,7 +17797,7 @@
         s.L.forEach(function (x) { var R = K.res && K.res.items[x.id];
           h += '<div class="l-it' + (K.sel === x.id ? " sel" : "") + '" data-li="' + x.id + '"><button type="button" class="l-t' + (x.r ? " r" : "") + '" data-l="' + x.id + '">' + (R ? '<i class="' + R + '">' + (R === "ok" ? "✓" : "!") + "</i>" : "") + esc(x.q) +
             (K.act[x.id] ? "<small>Action : " + esc(K.act[x.id]) + "</small>" : "") + "</button>" +
-            '<button type="button" class="l-on o" data-q="' + x.id + '" data-v="o" aria-pressed="' + (K.rep[x.id] === "o") + '">Oui</button><button type="button" class="l-on n" data-q="' + x.id + '" data-v="n" aria-pressed="' + (K.rep[x.id] === "n") + '">Non</button></div>'; });
+            '<button type="button" class="l-on ' + (x.inv ? "n" : "o") + '" data-q="' + x.id + '" data-v="o" aria-pressed="' + (K.rep[x.id] === "o") + '">Oui</button><button type="button" class="l-on ' + (x.inv ? "o" : "n") + '" data-q="' + x.id + '" data-v="n" aria-pressed="' + (K.rep[x.id] === "n") + '">Non</button></div>'; });
         h += "</div>"; });
       return h + '<div class="l-sec"><h3>Commentaires</h3><div class="l-com"><textarea data-k="com" maxlength="400" aria-label="Commentaires généraux">' + esc(K.com) + "</textarea></div></div><p style=\"color:#b8c2cc;font-size:12px;margin:0\">Items en rouge non conformes = arrêt des travaux immédiat (formulaire). « Vue formulaire » montre la page originale.</p></div>"; }
     function banniere() { var S = K.sit; if (!S) return "";
@@ -17823,11 +17823,11 @@
     function montre(v) { K.vue = v; var V = volet(); if (!V) return; var Fe = el.querySelector(".s-feuille"); if (Fe) Fe.classList.toggle("v-ouvert", !!v); if (!v) { V.hidden = true; V.innerHTML = ""; return; } V.hidden = false;
       if (v === "choix") { V.innerHTML = '<div class="v-tete"><p><span class="v-sec">Situation fictive</span><span class="v-q">Choisis l’exercice</span></p><button type="button" class="v-f" data-b="vferme" aria-label="Fermer">×</button></div>' +
           '<div class="v-choix" style="margin-top:10px"><button type="button" data-b="jeu"><b>Jeu guidé, avec points</b>La flèche te mène item par item ; à chaque endroit, conforme ou non? 3 erreurs sont cachées.</button><button type="button" data-b="sit" data-m="vierge"><b>Trouver les erreurs</b>3 erreurs sont placées au hasard dans la place de travail. Fiche vierge : à toi de l’inspecter.</button>' +
-          '<button type="button" data-b="sit" data-m="corrige"><b>Corriger la fiche d’un inspecteur</b>La fiche est déjà remplie, tout à « Oui ». Trouve les 3 erreurs qu’il a laissé passer.</button></div>'; return; }
+          '<button type="button" data-b="sit" data-m="corrige"><b>Corriger la fiche d’un inspecteur</b>La fiche est déjà remplie : tout est coché conforme. Trouve les 3 erreurs qu’il a laissé passer.</button></div>'; return; }
       if (v === "bilan") { V.innerHTML = bilanHtml(); return; }
       var x = parId[v]; if (!x) { montre(null); return; }
       var h = '<div class="v-tete"><p><span class="v-sec">' + esc(x.sec) + '</span><span class="v-q' + (x.r ? " r" : "") + '">' + esc(x.q) + '</span></p><button type="button" class="v-f" data-b="vferme" aria-label="Fermer le volet">×</button></div>';
-      h += '<div class="v-rep"><button type="button" class="o" data-q="' + x.id + '" data-v="o" aria-pressed="' + (K.rep[x.id] === "o") + '">Oui (conforme)</button><button type="button" class="n" data-q="' + x.id + '" data-v="n" aria-pressed="' + (K.rep[x.id] === "n") + '">Non</button></div>';
+      h += '<div class="v-rep"><button type="button" class="' + (x.inv ? "n" : "o") + '" data-q="' + x.id + '" data-v="o" aria-pressed="' + (K.rep[x.id] === "o") + '">Oui' + (x.inv ? "" : " (conforme)") + '</button><button type="button" class="' + (x.inv ? "o" : "n") + '" data-q="' + x.id + '" data-v="n" aria-pressed="' + (K.rep[x.id] === "n") + '">Non' + (x.inv ? " (conforme)" : "") + '</button></div>';
       h += '<div class="v-ch"><label class="large">Action(s) requise(s)<input type="text" data-a="' + x.id + '" maxlength="140" value="' + esc(K.act[x.id]) + '"></label>' +
         '<label>Resp.<input type="text" data-r="' + x.id + '" maxlength="30" value="' + esc(K.resp[x.id]) + '"></label><label>Échéance<input type="text" data-h="' + x.id + '" maxlength="12" value="' + esc(K.ech[x.id]) + '"></label>' +
         '<label class="v-cor large"><input type="checkbox" data-c="' + x.id + '"' + (K.cor[x.id] ? " checked" : "") + "> Corrigée</label></div>";
@@ -17859,13 +17859,13 @@
     function demarreSit(mode, ids) { if (JEU.on || JEU.fin) JEU.quitte(true); finSit(true); seulMode(); meDeCote(); efface(true); var err = ids ? ids.map(function (i) { return ERREURS.filter(function (e) { return e.id === i; })[0]; }).filter(Boolean) : tire(3);
       err.forEach(function (e) { e.cache.forEach(function (n) { var o = objet(n); if (o && o.visible) { o.visible = false; caches.push(o); } }); });
       K.sit = { mode: mode, err: err, debut: Date.now() }; K.res = null; K.bilan.situations = (K.bilan.situations || 0) + 1;
-      if (mode === "corrige") { ITEMS.forEach(function (x) { K.rep[x.id] = "o"; }); K.ent.insp1 = "Inspecteur (situation fictive)"; K.ent.date = new Date().toLocaleDateString("fr-CA"); K.ent.noFor = (FOREUSE.TYPES[FOREUSE.type] || FOREUSE.TYPES.stm).nom; }
+      if (mode === "corrige") { ITEMS.forEach(function (x) { K.rep[x.id] = x.inv ? "n" : "o"; }); K.ent.insp1 = "Inspecteur (situation fictive)"; K.ent.date = new Date().toLocaleDateString("fr-CA"); K.ent.noFor = (FOREUSE.TYPES[FOREUSE.type] || FOREUSE.TYPES.stm).nom; }
       K.vue = null; dessine(); var f = el.querySelector(".s-feuille"); if (f) f.scrollTop = 0;
       I.message("Situation fictive : " + err.length + " erreurs dans la place de travail. Ferme le formulaire et fais le tour.", 5000); return err.map(function (e) { return e.id; }); }
     function finSit(silence) { caches.forEach(function (o) { o.visible = true; }); caches = []; if (!K.sit) return; K.sit = null; K.res = null; G.arrete(); rendFiche(); if (!silence) { K.vue = null; dessine(); } }
     function verifie() { var S = K.sit; if (!S) return null; var R = { items: {}, trouvees: [], manquees: [], autres: [] }, vises = {};
       S.err.forEach(function (e) { vises[e.item] = true; if (K.rep[e.item] === "n") { R.trouvees.push(e); R.items[e.item] = "ok"; } else { R.manquees.push(e); R.items[e.item] = "ko"; } });
-      ITEMS.forEach(function (x) { if (!vises[x.id] && K.rep[x.id] === "n") R.autres.push(x); });
+      ITEMS.forEach(function (x) { if (!vises[x.id] && K.rep[x.id] === (x.inv ? "o" : "n")) R.autres.push(x); });
       R.sansAction = R.trouvees.filter(function (e) { return !(K.act[e.item] || "").trim(); }).map(function (e) { return e.item; });
       K.res = R; K.bilan.dernier = { trouvees: R.trouvees.length, sur: S.err.length, autres: R.autres.length }; K.vue = "bilan"; dessine(); return K.bilan.dernier; }
     function bilanHtml() { var R = K.res, S = K.sit; if (!R || !S) return "";
@@ -17873,7 +17873,7 @@
       S.err.forEach(function (e) { var x = parId[e.item], ok = R.items[e.item] === "ok";
         h += '<li class="' + (ok ? "ok" : "ko") + '"><i>' + (ok ? "✓" : "✕") + "</i><div><b>" + esc(x.q) + "</b><small>" + esc(e.dit) + (ok && R.sansAction.indexOf(e.item) >= 0 ? " Écris aussi l’action requise." : "") + "</small></div>" +
           (ok ? "" : '<button type="button" data-b="voir" data-l="' + e.item + '">Aller voir</button>') + "</li>"; });
-      R.autres.forEach(function (x) { h += '<li class="neutre"><i>?</i><div><b>' + esc(x.q) + "</b><small>Coché Non, mais aucune erreur n’a été placée là dans cette situation. Si tu as vu un vrai problème, écris-le dans les commentaires.</small></div></li>"; });
+      R.autres.forEach(function (x) { h += '<li class="neutre"><i>?</i><div><b>' + esc(x.q) + "</b><small>Coché " + (x.inv ? "Oui" : "Non") + ", mais aucune erreur n’a été placée là dans cette situation. Si tu as vu un vrai problème, écris-le dans les commentaires.</small></div></li>"; });
       h += "</ul>"; if (R.trouvees.some(function (e) { return parId[e.item].r; })) h += '<p class="v-rouge">Item rouge trouvé non conforme : arrêt des travaux immédiat.</p>';
       return h + "</div>"; }
     function efface(silence) { if (!K.sit) K.res = null; K.rep = {}; K.act = {}; K.resp = {}; K.ech = {}; K.cor = {}; K.ent = {}; K.com = ""; K.sel = null; if (!silence) { K.fictif = false;  K.vue = null; dessine(); } }
