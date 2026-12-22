@@ -224,6 +224,17 @@ Ajouts de la ronde 2 (même jour) :
 - `inter_garde_partie.js` et `android/…/MainActivity.java` : moteur d'affichage tué faute de mémoire (`onRenderProcessGone`), l'app le dit, ouvre une
   page neuve et rend la partie, gardée en mémoire par `VisitePartie` (le `sessionStorage` disparaît avec la page).
 
+Ajouts de la ronde 3, écran et reprise (même jour) :
+
+- dernier `<style>` de la page : téléphone couché (la fiche de l'étape reste sous les boutons du haut, ronde, SSE), place prête (les sept boutons
+  sur une rangée dès 641 px), textes d'au moins 12 px, cibles d'au moins 44 px au doigt ; style de `patch_accueil_v123.js` : les deux cartes gardent leur hauteur au téléphone couché ;
+- `inter_plans_etapes_v156.js` (`poseCle`) : la bulle jaune à côté de la fiche (couché) ou sous « Vue guidée » (debout) ; module du téléphone (`range`) : marge comptée une seule fois ;
+- `#inv-bois` : textes de 13 px, bande à deux piles au téléphone couché ;
+- `inter_carte_remplir_v193.js` (`suite`), `inter_fiche_inspection_v199.js` (`ROUGE`), `inter_graissage_v189.js` (DR1500-U) : la vraie raison d'un refus ;
+- `inter_garde_partie.js`, `patch_accueil_v123.js` (`ACC.lieu`, `ACC.vers`), `inter_graissage_v189.js` (`K.faits`, `K.remet`) : la construction se reprend
+  à l'étape où la personne était, les points graissés sont gardés ; `inter_pointage_v216.js` : « Nouvelle partie » en deux touchers, nom effacé ;
+- `sw.js` et le module hors ligne : mise à jour sur un appareil plein, copies en double rendues, et la page le dit.
+
 ## Vérifier
 
 ```sh
