@@ -19410,7 +19410,7 @@
     // .fiche impose display:flex, qui l'emporte sur l'attribut hidden : on cache par le style (et on rend le style d'avant)
     function montre(el, oui) { if (!el) return; if (oui) { el.style.display = el.dataset.dispRack !== undefined ? el.dataset.dispRack : ""; delete el.dataset.dispRack; } else { if (el.dataset.dispRack === undefined) el.dataset.dispRack = el.style.display || ""; el.style.display = "none"; } }
     function majFiche() { var E = K.etapes[K.etape]; if (!E || !fiche) return;
-      fiche.querySelector('[data-r="num"]').textContent = "Installation du rack · PRO-DD-ST-008 · étape " + E.n + " sur " + (K.etapes.length - 1) + " · page " + E.page;
+      fiche.querySelector('[data-r="num"]').textContent = "Installation du rack · PRO-DD-ST-008 · étape " + E.n + " sur " + (K.etapes.length - 1) + " · page " + (+String(E.page).slice(1) - 6) + " sur 5";   /* P07 a P11 du depot = pages 1 a 5 imprimees sur la procedure */
       fiche.querySelector('[data-r="titre"]').textContent = E.title; fiche.querySelector('[data-r="texte"]').textContent = String(E.text || "").replace(" (voir les exemples de positionnement, page P11)", "");   /* la page P11 ne s'ouvre pas d'ici */
       fiche.querySelector('[data-a="prec"]').disabled = K.etape <= 0; fiche.querySelector('[data-a="suiv"]').disabled = K.etape >= K.etapes.length - 1; }
 
