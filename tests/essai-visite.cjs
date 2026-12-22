@@ -10,7 +10,7 @@
 //
 // Ce que l'essai vérifie, pour chaque profil :
 //   1. aucune erreur JavaScript ni fichier du dépôt manquant (404) ;
-//   2. l'accueil puis le jeu (Visite libre > STM-1500, prise en main passée) ;
+//   2. l'accueil puis le jeu (Visite libre > STM-1500, prise en main passée), détails de réalisme posés sans erreur ;
 //   3. le canevas 3D n'est pas noir ni d'une seule couleur ;
 //   4. chaque bouton visible est entier dans l'écran et n'est pas caché par un autre élément ;
 //   5. chaque image ressemble à sa référence (tests/references/) ;
@@ -35,6 +35,8 @@ const val = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i
 const ECART_PIXEL = 48;        // un pixel « diffère » si un canal change de plus de 48 sur 255
 const ECART_MAX = { accueil: 0.01, jeu: 0.025 }; // part des pixels qui peuvent différer (bruit mesuré : 0 % et ~1 %)
 const BUDGET_MARGE = 0.25;     // +25 % d'appels de dessin ou de triangles par rapport à la référence = alerte
+
+const ATTENTE_LENTE = 120000;  // ms : sans carte graphique, une image peut prendre 5 à 10 s sur l'écran ordi ; 30 s ne laissaient passer que 3 à 6 images
 
 const POSE = { x: 17.6, z: 0.25, lacet: Math.PI / 2, tangage: -0.05, haut: false }; // DEPART de la page
 
@@ -70,8 +72,9 @@ async function sert(route) {
     if (!f.startsWith(DEPOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return route.fulfill({ status: 404, body: '' });
     let body = fs.readFileSync(f);
     // les images de référence sont prises avec la police de l'appareil : on retire les polices Barlow (à enlever au prochain --maj-references)
-    if (f.endsWith('index.html')) body = body.toString().replace(/  @font-face \{[^\n]*vendor\/barlow[^\n]*\n/g, '').replace('requestAnimationFrame(boucle);   // v201',
-      'window.__essai = window.__essai || { renderer: renderer, scene: scene, etat: etat, libre: function () { guide = null; var g = document.getElementById("guide"); if (g) g.hidden = true; } }; requestAnimationFrame(boucle);   // v201');
+    if (f.endsWith('index.html')) body = body.toString().replace(/  @font-face \{[^\n]*vendor\/barlow[^\n]*\n/g, '').replace('renderer.render(scene, cam); requestAnimationFrame(boucle);   // v201',
+      '{ var essai = window.__essai = window.__essai || { pause: false, tours: 0, images: 0, renderer: renderer, scene: scene, etat: etat, libre: function () { guide = null; var g = document.getElementById("guide"); if (g) g.hidden = true; } };' +
+      ' essai.tours++; if (!essai.pause) { renderer.render(scene, cam); essai.images++; } else if (fluidite.depart && !fluidite.fait) { fluidite.fait = true; fluidite.mediane = fluidite.moyenne = 1 / 60; } } requestAnimationFrame(boucle);   // v201');
     return route.fulfill({ body, contentType: TYPES[path.extname(f)] || 'application/octet-stream' });
   }
   return route.abort(); // aucune adresse externe pendant l'essai
@@ -204,12 +207,12 @@ async function joueFormulaires(p, profil, rapport) {
   Object.assign(f, await p.evaluate(() => { const O = window.__essaiOutils, B = '#fiche199', a = O.atteint(B, '[data-a=signe]'); O.clic(B, '[data-a=signe]'); return { atteint: a, signee: !!window.__ficheInspection.signee }; }));
   juge(!f.sansCarte && f.carte && !f.sansFiche && !f.rouge && f.demarre, 'groupe : refusé sans carte signée, sans vérifications et avec un item rouge à X, puis démarré', JSON.stringify(f));
   juge(f.apArret === '' && f.x === 'x' && f.remis === 'c' && !f.tropTot && f.signee && !f.atteint, "fiche d'inspection : remplie et signée avec ses boutons", JSON.stringify(f));
-  const fermee = await p.waitForFunction(() => document.getElementById('fiche199').hidden && document.getElementById('carte192').hidden && /^Fiche d.inspection signée à/.test(window.__essaiOutils.texte('#inter-aide')), null, { timeout: 15000, polling: 200 }).then(() => true, () => false);
+  const fermee = await p.waitForFunction(() => document.getElementById('fiche199').hidden && document.getElementById('carte192').hidden && /^Fiche d.inspection signée à/.test(window.__essaiOutils.texte('#inter-aide')), null, { timeout: ATTENTE_LENTE, polling: 200 }).then(() => true, () => false);
   juge(fermee, "fiche d'inspection : se ferme et annonce l'heure de la signature");
 
   // b) fiche SSE : les 46 items, un item rouge à Non, une action écrite ; tout suit d'une vue à l'autre (liste, page imprimée)
   await p.evaluate(() => { const S = window.__inspection252; S.ouvre(); });
-  await p.waitForFunction(() => { const S = window.__inspection252; return !!(S.img[1] && S.img[2]); }, null, { timeout: 30000, polling: 200 });
+  await p.waitForFunction(() => { const S = window.__inspection252; return !!(S.img[1] && S.img[2]); }, null, { timeout: ATTENTE_LENTE, polling: 200 });
   const s = await p.evaluate(() => { const O = window.__essaiOutils, S = window.__inspection252, B = '#insp252', R = {}, oui = () => document.querySelectorAll(B + ' [data-q][data-v=o]:not(.s-volet *)');
     const coches = () => [...oui()].filter((b) => b.getAttribute('aria-pressed') === 'true').length;
     R.items = oui().length; [...oui()].forEach((b) => b.click()); R.coches = coches(); R.pied = O.texte(B + ' .s-reste');
@@ -226,7 +229,7 @@ async function joueFormulaires(p, profil, rapport) {
     window.__essai.libre(); Object.assign(a, { x: v.x + (a.x - v.x) * k, z: v.z + (a.z - v.z) * k, haut: false });
     return { on: E.on, n: E.n, erreurs: E.erreurs, max: E.max, caches: cache.size, ouvert: window.__inspection252.ouvert }; });
   juge(d.on && !d.ouvert && d.n >= 10 && d.erreurs.length === 3 && d.caches >= 3, `jeu : ${d.n} endroits, 3 erreurs placées dans la scène (${d.erreurs.join(', ')})`, JSON.stringify(d));
-  const arrive = await p.waitForFunction(() => !!document.querySelector('#jeu253 .j-rep'), null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
+  const arrive = await p.waitForFunction(() => !!document.querySelector('#jeu253 .j-rep'), null, { timeout: ATTENTE_LENTE, polling: 200 }).then(() => true, () => false);
   juge(arrive, 'jeu : les boutons Conforme / Non conforme paraissent en arrivant près du repère');
   const g = await p.evaluate(() => { const O = window.__essaiOutils, J = window.__inspection252.jeu, B = '#jeu253', L = J.etapes, R = { faux: [], attendu: 0, attendusMax: 0, atteint: [] };
     const rouge = (id) => window.__inspection252.ITEMS.some((x) => x.id === id && x.r), bon1 = L.findIndex((e) => !e.err), err1 = L.reduce((m, e, i) => (e.err ? i : m), -1);
@@ -264,6 +267,21 @@ async function joueFormulaires(p, profil, rapport) {
   console.log(`    (formulaires et jeu : ${rapport.secondesFormulaires} s)`);
 }
 
+// Détails de réalisme (v261) : posés un par un après le chargement. En place quand la file ne bouge plus pendant 8 s ; seuls les travaux de la
+// DR1500-U peuvent rester en attente (l'essai choisit la STM-1500).
+async function detailsPoses(p, profil, rapport) {
+  const d = await p.evaluate(async () => { const R = window.__real; if (!R) return null;
+    const file = () => { const B = R.bilan(); return Object.keys(B).filter((k) => B[k] && B[k].attente).map((k) => k + ' ' + B[k].attente).join(', '); };
+    const t0 = performance.now(); let reste = file(), t = t0;
+    while (performance.now() - t < 8000 && performance.now() - t0 < 150000) { await new Promise((q) => setTimeout(q, 500)); const v = file(); if (v !== reste) { reste = v; t = performance.now(); } }
+    return { zones: R.ordre.length, reste, erreurs: R.erreurs.concat(window.__perf ? window.__perf.erreurs : []), secondes: Math.round((performance.now() - t0) / 1000) }; });
+  rapport.details = d;
+  if (!d) { alerte(profil, 'détails de réalisme introuvables (window.__real)'); return; }
+  if (d.erreurs.length) echec(profil, 'détails de réalisme : ' + d.erreurs.slice(0, 5).join(' ; '));
+  else if (d.reste && !/^dr1500 \d+$/.test(d.reste)) echec(profil, 'détails de réalisme jamais posés : ' + d.reste);
+  else ok(`détails de réalisme : ${d.zones} zones en place, aucune erreur (${d.secondes} s)`);
+}
+
 async function essaie(nomProfil) {
   console.log(`\n== ${nomProfil}`);
   const t0 = Date.now(), rapport = { profil: nomProfil };
@@ -291,36 +309,45 @@ async function essaie(nomProfil) {
     // (clics par el.click() : sous SwiftShader, page.click expire en attendant que la page soit « stable »)
     await p.evaluate(() => document.getElementById('acc-pret').click());
     await p.waitForSelector('#acc-stm', { state: 'visible', timeout: 180000 });   // 30 s ne suffisaient pas sur une machine sans carte graphique (écran ordi)
+    // Sans carte graphique, une image prend 3 à 10 s : le dessin attend que tout soit en place (chargement 4 fois plus court). La page mesure aussi
+    // la vitesse de l'appareil sur 100 images avant de poser les détails de réalisme (v261) : l'essai la déclare faite, appareil rapide. Sinon
+    // l'image de référence dépendrait de la vitesse de la machine, et les détails ne seraient jamais essayés.
+    const pause = (oui) => p.evaluate((o) => { if (window.__essai) window.__essai.pause = o; }, oui);
+    await pause(true);
     await p.evaluate(() => document.getElementById('acc-stm').click());
     await p.waitForSelector('#pm-passer', { state: 'visible', timeout: 420000 });
     rapport.secondesAvantJeu = Math.round((Date.now() - t0) / 1000);
     ok(`jeu chargé en ${rapport.secondesAvantJeu} s (prise en main affichée)`);
     await p.evaluate(() => document.getElementById('pm-passer').click());
-    await p.waitForTimeout(3000);
+    await detailsPoses(p, nomProfil, rapport);
     await fermePlaque(p);
-    // Caméra figée au point de départ (la « vue guidée » bouge sinon la caméra et l'image change d'un essai à l'autre)
+    // Caméra figée au point de départ (la « vue guidée » bouge sinon la caméra et l'image change d'un essai à l'autre). Dessin encore en pause :
+    // la page tourne à pleine vitesse et la caméra se pose en quelques secondes, quelle que soit la machine (écran debout : le champ de vision
+    // se resserre image par image, de 72° vers 68°). Posée = 3 relevés de suite sans changement ; la respiration du visiteur la bouge de 5 mm.
     for (let i = 0; i < 3; i++) {
       await p.evaluate((d) => { const E = window.__essai; if (!E) return; E.libre(); Object.assign(E.etat, d); }, POSE);
-      await p.waitForTimeout(3000);
+      await p.waitForTimeout(1000);
     }
-    // Puis on attend que la caméra soit vraiment posée : sur une machine lente (2 images par 3 s sous SwiftShader),
-    // le champ de vision se resserre encore image par image (écran debout : 72° vers 68°) après la vue guidée.
-    // Posée = 3 images dessinées de suite sans changement de fov, position ni rotation (au plus 3 min).
     const cam = () => p.evaluate(() => { const E = window.__essai; const c = E && E.scene.children.find((o) => o.isCamera); if (!c) return null;
-      return { image: E.renderer.info.render.frame, v: [c.fov, c.position.x, c.position.y, c.position.z, c.rotation.x, c.rotation.y, c.rotation.z] }; });
+      return { tours: E.tours, v: [c.position.x, c.position.y, c.position.z, c.fov / 10, c.rotation.x, c.rotation.y, c.rotation.z] }; });
     let av = await cam(), calme = 0;
     const tPose = Date.now();
-    while (av && calme < 3 && Date.now() - tPose < 180000) {
+    while (av && calme < 3 && Date.now() - tPose < 120000) {
       await p.waitForTimeout(1000);
       const c = await cam();
       if (!c) break;
-      if (c.image === av.image) continue;
-      calme = c.v.every((x, k) => Math.abs(x - av.v[k]) < 1e-3) ? calme + 1 : 0;
+      if (c.tours - av.tours < 10) continue;
+      calme = c.v.every((x, k) => Math.abs(x - av.v[k]) < (k < 3 ? 0.008 : 1e-3)) ? calme + 1 : 0;
       av = c;
     }
     if (!av) alerte(nomProfil, 'caméra introuvable (accroche window.__essai) : attente de la pose impossible');
     else if (calme < 3) alerte(nomProfil, `caméra toujours en mouvement après ${Math.round((Date.now() - tPose) / 1000)} s`);
     else rapport.secondesPoseCamera = Math.round((Date.now() - tPose) / 1000);
+    // Le dessin repart : 3 images, la première avec tous les nuanceurs à compiler
+    const tImage = Date.now(), deja = await p.evaluate(() => (window.__essai ? window.__essai.images : 0));
+    await pause(false);
+    await p.waitForFunction((n) => !window.__essai || window.__essai.images >= n + 3, deja, { timeout: 420000, polling: 500 });
+    rapport.secondesTroisImages = Math.round((Date.now() - tImage) / 1000);
     await verifieInterface(p, nomProfil, 'jeu');
     await capture(p, outil, nomProfil, 'jeu', rapport, true);
 
