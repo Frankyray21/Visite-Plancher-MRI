@@ -7,11 +7,12 @@ const stock = (m = {}) => ({ m, getItem: (k) => (k in m ? m[k] : null), setItem:
 const app = (m = {}) => ({ m, lit: (k) => (k in m ? m[k] : null), garde: (k, v) => { if (v === null) delete m[k]; else m[k] = v; } });
 
 /** Une page qui s'ouvre : foreuse choisie, on est entré dans la visite. */
-function page(session, pont) {
-  const dit = [], I = { carteRemplir: { ACTIF: true, remplie: false, heure: '', rep: {}, txt: {}, nom: '' }, ronde: { ACTIF: true, vus: {}, actif: false, demarre() { this.actif = true; } }, message: (t) => dit.push(t) };
-  const window = { __inter71: I, __foreuse: { type: 'stm' }, __accueil: { ouvert: false, entrees: 1 }, addEventListener() {} }; if (pont) window.VisitePartie = pont;
-  new Function('window', 'document', 'sessionStorage', 'setTimeout', 'setInterval', GARDE)(window, { addEventListener() {} }, session, () => {}, () => {}); assert.equal(window.__garde.erreur, null);
-  return { I, dit, G: window.__garde }; }
+function page(session, pont, local = stock(), accueil = { ouvert: false, entrees: 1 }) {
+  const dit = [], crees = [], minuteries = [], I = { carteRemplir: { ACTIF: true, remplie: false, heure: '', rep: {}, txt: {}, nom: '' }, ronde: { ACTIF: true, vus: {}, actif: false, demarre() { this.actif = true; } }, message: (t) => dit.push(t) };
+  const window = { __inter71: I, __foreuse: { type: 'stm' }, __accueil: accueil, __graissage: { faits: {}, remet(m) { this.faits = m; } }, addEventListener() {} }; if (pont) window.VisitePartie = pont;
+  const document = { addEventListener() {}, getElementById: () => ({ parentNode: { insertBefore() {} } }), createElement: () => { const e = { appendChild() {}, addEventListener(t, f) { e[t] = f; } }; crees.push(e); return e; } };
+  new Function('window', 'document', 'sessionStorage', 'localStorage', 'setTimeout', 'setInterval', GARDE)(window, document, session, local, (f) => { minuteries.push(f); }, () => {}); assert.equal(window.__garde.erreur, null);
+  return { I, dit, crees, minuteries, window, G: window.__garde }; }
 const remplit = (p) => { p.I.carteRemplir.rep.q1 = 'oui'; p.I.carteRemplir.nom = 'Essai'; p.I.ronde.vus.pp0 = true; p.I.ronde.actif = true; p.G.garde(); assert.equal(p.G.erreur, null); };
 
 test('garde : carte et ronde reviennent après un rechargement, et la personne le sait', () => {
@@ -26,3 +27,24 @@ test('garde : application Android, page tuée faute de mémoire', () => {
 test('application Android : l’arrêt du moteur d’affichage est traité, le pont porte les mêmes noms', () => {
   const J = fs.readFileSync(path.join(RACINE, 'android/app/src/main/java/io/github/frankyray21/visiteplancher/MainActivity.java'), 'utf8'), f = J.slice(J.indexOf('public boolean onRenderProcessGone'));
   assert.match(f.slice(0, f.indexOf('\n            }')), /return true;/, 'Android ferme l’app d’un coup'); assert.match(J, /addJavascriptInterface\(partie, "VisitePartie"\)/); assert.equal((J.match(/@JavascriptInterface\n\s+public (String lit\(String cle\)|void garde\(String cle, String valeur\))/g) || []).length, 2); });
+
+test('« Nouvelle partie » : deux touchers, et le nom de la personne d’avant part aussi', () => {
+  const local = stock({ 'visite-carte-nom': 'Personne A' }), s = stock(), p = page(s, null, local); remplit(p); p.G.efface(); assert.deepEqual(s.m, {}); assert.deepEqual(local.m, {}, 'le nom reste sur l’appareil');
+  const i = HTML.indexOf('// ---- inter_pointage_v216.js'), BILAN = HTML.slice(i, HTML.indexOf('\n</script>', i)), E = {}, minuteries = []; let recharges = 0, effaces = 0;
+  const element = () => ({ ecouteurs: {}, style: {}, classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, appendChild() {}, focus() {}, addEventListener(t, f) { (this.ecouteurs[t] = this.ecouteurs[t] || []).push(f); }, querySelector(q) { return E[q] || (E[q] = element()); }, querySelectorAll: () => [] });
+  const document = { createElement: element, head: element(), body: element(), addEventListener() {}, getElementById: () => null, querySelector: () => null }, window = { __inter71: { ACTIF: true }, __garde: { efface() { effaces++; } }, addEventListener() {} };
+  new Function('window', 'document', 'location', 'setTimeout', 'setInterval', BILAN)(window, document, { reload() { recharges++; } }, (f, ms) => { minuteries.push([f, ms]); }, () => {});
+  window.__pointage.ouvre(); const b = E['.bl-neuf'], touche = (t) => b.ecouteurs.click.forEach((f) => f({ timeStamp: t, isTrusted: true, preventDefault() {}, stopPropagation() {} }));
+  touche(1000); assert.equal(recharges, 0, 'un seul toucher efface tout'); assert.match(b.textContent, /Tout effacer/); touche(1200); assert.equal(recharges, 0, 'un double appui efface tout');
+  minuteries.filter((m) => m[1] === 3000).forEach((m) => m[0]()); assert.equal(b.textContent, 'Nouvelle partie'); touche(9000); assert.equal(recharges, 0, 'le premier toucher compte encore après 3 s'); touche(9800); assert.deepEqual([recharges, effaces], [1, 1]); });
+
+test('construction : la page rechargée offre de reprendre à l’étape où la personne était', () => {
+  const s = stock(), neuf = () => ({ ouvert: true, entrees: 0, choisit(m) { this.choix = m; } }); assert.equal(page(s, null, stock(), neuf()).crees.length, 0, 'offre sans partie');
+  const p = page(s); p.window.__accueil.lieu = () => 18; p.window.__ecransV19 = { actif: 'demontage' }; p.G.garde();
+  const A = neuf(), q = page(s, null, stock(), A), b = q.crees.find((e) => e.id === 'acc-reprend'); assert.match(b.textContent, /étape 18 sur 18/); q.window.__ouvertureV19 = { vu: false }; b.click(); assert.deepEqual([A.vers, A.choix, q.window.__ouvertureV19.vu], [18, 'construire', true]);
+  A.ouvert = false; A.entrees = 1; let ouvert = null; q.window.__textesNavV19 = { ouvre: (id) => { ouvert = id; } }; for (let k = 0; k < 3; k++) q.minuteries.splice(0).forEach((f) => f()); assert.equal(ouvert, 'demontage'); assert.equal(q.G.erreur, null);
+  q.G.efface(); assert.equal(page(s, null, stock(), neuf()).crees.length, 0, '« Nouvelle partie » laisse l’offre'); });
+
+test('garde : le graissage revient, et le message dit que le groupe est arrêté', () => {
+  const s = stock(), p = page(s); remplit(p); p.window.__graissage.faits = { Graisseur_A_0: 'ok' }; p.I.partage = { groupeMarche: true }; p.G.garde();
+  const q = page(s); assert.deepEqual(q.window.__graissage.faits, { Graisseur_A_0: 'ok' }); assert.match(q.dit.join(' '), /carte de travail, ronde, graissage\. Le groupe est arrêté : redémarre-le/); });

@@ -54,7 +54,10 @@ async function installe(essai) {
     }
     fait += f.o; if (!essai.rate) dit({ pwa: "progres", version: VERSION, essai: essai.id, fait, total });
   };
-  for (let i = 0; i < LISTE.length; i += 4) await Promise.all(LISTE.slice(i, i + 4).map(un));
+  try { for (let i = 0; i < LISTE.length; i += 4) await Promise.all(LISTE.slice(i, i + 4).map(un)); }
+  catch (e) { // appareil plein pendant une mise à jour : les fichiers repris de l'ancienne version (en double, jusqu'à tout le site) sont rendus ; elle reste entière et servie
+    if (essai.maj && e && /quota/i.test(e.name + " " + e.message) && anciens.some((a) => a.idx)) await caches.delete(CACHE);
+    throw e; }
   // la racine du site rend la même page que index.html
   const page = await cache.match(adresse("index.html")); if (page) await cache.put(adresse("./"), page.clone());
   const idx = {}; for (const f of LISTE) idx[f.u] = f.h;
@@ -70,11 +73,11 @@ async function etat() {
 }
 
 let enCours = null;
-function lance() { if (enCours) return enCours; const essai = { id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8), rate: false };
+function lance(maj) { if (enCours) return enCours; const essai = { maj: maj === true, id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8), rate: false };
   enCours = installe(essai).then(() => { enCours = null; }, (err) => { enCours = null; essai.rate = true; dit({ pwa: "echec", version: VERSION, essai: essai.id, raison: String(err && err.message || err) }); throw err; });
   return enCours; }
 
-self.addEventListener("install", (e) => { e.waitUntil(lance()); });
+self.addEventListener("install", (e) => { e.waitUntil(lance(true)); });
 
 self.addEventListener("activate", (e) => { e.waitUntil((async () => {
   for (const n of await caches.keys()) if (n.startsWith(PREFIXE) && n !== CACHE) await caches.delete(n);

@@ -171,6 +171,9 @@
     #accueil.acc-s3 .acc-choix { gap: 8px; }
     #accueil .acc-pied, #accueil.acc-s2 .acc-pied, #accueil.acc-s3 .acc-pied { padding-top: 7px; padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px)); }
     #accueil #acc-retour { top: calc(4px + env(safe-area-inset-top, 0px)); min-height: 40px; padding: 8px 16px; }
+    /* meme defaut que v238, telephone couche : avec « Terminer la partie » ou « Reprendre » dessous, la grille se tassait et les boutons des deux cartes disparaissaient */
+    #accueil .acc-choix { flex: 1 0 auto; } #accueil .acc-img { min-height: 64px; }
+    #accueil:has(#acc-retour:not([hidden])) .acc-tete { padding-right: 194px; }   /* la question passait sous « Retour » */
   }
   /* (ronde 3, VI-C13) ce qu'on va apprendre et l'ordre conseille ; couche au telephone, l'image cede la place au texte */
   #accueil .acc-but { flex: none; margin: 0; padding: 0 max(20px, env(safe-area-inset-right, 0px)) 12px max(20px, env(safe-area-inset-left, 0px)); color: #c5ccd2; font-size: 15px; line-height: 1.35; text-wrap: pretty; }
@@ -664,9 +667,11 @@
     // ce qui est derriere la premiere page ne prend plus la selection au clavier (Tab passait d'abord par six boutons du jeu, caches)
     function derriere(oui) { ["scene", "haut-gauche", "haut-droit", "bas", "ronde213", "jeu253"].forEach(function (id) { var d = $(id); if (d) d.inert = oui; }); }
     function ferme() { ACC.ouvert = false; el.hidden = true; derriere(false); if (minut) { clearInterval(minut); minut = null; } try { canvas.focus(); } catch (e) {} }
-    function entre(mode) { ACC.mode = mode; ACC.choix = null; ACC.entrees++; ACC.avance = null; tFor = tCalme = 0; ferme();
+    // etape de la construction en cours (0 : aucune) ; ACC.vers = etape ou entrer, au lieu de la premiere (partie reprise, inter_garde_partie.js)
+    ACC.lieu = function () { return ACC.entrees && ACC.mode === "construire" ? (ACC.avance !== null ? ACC.avance : etape) : 0; };
+    function entre(mode) { var v = mode === "construire" && ACC.vers || 0; ACC.vers = 0; ACC.mode = mode; ACC.choix = null; ACC.entrees++; ACC.avance = null; tFor = tCalme = 0; ferme();
       try { if (mode === "pret") { if (etape !== 18) montre(18, false); depart(); if (ACC.PRET) place(ACC.PRET); ficheVue(false); }
-        else { if (ACC.entrees > 1 || etape !== 0) { depart(); montre(0, false); } ficheVue(true); } } catch (e) { ACC.erreur = String(e && e.stack || e).slice(0, 400); }
+        else { if (ACC.entrees > 1 || etape !== v) { depart(); montre(v, false); } ficheVue(true); } } catch (e) { ACC.erreur = String(e && e.stack || e).slice(0, 400); }
       try { document.body.classList.toggle("acc-mode-pret", mode === "pret"); } catch (e) {} }
     function maj() { if (!ACC.ouvert) return; var e = $("erreur"), c = ACC.choix, t = performance.now(), txt, k;
       // l'ecran de chargement de la page est-il retire ? (deux lectures de suite : deux modules le remettent un instant apres le dernier fichier)
@@ -17224,9 +17229,14 @@
         .catch(function (e) { K.chargement = false; K.erreur = String(e && e.message || e); var a = el.querySelector(".c-attente"); if (a) a.textContent = "Carte introuvable (" + K.erreur + ")."; }); }
     K.FICHIER = "carte_p02.txt";
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'); if (!r || !b) return; var m = manque(), t = el.querySelector(".c-tard");
-      if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + (typeof FOREUSE !== "undefined" && FOREUSE.type === "dr" ? "." : " : tu peux démarrer le groupe.") + "</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
+      if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + ".</span>" + esc(suite()); b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
       r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie dans la section «\u00a0Planification\u00a0»." : "Tout est rempli : signe la carte.";
       b.textContent = "Signer la carte"; b.classList.toggle("ok", !m.length); if (t) t.hidden = false; }
+    // ce qui vient apres la signature, selon ce que le bouton vert accepte vraiment : il refuse aussi tant que les verifications avant demarrage de la fiche
+    // d'inspection (v199) ne sont pas faites (v211) ; le groupe de la DR1500-U n'a pas de bouton vert dans le jeu (v255). Dit au message et au pied de la carte
+    function suite() { var F = I.ficheInspection, rf = F && F.ACTIF && F.bloque ? F.bloque() : "", dr = typeof FOREUSE !== "undefined" && FOREUSE.type === "dr";
+      return rf === "avant" ? " Fais maintenant les vérifications avant démarrage de la fiche d'inspection (2e pochette)" + (dr ? "." : ", puis démarre le groupe (bouton vert).")
+        : rf === "rouge" ? " Un item rouge de la fiche d'inspection est non conforme : arrêt des travaux et appel au superviseur." : dr || I.partage.groupeMarche ? "" : " Tu peux démarrer le groupe hydraulique (bouton vert)."; }
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
     function resigner() { if (!K.remplie) return; K.remplie = false; K.heure = ""; var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = ""; }   // carte modifiee : a resigner
     function signe() { if (K.remplie) { ferme(); return; } var m = manque(); if (m.length && K.face === "ext") tourne("int");   /* v224 */
@@ -17236,11 +17246,7 @@
           i = L1.filter(function (x) { return x.tagName === "SELECT" ? !x.value : x.tagName === "INPUT" && x.getAttribute("data-k") !== "t" && !bon(x.value); })[0]; if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
       K.heure = hhmm(); K.remplie = true; K.bilan.signee = K.heure; try { localStorage.setItem("visite-carte-nom", K.nom.trim()); } catch (e) {}
       var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = K.heure; majPied();
-      setTimeout(function () { ferme(); // v211 : depuis la fiche d'inspection (v199), le groupe refuse aussi tant que les verifications avant demarrage ne sont pas faites : le message le dit
-        var F = I.ficheInspection, rf = F && F.ACTIF && F.bloque ? F.bloque() : "";
-        if (typeof FOREUSE !== "undefined" && FOREUSE.type === "dr") { I.message("Carte de travail signée à " + K.heure + "." + (rf === "avant" ? " Fais maintenant les vérifications avant démarrage de la fiche d'inspection (2e pochette)." : rf === "rouge" ? " Un item rouge de la fiche d'inspection est non conforme : arrêt des travaux et appel au superviseur." : ""), 5000); return; }   // v255 : le groupe de la DR1500-U n'a pas de bouton vert dans le jeu
-        I.message("Carte de travail signée à " + K.heure + (rf === "avant" ? ". Fais maintenant les vérifications avant démarrage de la fiche d'inspection (2e pochette), puis démarre le groupe (bouton vert)."
-          : rf === "rouge" ? ". Un item rouge de la fiche d'inspection est non conforme : arrêt des travaux et appel au superviseur." : ". Tu peux démarrer le groupe hydraulique (bouton vert)."), 5000); }, 900); }
+      setTimeout(function () { ferme(); I.message("Carte de travail signée à " + K.heure + "." + suite(), 5000); }, 900); }
     // le clavier, la souris et le toucher restent dans la carte (le visiteur ne marche pas pendant qu'il ecrit)
     ["pointerdown", "pointerup", "pointermove", "touchstart", "touchmove", "touchend", "wheel", "keydown", "click", "dblclick", "contextmenu"].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "keydown" && t !== "click" && t !== "contextmenu" }); });
     el.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); ferme(); } else if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
@@ -17324,7 +17330,7 @@
         "Vérifier le bon fonctionnement du compte-tour câble carottier"] }];
     SEC.forEach(function (s) { s.L = s.L.map(function (x, i) { return typeof x === "string" ? { n: i + 1, q: x } : { n: i + 1, q: x.q, r: !!x.r }; }); });
     K.SECTIONS = SEC; var parId = {}; SEC.forEach(function (s) { parId[s.id] = s; });
-    var REGLE = "SI UN ITEM ROUGE EST NON-CONFORME, ARRÊT DES TRAVAUX ET APPEL AU SUPERVISEUR";
+    var REGLE = "SI UN ITEM ROUGE EST NON-CONFORME, ARRÊT DES TRAVAUX ET APPEL AU SUPERVISEUR", ROUGE = "Item rouge non conforme : arrêt des travaux et appel au superviseur.";
     function cle(s, n) { return s + n; }
     function rougesX(sid) { var out = []; SEC.forEach(function (s) { if (sid && s.id !== sid) return; s.L.forEach(function (x) { if (x.r && K.t[cle(s.id, x.n)] === "x") out.push(x.q); }); }); return out; }
     // ronde 3 (VI-C06) : avant démarrage, items sans arrêt dans la ronde : la pièce n'est pas dans la scène, ou son serrage et son graissage ne s'essaient pas.
@@ -17412,7 +17418,7 @@
     function marque(v) { return v === "c" ? "✔" : v === "x" ? "X" : ""; }
     function table(s) { var off = s.id === "ap" && !marche() && restants("ap").length === s.L.length;
       return '<div class="f-tab' + (off ? " off" : "") + '" data-sec="' + s.id + '"><div class="f-tete"><span style="grid-column:span 2">' + esc(s.titre) + "</span><i title='Travailleur'>T</i><i title='Superviseur'>S</i></div>" +
-        (off ? '<p class="f-off">' + (sansBouton() ? "Termine d’abord les vérifications avant démarrage." : "Démarre le groupe (bouton vert) pour faire ces vérifications.") + "</p>"
+        (off ? '<p class="f-off">' + (rougesX().length ? ROUGE : sansBouton() ? "Termine d’abord les vérifications avant démarrage." : "Démarre le groupe (bouton vert) pour faire ces vérifications.") + "</p>"
           : s.id === "ap" && sansBouton() ? '<p class="f-off">Dans le jeu, le groupe de la DR1500-U n’a pas de bouton de démarrage : fais ces vérifications comme s’il tournait.</p>' : "") +
         s.L.map(function (x) { var v = K.t[cle(s.id, x.n)] || "";
           return '<div class="f-l' + (x.r ? " r" : "") + '" id="f199-' + s.id + x.n + '"><span>' + x.n + "-</span><p>" + esc(x.q) + (I.ronde && I.ronde.actif && I.ronde.vu(s.id, x.n) ? ' <em class="f-vu">vu en ronde</em>' : "") + (horsJeu(s.id, x.n) ? ' <em class="f-vu f-nv">pas vérifiable ici</em>' : "") + '</p><button type="button" class="f-t" data-k="' + s.id + '" data-n="' + x.n + '" data-v="' + v + '" aria-label="' + esc(s.titre) + " " + x.n + ", colonne T (Travailleur) : " + (v === "c" ? "conforme" : v === "x" ? "non conforme" : "vide") + '">' + marque(v) + '</button><span class="f-s" aria-hidden="true"></span></div>'; }).join("") + "</div>"; }
@@ -17444,10 +17450,10 @@
       if (R.length && K.avise) { if (t) t.hidden = false; b.textContent = "Signer la fiche"; b.classList.toggle("ok", !m.length);
         r.textContent = "Superviseur appelé à " + K.avise + ". " + (m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + ") avant de signer." : "Signe la fiche avec son X."); return; }
       if (t) t.hidden = false; b.textContent = "Signer la fiche";
-      if (R.length) { r.textContent = "Item rouge non conforme : arrêt des travaux et appel au superviseur."; b.classList.remove("ok"); return; }
+      if (R.length) { r.textContent = ROUGE; b.classList.remove("ok"); return; }
       var av = restants("av").length;
       r.textContent = av ? "Avant démarrage : il reste " + av + (av > 1 ? " vérifications." : " vérification.") :
-        (!marche() && restants("ap").length) ? "Vérifications avant démarrage terminées : tu peux démarrer le groupe, puis faire les vérifications après démarrage." :
+        (!marche() && restants("ap").length) ? "Vérifications avant démarrage terminées" + (I.carteRemplir && I.carteRemplir.ACTIF && I.carteRemplir.bloque() ? ". Remplis et signe d'abord la carte de travail (1re pochette). Ensuite, démarre le groupe et fais les vérifications après démarrage." : " : tu peux démarrer le groupe, puis faire les vérifications après démarrage.") :
         m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + ")." : "Tout est rempli : signe la fiche.";
       b.classList.toggle("ok", !m.length); }
     function signe() { if (K.signee) { ferme(); return; } if (rougesX().length && !K.avise) { var rg = el.querySelector('[data-r="regle"]'); if (rg) { rg.scrollIntoView({ block: "center" }); rg.classList.remove("flash"); void rg.offsetWidth; rg.classList.add("flash"); } return; }
@@ -17472,7 +17478,7 @@
       if (t.hasAttribute("data-quart")) { if (K.quart === t.getAttribute("data-quart")) return; /* v256 : le quart déjà choisi : la signature reste */ K.quart = t.getAttribute("data-quart"); annuleSignature(); dessine(); return; }
       if (t.hasAttribute("data-conj")) { K.conj = K.conj === t.getAttribute("data-conj") ? "" : t.getAttribute("data-conj"); dessine(); return; }
       var sid = t.getAttribute("data-k"), n = +t.getAttribute("data-n");
-      if (sid === "ap" && !marche() && !K.t[cle(sid, n)] /* v256 : un seul item coche laissait remplir tous les autres groupe arrete ; un item deja rempli se corrige toujours */) { I.message(sansBouton() ? "Termine d'abord les vérifications avant démarrage." : "Les vérifications après démarrage se font groupe en marche.", 4000); return; }
+      if (sid === "ap" && !marche() && !K.t[cle(sid, n)] /* v256 : un seul item coche laissait remplir tous les autres groupe arrete ; un item deja rempli se corrige toujours */) { I.message(rougesX().length ? ROUGE : sansBouton() ? "Termine d'abord les vérifications avant démarrage." : "Les vérifications après démarrage se font groupe en marche.", 4000); return; }
       coche(sid, n); });
     el.addEventListener("input", function (e) { var t = e.target, c = t && t.getAttribute && t.getAttribute("data-c"); if (!c) return; K[c] = t.value; if (c === "nom" || c === "foreuse") annuleSignature(); majPied(); });
     document.body.appendChild(el);
@@ -18608,12 +18614,15 @@
         zones.push(I.zone({ o: o, prio: 2, niveau: "graisse", icone: ICONE, fiche: FI, rayonEcran: K.RAYON_ECRAN, decalEcran: K.DECAL_ECRAN, marque: "graissage " + d[0] + " " + groupe, b: new THREE.Box3(new V3(-b, -b, -b), new V3(b, b, b)),
           actif: function () { if (!enMainPermis() || K.branche || o.userData.cache || !chaineVue(o)) return false; var s = o.getWorldScale(vS); return s.x > 0.5; },
           texte: function () { return o.userData.fait ? TXD : TX; }, agit: function () { K.brancher(o, d); } }));
-        o.userData.zone = zones[zones.length - 1]; var j = jumeau(o); if (j && j.o.userData.fait) marque(o.userData.zone, j.o.userData.fait); }); }
+        o.userData.zone = zones[zones.length - 1]; if (K.faits[point(o)]) marque(o.userData.zone, K.faits[point(o)]); }); }
     var vS = new V3();
     // v255 : la foreuse fixe et la STM de l ecran Angle sont la meme machine : un graisseur fait sur l une est fait sur l autre
     // (avant : tout graisser a un autre angle, puis quitter l angle, remettait la ronde a 0 et les reperes en ambre)
     function jumeau(o) { var n = /_fixe$/.test(o.name) ? o.name.replace(/_fixe$/, "_articulee") : o.name.replace(/_articulee$/, "_fixe"); return zones.filter(function (z) { return z.o.name === n; })[0] || null; }
-    function marque(z, f) { if (!z) return; z.o.userData.fait = f; z.icone = f === "ok" ? ICONE_OK : ICONE_TROP; z.niveau = f === "ok" ? "secours" : "avertissement"; }
+    K.faits = {};   // point -> "ok" ou "trop" : garde avec la partie (inter_garde_partie.js), que les reperes soient deja poses ou non
+    function point(o) { return o.name.replace(/_(fixe|articulee)$/, ""); }
+    K.remet = function (m) { K.faits = m; zones.forEach(function (z) { var f = m[point(z.o)]; if (f) marque(z, f); }); };
+    function marque(z, f) { if (!z) return; K.faits[point(z.o)] = z.o.userData.fait = f; z.icone = f === "ok" ? ICONE_OK : ICONE_TROP; z.niveau = f === "ok" ? "secours" : "avertissement"; }
     // graisseur cache par la foreuse fixe (de l'autre cote du mat, sous le traineau) : pas de repere ; un graisseur verifie toutes les 6 images (environ 9 ms par rayon sous SwiftShader), pistolet en main
     // seulement (rayon de l'oeil au graisseur contre les mailles de la foreuse). La STM articulee n'est pas testee (rayons sur la pose de repos des os).
     var caches = [], kCache = 0, kImg = 0, rcC = new THREE.Raycaster(), vC1 = new V3(), vC2 = new V3();
@@ -18653,7 +18662,8 @@
     // foreuse fixe (STM a -30 degres) : repere de l'os a -30 en monde, ramene dans le repere de la foreuse
     var fixeFait = false;
     function essaieFixe() { if (fixeFait) return; var I = window.__inter71, A = I && I.angleStm;
-      if (typeof FOREUSE === "undefined" || !FOREUSE.type) { setTimeout(essaieFixe, 1000); return; } if (FOREUSE.type !== "stm") { K.bilan.fixe = "foreuse " + FOREUSE.type + " : pas de points"; return; }
+      if (typeof FOREUSE === "undefined" || !FOREUSE.type) { setTimeout(essaieFixe, 1000); return; } if (FOREUSE.type !== "stm") { K.bilan.fixe = "foreuse " + FOREUSE.type + " : pas de points";
+        K.MSG = "Dans le jeu, la DR1500-U n'a pas de graisseurs marqués : il n'y a rien à brancher ici. Sur la vraie machine, graisse tous les points de graissage (fiche d'inspection, item 16). Appuie sur RANGER pour reposer le pistolet."; return; }
       if (!foreuse || !A || !A.matOs || !I.zone) { setTimeout(essaieFixe, 1000); return; } fixeFait = true;
       try { foreuse.updateMatrixWorld(true); var inv = new M4().copy(foreuse.matrixWorld).invert();
         K.POINTS.forEach(function (d) { pose(foreuse, new M4().copy(inv).multiply(A.matOs(-30, d[2])), d, "fixe"); }); K.bilan.fixe = zones.length; } catch (e) { erreur("fixe", e); } }
@@ -19061,9 +19071,16 @@
       "#cle156.vu{opacity:1;transform:translate(-50%,0)}@media (prefers-reduced-motion: reduce){#cle156{transition:none}}";
     document.head.appendChild(st);
     var CH = null;
+    // place de la bulle : sous les boutons du haut ; telephone couche, la fiche occupe un cote de l'ecran : la bulle se centre dans l'autre (elle couvrait le titre)
+    function poseCle() { try { var h = document.getElementById("haut-droit"), b = h && h.getBoundingClientRect(); var y = (b && b.height && innerWidth < 760) ? Math.round(b.bottom + 8) : 112; CH.style.setProperty("--cle156-top", y + "px");
+        // telephone debout : « Vue guidee » occupe cette place pendant 4 s ; la bulle la couvrait. Elle se met dessous s'il reste de la place au-dessus de la fiche
+        var gu = document.getElementById("guide"), q = gu && innerWidth < 760 && innerHeight > 500 ? gu.getBoundingClientRect() : null, hf = document.getElementById("fiche").getBoundingClientRect().top || innerHeight;
+        if (q && q.height && q.bottom + 8 + CH.offsetHeight < hf) CH.style.setProperty("--cle156-top", Math.round(q.bottom + 8) + "px");
+        var f = document.getElementById("fiche"), r = f && !f.hidden && innerHeight <= 500 ? f.getBoundingClientRect() : null, g = !r || !r.width || r.top > y + 60 ? null : r.left >= innerWidth - r.right ? [0, r.left] : [r.right, innerWidth]; if (g && g[1] - g[0] < 200) g = null;
+        CH.style.left = g ? Math.round((g[0] + g[1]) / 2) + "px" : ""; CH.style.maxWidth = g ? Math.round(g[1] - g[0] - 24) + "px" : ""; } catch (e) {} }
+    window.addEventListener("resize", function () { if (CH) setTimeout(poseCle, 120); });
     function cle(txt) { if (!CH) { CH = document.createElement("div"); CH.id = "cle156"; CH.setAttribute("data-etiq-obstacle", "1"); CH.setAttribute("aria-live", "polite"); document.body.appendChild(CH); }
-      try { var h = document.getElementById("haut-droit"), b = h && h.getBoundingClientRect(); var y = (b && b.height && innerWidth < 760) ? Math.round(b.bottom + 8) : 112; CH.style.setProperty("--cle156-top", y + "px"); } catch (e) {}
-      if (txt) { CH.textContent = txt; CH.classList.add("vu"); } else CH.classList.remove("vu"); }
+      if (txt) { CH.textContent = txt; poseCle(); setTimeout(poseCle, 0); CH.classList.add("vu"); } else CH.classList.remove("vu"); }
     K.cle = cle;
     // plans d'une etape repartis sur une duree (secondes) : [{ t, cam, cle }]
     K.plansSur = function (n, duree, sansDelai) { var L = K.PLANS[n]; if (!L || !L.length) return null; var tot = L.reduce(function (s, p) { return s + (p.poids || 1); }, 0), a = sansDelai ? 0 : (K.APRES[n] || 0), t = 0;
@@ -23103,7 +23120,8 @@
       else if (!b && auto) { auto = false; if (etat.mode === "reduite") { etat.mode = "ouverte"; applique(); } } }
     [bReduire, bMasquer, bOuvrir].forEach(function (b) { b.addEventListener("click", function () { auto = false; }); });
     // 2. telephone debout : les boutons se placent sous l'en-tete, et ce qui suit l'en-tete passe sous les boutons (v51, inchange)
-    function range() { if (!hd || !tete) return; if (etroit.matches) { hd.style.top = Math.round(tete.getBoundingClientRect().bottom + 6) + "px"; tete.style.marginBottom = (hd.offsetHeight + 4) + "px"; } else { hd.style.top = ""; tete.style.marginBottom = ""; } }
+    function range() { if (!hd || !tete) return; if (etroit.matches) { hd.style.top = Math.round(tete.getBoundingClientRect().bottom + 6 - (parseFloat(getComputedStyle(hd).marginTop) || 0)) + "px"; /* la barre des parties (inter_parties_v159.js) descend l'en-tete et les boutons par la meme marge : comptee deux fois, les boutons couvraient « Vue guidee » apres une rotation */
+      tete.style.marginBottom = (hd.offsetHeight + 4) + "px"; } else { hd.style.top = ""; tete.style.marginBottom = ""; } }
     // 3. libelles courts des boutons du haut (le texte du bouton n'est pas touche : les autres codes continuent de l'ecrire)
     var COURTS = [[/^Déplacer$/i, "Déplacer"], [/^Terminer$/i, "Terminer"], [/^Levage et transport$/i, "Levage"], [/^Travailleurs : ([0-9]+ %)$/i, "Trav. $1"], [/^Travailleurs : en attente$/i, "Trav. …"], [/^Travailleurs : réessayer$/i, "Trav. ↻"],
       [/^Voir la foreuse.*$/i, "Foreuse"], [/^Foreuse : ([0-9]+ %)$/i, "Foreuse $1"], [/^Foreuse : réessayer$/i, "Foreuse ↻"], [/^Foreuse en place$/i, "Foreuse ✓"], [/^Vue avatar$/i, "Avatar"], [/^Vue 1re personne$/i, "1re pers."], [/^Retour au départ$/i, "Départ"]];
@@ -23382,7 +23400,7 @@
       if (genre === "pret") tRange = setTimeout(function () { if (plaqueVue === "pret") plaque(""); }, PWA.T_PRET * 1000); }
     function affiche() { var e = PWA.etat; if (mot) { mot.classList.toggle("offre", e === "offre"); if (e === "offre") { mot.setAttribute("role", "button"); mot.tabIndex = 0; } else { mot.removeAttribute("role"); mot.removeAttribute("tabindex"); } }
       var pct = PWA.total ? Math.min(99, Math.floor(100 * PWA.fait / PWA.total)) : 0;
-      if (e === "pret") { ecrit("· hors ligne ✓");
+      if (e === "pret") { ecrit("· hors ligne ✓" + (PWA.majPleine ? " · mise à jour : pas assez de place" : ""));   // appareil plein : la mise a jour echouait a chaque ouverture sans un mot
         // la plaque « Prete » ne se montre qu'a la fin d'un telechargement vu sur cette page ; aux ouvertures suivantes le mot suffit
         if (PWA.vuCharge) { PWA.vuCharge = false; plaque("pret", "Prête hors ligne ✓", "La visite s'ouvre maintenant sans réseau (" + mo(PWA.total) + " Mo sur cet appareil), sauf la vidéo. Ouvre aussi la tablette des procédures une fois avec du réseau.", 100); }
         else if (plaqueVue !== "pret") plaque(""); }
@@ -23427,8 +23445,8 @@
     function demande() { var c = SW.controller || (PWA.reg && PWA.reg.active); if (c) try { c.postMessage({ pwa: "etat?" }); } catch (e) {} }
     SW.addEventListener("message", function (ev) { var d = ev.data || {}; if (!d.pwa) return;
       if (d.pwa === "progres") { if ((d.version !== PWA.VERSION && SW.controller) || (d.essai && d.essai === PWA.essaiRate)) return; PWA.etat = "charge"; PWA.fait = d.fait; PWA.total = d.total; affiche(); }
-      else if (d.pwa === "pret") { PWA.majRatee = false; if (d.version === PWA.VERSION || !SW.controller) setTimeout(demande, 300); attente(PWA.reg); }
-      else if (d.pwa === "echec") { if (d.version !== PWA.VERSION && SW.controller) { PWA.majRatee = true; return; } PWA.erreur = d.raison; PWA.essaiRate = d.essai; if (PWA.etat !== "pret") { PWA.etat = "echec"; affiche(); } }
+      else if (d.pwa === "pret") { PWA.majRatee = PWA.majPleine = false; if (d.version === PWA.VERSION || !SW.controller) setTimeout(demande, 300); attente(PWA.reg); }
+      else if (d.pwa === "echec") { if (d.version !== PWA.VERSION && SW.controller) { PWA.majRatee = true; PWA.majPleine = /quota/i.test(d.raison || ""); affiche(); return; } PWA.erreur = d.raison; PWA.essaiRate = d.essai; if (PWA.etat !== "pret") { PWA.etat = "echec"; affiche(); } }
       else if (d.pwa === "etat") { PWA.verif = d; if (d.complet) { PWA.etat = "pret"; PWA.total = d.total; PWA.fait = d.total; affiche();
           try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(function (p) { PWA.persistant = p; }, function () {}); } catch (e) {} }
         else if (PWA.etat !== "charge") { PWA.etat = "echec"; PWA.fait = d.fait; PWA.total = d.total; affiche(); } } });
@@ -24164,8 +24182,8 @@
   #inv-bois .inv-pile.fini { border-color: #3fae5a; }
   #inv-bois .inv-pile.attente { opacity: 0.55; }
   #inv-bois .inv-nom { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--f-titre, sans-serif); font-weight: 700; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; }
-  #inv-bois .inv-nom small { font-family: var(--f-texte, sans-serif); font-weight: 500; font-size: 11.5px; letter-spacing: 0; text-transform: none; color: #9aa5ae; }
-  #inv-bois .inv-etat { font-size: 11.5px; color: #9aa5ae; min-height: 14px; margin: 1px 0 4px; }
+  #inv-bois .inv-nom small { font-family: var(--f-texte, sans-serif); font-weight: 500; font-size: 13px; letter-spacing: 0; text-transform: none; color: #b9c2ca; }
+  #inv-bois .inv-etat { font-size: 13px; color: #b9c2ca; min-height: 14px; margin: 1px 0 4px; }
   #inv-bois .inv-pile.actif .inv-etat { color: var(--signal, #f2b705); }
   #inv-bois .inv-pile.fini .inv-etat { color: #5fd37a; }
   #inv-bois .inv-ligne { display: grid; grid-template-columns: 26px 42px 1fr 54px; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; }
@@ -24181,18 +24199,22 @@
     font-family: var(--f-titre, sans-serif); font-weight: 700; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; }
   #inv-bois .inv-total b { font-size: 22px; color: var(--signal, #f2b705); font-variant-numeric: tabular-nums; letter-spacing: 0; }
   #inv-bois .inv-total b span { font-size: 14px; color: #9aa5ae; font-weight: 600; }
-  #inv-bois .inv-regle { margin-top: 6px; font-size: 11.5px; color: #c9d1d7; }
+  #inv-bois .inv-regle { margin-top: 6px; font-size: 13px; color: #c9d1d7; }
   @media (max-width: 700px) { #inv-bois { width: 214px; top: calc(96px + env(safe-area-inset-top, 0px)); padding: 7px 9px 9px; }
-    #inv-bois .inv-nom { font-size: 14px; } #inv-bois .inv-ligne { font-size: 12px; grid-template-columns: 22px 34px 1fr 46px; } #inv-bois .inv-total b { font-size: 18px; } }
+    #inv-bois .inv-nom { font-size: 14px; } #inv-bois .inv-ligne { font-size: 13px; grid-template-columns: 22px 36px 1fr 48px; } #inv-bois .inv-total b { font-size: 18px; } }
   /* v211 (essai sur telephone) : le panneau de 214 px couvrait le bas des pastilles et le titre de la fiche de l'etape. Au telephone : bande compacte
      sous les pastilles (top pose par le script), les deux piles cote a cote, total a droite du titre ; la fiche de l'etape commence sous la bande. */
-  @media (max-width: 560px) { #inv-bois { right: max(16px, env(safe-area-inset-right, 0px)); width: auto; padding: 6px 8px 7px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 6px; }
-    #inv-bois .inv-tete { grid-column: 1; grid-row: 1; margin-bottom: 2px; } #inv-bois .inv-titre { font-size: 12px; } #inv-bois .inv-sous { font-size: 11px; }
-    #inv-bois .inv-total { grid-column: 2; grid-row: 1; margin: 0 0 2px; padding: 0; border: 0; font-size: 12px; justify-content: flex-end; gap: 6px; } #inv-bois .inv-total b { font-size: 15px; } #inv-bois .inv-total b span { font-size: 11px; }
-    #inv-bois .inv-pile { margin-top: 2px; padding: 4px 6px 5px; } #inv-bois .inv-nom { font-size: 12.5px; } #inv-bois .inv-nom small { font-size: 10.5px; }
-    #inv-bois .inv-etat { font-size: 10.5px; min-height: 0; margin: 0 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #inv-bois .inv-ligne { font-size: 11px; grid-template-columns: 14px 32px 1fr 40px; gap: 4px; margin-top: 2px; white-space: nowrap; } #inv-bois .inv-ico.p38 { width: 14px; height: 6px; } #inv-bois .inv-ico.p66 { width: 9px; height: 9px; }
+  /* textes d'au moins 13 px (ils faisaient 10,5 et 11 px) ; meme bande au telephone couche, dans l'espace libre a gauche de la fiche : le panneau d'une seule
+     colonne depassait le bas de l'ecran, le total ne se voyait pas */
+  @media (max-width: 560px), (max-height: 500px) { #inv-bois { right: max(16px, env(safe-area-inset-right, 0px)); width: auto; padding: 5px 8px 7px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 6px; line-height: 1.2; }
+    #inv-bois .inv-tete { grid-column: 1; grid-row: 1; margin-bottom: 2px; flex-wrap: nowrap; justify-content: flex-start; column-gap: 6px; white-space: nowrap; } #inv-bois .inv-titre { font-size: 13px; letter-spacing: 0.03em; } #inv-bois .inv-sous { font-size: 13px; }
+    #inv-bois .inv-total { grid-column: 2; grid-row: 1; margin: 0 0 2px; padding: 0; border: 0; font-size: 13px; letter-spacing: 0.03em; justify-content: flex-end; gap: 6px; white-space: nowrap; } #inv-bois .inv-total b { font-size: 16px; } #inv-bois .inv-total b span { font-size: 13px; }
+    #inv-bois .inv-pile { margin-top: 2px; padding: 4px 6px 5px; } #inv-bois .inv-nom { font-size: 14px; letter-spacing: 0; white-space: nowrap; } #inv-bois .inv-nom small { font-size: 13px; }
+    #inv-bois .inv-etat { min-height: 2.4em; margin: 0 0 1px; }
+    #inv-bois .inv-ligne { font-size: 13px; grid-template-columns: 14px 36px 1fr 46px; gap: 4px; margin-top: 2px; white-space: nowrap; } #inv-bois .inv-ico.p38 { width: 14px; height: 6px; } #inv-bois .inv-ico.p66 { width: 9px; height: 9px; }
     #inv-bois .inv-regle { display: none; } }
+  @media (max-height: 500px) and (max-width: 640px) { #inv-bois .inv-pile { display: none; } }   /* petit telephone couche : la bande couvrait la fiche ; il reste le total */
+  @media (max-height: 500px) and (min-width: 641px) { #inv-bois { top: calc(102px + env(safe-area-inset-top, 0px)); right: auto; width: calc(100vw - min(360px, 44vw) - 48px); max-width: 380px; box-sizing: border-box; } }
 </style>
 <script>
 // v206 (utilisateur 2026-11-27 : « revoit comment tu presentes la quantite de bois, je veux meilleur video sim jeux ») : panneau d'inventaire du bois
@@ -24229,10 +24251,10 @@
       total(TOT); return; }
     el.hidden = true; } catch (e) { el.hidden = true; } }
   var vu = null;
-  function cale() { var tel = window.innerWidth <= 560, t = "";
+  function cale() { var tel = window.innerWidth <= (window.innerHeight <= 500 ? 640 : 560), t = "";
     if (tel && !el.hidden) { var hd = document.getElementById("haut-droit"), b = hd && hd.getBoundingClientRect(); if (b && b.height) t = Math.round(b.bottom + 6) + "px"; }
-    if (el.style.top !== t) el.style.top = t;
-    if (vu !== el.hidden) { vu = el.hidden; var T = window.__texte96; if (T && T.place) setTimeout(T.place, 0); } }
+    var bouge = el.style.top !== t; if (bouge) el.style.top = t;   // la bande descend apres une rotation : la fiche se remesure sous elle
+    if (bouge || vu !== el.hidden) { vu = el.hidden; var T = window.__texte96; if (T && T.place) setTimeout(T.place, 0); } }
   (function boucle() { maj(); cale(); setTimeout(boucle, 200); })();
 })();
 </script>
@@ -24283,7 +24305,7 @@
     var br = G.brancher, de = G.debrancher, porteFermee = false;   // porte notee seulement si on a vraiment pompe
     G.brancher = function (o, d) { var r = br.apply(this, arguments); try { var i = I(); if (r !== false) porteFermee = !!(i && i.cage && i.cage.veut === false); } catch (e) { K.erreur = String(e); } return r; };
     G.debrancher = function () { var B = G.branche, r = de.apply(this, arguments);
-      try { var D = G.dernier; if (r !== false && B && D) { var f = D.resultat; if (porteFermee && D.coups > 0) K.note("porte", noms[D.id]); porteFermee = false; if (f === "peu") K.note("peu", noms[D.id]); else if (f === "trop") K.note("trop", noms[D.id]); if (f) K.graisse[B.o.uuid] = f; } } catch (e) { K.erreur = String(e); }
+      try { var D = G.dernier; if (r !== false && B && D) { var f = D.resultat; if (porteFermee && D.coups > 0) K.note("porte", noms[D.id]); porteFermee = false; if (f === "peu") K.note("peu", noms[D.id]); else if (f === "trop") K.note("trop", noms[D.id]); if (f) K.graisse[B.o.name.replace(/_(fixe|articulee)$/, "")] = f; } } catch (e) { K.erreur = String(e); }
       return r; }; })();
 
   // groupe : un demarrage reel (arret -> marche) pendant la partie
@@ -24367,8 +24389,8 @@
     "#bilan214 .bl-bt{display:flex;gap:10px;padding:14px 20px 18px;flex-wrap:wrap}#bilan214 .bl-bt button{flex:1 1 150px;min-height:44px;border-radius:999px;font:700 15px/1 var(--f-texte,sans-serif);cursor:pointer;padding:10px 16px}" +
     "#bilan214 .bl-cont{background:var(--signal,#f2b705);color:var(--signal-encre,#1a1500);border:0}#bilan214 .bl-neuf{background:none;color:var(--texte,#e9edf0);border:1px solid rgba(255,255,255,.25)}" +
     "#accueil .acc-fin214{flex:none;display:flex;justify-content:center;padding:14px 20px 0}#accueil .acc-fin214[hidden],#accueil #acc-choix-depart[hidden]~.acc-fin214{display:none}" +
-    "#acc-fin214{min-height:44px;margin:0;padding:10px 20px;border-radius:999px;background:rgba(242,183,5,.12);border:1px solid var(--signal,#f2b705);color:var(--texte,#e9edf0);font:600 15px/1.2 var(--f-texte,sans-serif);cursor:pointer;display:inline-flex;align-items:center;gap:8px}" +
-    "#acc-fin214:hover,#acc-fin214:focus-visible{background:rgba(242,183,5,.22)}#acc-fin214 svg{width:18px;height:18px;flex:none}" +
+    "#acc-fin214,#acc-reprend{min-height:44px;margin:0;padding:10px 20px;border-radius:999px;background:rgba(242,183,5,.12);border:1px solid var(--signal,#f2b705);color:var(--texte,#e9edf0);font:600 15px/1.2 var(--f-texte,sans-serif);cursor:pointer;display:inline-flex;align-items:center;gap:8px}" +
+    "#acc-fin214:hover,#acc-fin214:focus-visible,#acc-reprend:hover,#acc-reprend:focus-visible{background:rgba(242,183,5,.22)}#acc-fin214 svg{width:18px;height:18px;flex:none}" +
     "@media (max-width:560px){#bilan214{padding:10px}#bilan214 .bl-tete{padding:14px 14px 10px;gap:12px}#bilan214 .bl-score{width:76px;height:76px;border-width:4px}#bilan214 .bl-score b{font-size:30px}#bilan214 h2{font-size:22px}#bilan214 .bl-corps{padding:4px 14px}#bilan214 .bl-bar{padding:10px 14px 0}#bilan214 .bl-bt{padding:12px 14px 14px}}";
   document.head.appendChild(st);
   var IC = { dg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d8342b"/><path d="M12 6.5v7M12 16.6v.9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
@@ -24397,7 +24419,9 @@
       '<div class="bl-bt"><button type="button" class="bl-cont">Continuer la partie</button><button type="button" class="bl-neuf">Nouvelle partie</button></div></div>';
     el.innerHTML = h;
     el.querySelector(".bl-cont").addEventListener("click", function () { K.ferme(true); });
-    el.querySelector(".bl-neuf").addEventListener("click", function () { K.nouvelle(); });
+    // efface tout : deux touchers, comme « Effacer » (formulaire SSE) et « Quitter » (jeu) ; un double appui ne compte que pour un
+    var bn = el.querySelector(".bl-neuf"), tn = null; bn.addEventListener("click", function (e) { if (tn === null) { tn = e.timeStamp; bn.textContent = "Tout effacer?"; setTimeout(function () { tn = null; bn.textContent = "Nouvelle partie"; }, 3000); }
+      else if (e.timeStamp - tn > 350) K.nouvelle(); });
     [].forEach.call(el.querySelectorAll(".bl-va"), function (x) { x.addEventListener("click", function () { K.va(x.getAttribute("data-va")); }); });
     K.dernier = b; return b; }
   function listeReste(L) { return L.map(function (r) { return '<div class="bl-l reste"><div class="bl-tx"><b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small></div><button type="button" class="bl-va" data-va="' + r[0] + '" aria-label="' + esc(r[3] + " : " + r[1]) + '">' + esc(r[3]) + '</button></div>'; }).join(""); }
@@ -24531,46 +24555,55 @@
 // ---- inter_garde_partie.js : ce que la personne a rempli survit a un rechargement de la page (actualiser, onglet ferme par le telephone, « Nouvelle
 // version : recharger », affichage 3D arrete, aller-retour entre les deux foreuses). Avant, carte, fiche, formulaire SSE, ronde, pointage et pratique repartaient
 // a zero sans avertir. Garde dans sessionStorage, une partie par foreuse : fermer l'onglet ou « Nouvelle partie » efface tout, et rien n'est repris
-// apres K.HEURES heures (tablette partagee : les papiers d'une personne ne s'ouvrent pas chez la suivante). Le groupe repart arrete et les graisseurs
-// sont a refaire (etat de la scene, pas des papiers). window.__garde = K. K.ACTIF = false : rien n'est garde.
+// apres K.HEURES heures (tablette partagee : les papiers d'une personne ne s'ouvrent pas chez la suivante). Les points graisses sont gardes ; le groupe
+// repart arrete et le message le dit. En construction, la premiere page offre de reprendre a l'etape ou la personne etait. window.__garde = K. K.ACTIF = false : rien n'est garde.
 (function () { "use strict";
   var K = { ACTIF: true, CLE: "visite-partie-", HEURES: 4, repris: false, fini: false, erreur: null };
   try { window.__garde = K; } catch (e) {}
   if (!K.ACTIF) return;
   var CARTE = ["remplie", "heure", "rep", "txt", "plan", "nom", "tache", "endroit", "initiales", "heureP", "ch", "cb"],
-    FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false;
+    FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false, marchait = false, ecran = null;
   // app Android : la page tuee faute de memoire perd son sessionStorage avec elle ; l'app garde la partie en memoire (MainActivity.java, Partie)
   var A0 = window.VisitePartie, S0 = A0 && A0.lit && A0.garde ? { getItem: function (c) { return A0.lit(c) || null; }, setItem: function (c, v) { A0.garde(c, v); }, removeItem: function (c) { A0.garde(c, null); } } : null;
   function stock() { return S0 || sessionStorage; }
   FICHE.push("avise");   // ronde 3 : heure de l'appel au superviseur (item rouge a X)
   function prend(o, L) { var r = {}; L.forEach(function (c) { r[c] = o[c]; }); return r; }
   function rend(o, L, v) { if (o && o.ACTIF && v) L.forEach(function (c) { if (v[c] !== undefined && v[c] !== null && typeof v[c] === typeof o[c]) o[c] = v[c]; }); }
-  function etat() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, C = I.carteRemplir, F = I.ficheInspection, S = I.inspectionSSE, R = I.ronde, o = {};
+  function lit(t) { var g = null; try { g = JSON.parse(stock().getItem(K.CLE + t) || "null"); } catch (e) {} return g && g.e && Date.now() - g.q < K.HEURES * 3600000 ? g.e : null; }
+  function etat() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, G = window.__graissage, A = window.__accueil, n = A && A.lieu ? A.lieu() : 0, C = I.carteRemplir, F = I.ficheInspection, S = I.inspectionSSE, R = I.ronde, o = {};
     if (C && C.ACTIF) o.carte = prend(C, CARTE);
     if (F && F.ACTIF) o.fiche = prend(F, FICHE);
     if (S && S.ACTIF) { o.sse = S.fictif ? S.vraie : prend(S, SSE); o.jeu = S.jeu && S.jeu.dernier || null; o.sit = S.bilan && S.bilan.dernier || null; }   // pendant une partie, la fiche de la personne est mise de cote (S.vraie)
     if (R && R.ACTIF) o.ronde = { vus: R.vus, actif: R.actif };
-    if (P && P.ACTIF) o.points = { liste: P.liste, demarre: P.demarre, vues: P.vues };
+    if (P && P.ACTIF) o.points = { liste: P.liste, demarre: P.demarre, vues: P.vues, graisse: P.graisse };
+    if (G && G.faits) o.graisse = G.faits; if (I.partage && I.partage.groupeMarche) o.marche = true;
+    if (n) o.lieu = { n: n, ecran: window.__ecransV19 && window.__ecransV19.actif || null };
     if (Q && Q.ACTIF) o.pratique = Q.rep;
     return o; }
   function plein(o) { return !!o && Object.keys(o).some(function (k) { return !!o[k]; }); }
-  function reprend() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, S = I.inspectionSSE, R = I.ronde, g = null, L = []; dernier = JSON.stringify(etat());
-    try { g = JSON.parse(stock().getItem(K.CLE + T0) || "null"); } catch (e) {}
-    if (!g || !g.e || !(Date.now() - g.q < K.HEURES * 3600000)) return L; var e = g.e;
+  function reprend() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, G = window.__graissage, S = I.inspectionSSE, R = I.ronde, L = [], e = lit(T0); dernier = JSON.stringify(etat());
+    if (!e) return L;
     rend(I.carteRemplir, CARTE, e.carte); rend(I.ficheInspection, FICHE, e.fiche); rend(S, SSE, e.sse); if (S && S.jeu && e.jeu) S.jeu.dernier = e.jeu;
     if (S && S.bilan && e.sit) S.bilan.dernier = e.sit;   // ronde 3 : situation fictive, dite au bilan
     if (R && R.ACTIF && e.ronde) { R.vus = e.ronde.vus || {}; reprendRonde = !!e.ronde.actif; }
-    if (P && P.ACTIF && e.points) { P.liste = e.points.liste || []; P.demarre = !!e.points.demarre; P.vues = e.points.vues || {}; }
+    if (P && P.ACTIF && e.points) { P.liste = e.points.liste || []; P.demarre = !!e.points.demarre; P.vues = e.points.vues || {}; P.graisse = e.points.graisse || {}; }
+    if (G && G.remet && e.graisse) G.remet(e.graisse); marchait = !!e.marche;
     if (Q && Q.ACTIF && e.pratique) Q.rep = e.pratique;
     dernier = JSON.stringify(etat()); K.repris = true;
     if (e.carte && (plein(e.carte.rep) || plein(e.carte.txt))) L.push("carte de travail"); if (e.fiche && plein(e.fiche.t)) L.push("fiche d'inspection");
-    if (e.sse && plein(e.sse.rep)) L.push("formulaire SSE"); if (e.ronde && plein(e.ronde.vus)) L.push("ronde"); if (plein(e.pratique)) L.push("pratique"); return L; }
+    if (e.sse && plein(e.sse.rep)) L.push("formulaire SSE"); if (e.ronde && plein(e.ronde.vus)) L.push("ronde"); if (plein(e.graisse)) L.push("graissage"); if (plein(e.pratique)) L.push("pratique"); return L; }
   // une fois entre dans la visite : la ronde reprend et la personne sait que ses papiers sont la, et comment les effacer
   function annonce(L) { var A = window.__accueil, I = window.__inter71; if (!A || A.ouvert || !A.entrees) { setTimeout(function () { annonce(L); }, 500); return; }
     if (reprendRonde && I.ronde && !I.ronde.actif) try { I.ronde.demarre(); } catch (e) { K.erreur = String(e); }
-    if (L.length) I.message("Repris où tu étais : " + L.join(", ") + ". Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie ».", 9000); }
+    if (ecran) setTimeout(function () { try { window.__textesNavV19.ouvre(ecran); } catch (e) { K.erreur = String(e); } }, 400);   // apres l'entree : filet() (inter_textes_nav_v19.js) ferme l'ecran ouvert a l'image de l'entree
+    if (L.length) I.message("Repris où tu étais : " + L.join(", ") + "." + (marchait ? " Le groupe est arrêté : redémarre-le au bouton vert." : "") + " Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie ».", 11000); }
+  // construction : apres un rechargement, tout repartait de l'etape 0 sans un mot. La premiere page offre d'y revenir ; « Commencer » repart du debut
+  try { (function () { var F = window.__foreuse, A = window.__accueil, e = lit(F && (F.type || F.memo) || "stm"), p = e && e.lieu; if (!p || !A || !A.ouvert) return;
+    var c = document.getElementById("acc-choix-depart"), d = document.createElement("div"), b = document.createElement("button"); d.className = "acc-fin214"; b.type = "button"; b.id = "acc-reprend"; b.textContent = "Reprendre la construction : étape " + p.n + " sur 18"; d.appendChild(b); c.parentNode.insertBefore(d, c.nextSibling);
+    b.addEventListener("click", function () { A.vers = p.n; ecran = p.ecran; if (window.__ouvertureV19) window.__ouvertureV19.vu = true; /* carton d'ouverture : deja lu */ A.choisit("construire"); });
+    var m = setInterval(function () { if (A.entrees) { clearInterval(m); d.remove(); } }, 300); })(); } catch (e) { K.erreur = String(e); }
   K.garde = function () { if (!T0 || K.fini) return; try { var e = etat(), s = JSON.stringify(e); if (s === dernier) return; stock().setItem(K.CLE + T0, JSON.stringify({ q: Date.now(), e: e })); dernier = s; } catch (x) { K.erreur = String(x && x.message || x); } };
-  K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { stock().removeItem(K.CLE + t); }); } catch (e) {} };
+  K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { stock().removeItem(K.CLE + t); }); } catch (e) {} try { localStorage.removeItem("visite-carte-nom"); } catch (e) {} };   // le nom aussi : la personne suivante signait sous celui d'avant
   (function attend() { var F = window.__foreuse, I = window.__inter71; if (!F || !F.type || !I || !I.carteRemplir) { setTimeout(attend, 300); return; }   // la foreuse est fixee au choix de la premiere page
     try { T0 = F.type; annonce(reprend()); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
     setInterval(K.garde, 3000); window.addEventListener("pagehide", K.garde); document.addEventListener("visibilitychange", function () { if (document.hidden) K.garde(); }); })();
@@ -24591,20 +24624,48 @@
   @media (max-width: 699px) { body:has(#btn-ranger229:not([hidden])) #inter-aide { left: 12px !important; transform: none !important; max-width: calc(100vw - 154px) !important; } }
   /* panneau « Angle de forage » ouvert et fiche de l'etape rouverte (ecran couche) : la fiche se range a droite du panneau au lieu de passer dessous */
   @media (min-width: 960px) { body:has(#angle147:not([style*="display: none"])):has(#fiche:not([hidden])) #bas { left: 398px; } }
-  /* cibles d'au moins 40 px au doigt */
+  /* telephone couche, construction : la fiche montait sur les boutons ronds du haut (Menu ☰ sous son ×). Fiche plus serree et posee plus bas ; la hauteur du
+     texte se calcule sous les boutons (place(), inter_zz_texte.js), qui garde trois lignes au moins */
+  @media (max-height: 500px) and (min-width: 641px) and (pointer: coarse) {
+    #bas { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+    html.pj-verre .plaque.fiche:not(.reduite) { padding: 8px 12px; gap: 2px; }
+    html.pj-verre .fiche:not(.reduite) #etape-titre { font-size: 19px; line-height: 1.05; }
+    html.pj-verre .fiche:not(.reduite) #etape-num { font-size: 12px; letter-spacing: .06em; }
+    html.pj-verre .fiche:not(.reduite) .pj-prog { margin: 3px 0 0; }
+    html.pj-verre .fiche:not(.reduite) #etape-texte { margin: 2px 0 4px; }
+    html.pj-verre .fiche .nav button { min-height: 44px; }
+    /* ronde : sa liste couvrait la fin des messages et « Fiche de l'etape » */
+    body:has(#ronde213:not([hidden])) #inter-aide { left: 16px !important; transform: none !important; max-width: calc(100vw - 350px) !important; }
+    body:has(#ronde213:not([hidden])):has(#fiche[hidden]) #bas { right: 296px; width: auto; }
+    /* formulaire SSE : « Fermer » prenait une rangee a lui seul, la liste n'avait plus que 150 px ; le × du haut ferme aussi */
+    #insp252 .s-pied .s-b.fort[data-b="ferme"] { display: none; }
+  }
+  /* place prete : les sept boutons sur une rangee ; le Menu ☰ tombait seul sur une 2e (telephone couche, tablette debout), ou la liste de la ronde le couvrait */
+  @media (min-width: 641px) { body.acc-mode-pret #haut-droit { max-width: none; } }
+  /* textes d'au moins 12 px (ils etaient a 11 px) */
+  #fiche199 .f-ref, #fiche199 .f-vu, #fiche199 small, #insp252 .v-sec, #jeu253 .j-sec, #ronde213 li .n, #coffre88 .ligne em, .angle small, html.t52-angles .angle small, #hud88.s-marqueur .invite.fiche small, #hud88.s-marqueur .invite.fiche b .fl-plus { font-size: 12px; }
+  /* cibles d'au moins 44 px au doigt (40 px avant la ronde 3) */
   @media (pointer: coarse) {
+    #fiche199 .f-x, #carte192 .c-x, #insp252 .s-x, #insp252 .v-f { width: 44px; height: 44px; }
+    #fiche199 .f-l, #insp252 .l-t, #insp252 .s-b { min-height: 44px; } #insp252 .l-ent input { min-height: 32px; }   /* l'etiquette du champ se touche aussi */
+    #insp252 .l-on { height: 44px; }
+    body.coffre88-quai #coffre88 .tete .rond.quai { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+    #accueil #acc-retour { min-height: 44px; } #accueil #acc-credits { padding: 16px 4px; margin-top: -8px; margin-bottom: -8px; }
     html.pj-verre .outils-fiche button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
     .fiche #etape-num, .fiche #etape-titre { padding-right: 104px; }
-    #a147r { height: 40px; margin: 0 !important; }
+    #a147r { height: 44px; margin: 0 !important; }
+    #parties159 .g { flex: 1 1 auto; justify-content: center; }   /* bandeau des parties : numeros de 28 a 34 px de large, ils se partagent maintenant toute la largeur */
+    @media (max-width: 640px) { body.acc-mode-pret #haut-droit.jeu button { margin: 0 -4px; } }   /* sept boutons ronds : 38 px de large au toucher pour un rond de 46 ; les ronds ne bougent pas */
+    @media (max-width: 640px), (max-height: 500px) { html body #haut-droit.jeu button[data-jeu]::after { font-size: 12px !important; } }   /* nom du bouton (appui long) : 11 px */
+    #suite96::before { content: ""; position: absolute; inset: -18px 0 0; }   /* « lire la suite » : 26 px de haut a la tablette et au telephone couche, deja 44 au telephone debout */
     #ronde213 .r-tete .r-x { position: relative; } #ronde213 .r-tete .r-x::before { content: ""; position: absolute; inset: -7px; }
     #guide220 .g-x, #guide252 .g-x { min-height: 44px; padding-left: 18px; padding-right: 18px; }
-    #insp252 .s-vue, #insp252 .v-bilan li button { min-height: 40px; }
-    #insp252 .v-f { width: 40px; height: 40px; }
-    #jeu253 .j-x { min-height: 40px; padding: 6px 14px; }
-    #jeu253 details { margin-top: 0; } #jeu253 summary { padding: 12px 0; }
+    #insp252 .s-vue, #insp252 .v-bilan li button { min-height: 44px; }
+    #jeu253 .j-x { min-height: 44px; padding: 6px 14px; }
+    #jeu253 details { margin-top: 0; } #jeu253 summary { padding: 14px 0; }
     #fiche199 .f-l p { padding-top: 11px; padding-bottom: 11px; }
-    #fiche199 .f-choix button { min-height: 40px; min-width: 56px; }
-    body.c88-verre #coffre88 .ligne { min-height: 40px; }
+    #fiche199 .f-choix button { min-height: 44px; min-width: 56px; }
+    body.c88-verre #coffre88 .ligne { min-height: 44px; }
   }
   /* formulaire SSE : la case « Corrigée » vide s'affichait en carre noir (theme sombre de la page) : elle semblait cochee ; et son mot tombait plus bas */
   #insp252 .s-feuille { color-scheme: light; }
