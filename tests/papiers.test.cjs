@@ -117,6 +117,12 @@ test('items impossibles à voir dans la scène : marqués dans les deux formulai
   const { S } = sse('stm'), absents = S.ITEMS.filter((x) => x.abs).map((x) => x.id); assert.deepEqual(absents.sort(), ['e2', 'e5', 'p5', 'q8', 'q9', 'u1', 'u2', 'u6', 'u7', 'u8']); assert.ok(!S.jeu.PARCOURS.some((id) => absents.includes(id)));
   S.demarreSit('vierge', ['pullcord']); S.ITEMS.forEach((x) => S.repond(x.id, x.abs ? (x.inv ? 'o' : 'n') : x.inv ? 'n' : 'o')); assert.equal(S.verifie().autres, 0); });
 
+test('écran « Angle » : avec la DR1500-U, aucun curseur demandé, ni bouton, ni invite sur la foreuse', () => {
+  for (const type of ['stm', 'dr']) { const M = monde(type), rond = element(); Object.assign(globalThis, { maillesPlancher: [], montre() {}, telecharge: () => new Promise(() => {}) }); M.window.__foreuse = { type }; M.document.body.classList.contains = (c) => c === 'acc-mode-pret';
+    rond.insertBefore = () => {}; M.document.getElementById = (id) => (id === 'haut-droit' ? rond : null); const anim = []; M.I.anime = (f) => anim.push(f); M.joue('inter_angle_stm_v147.js'); M.choisit(); const s = M.window.__ecransV19.liste.find((x) => x.id === 'angle147'), K = M.I.angleStm;
+    anim.forEach((f) => f()); const b = M.crees.find((e) => e.id === 'btn-angle'); assert.equal(b.hidden, type === 'dr'); assert.equal(/Glisse le curseur/.test(s.texte.join(' ')), type === 'stm'); if (type === 'dr') { s.ouvre(); assert.equal(K.ouvert, true); assert.ok(!M.crees.some((e) => e.id === 'angle147'), 'panneau sans curseur'); assert.match(s.texte.join(' '), /à moins de 3 po/); s.ferme(); }
+    assert.equal(K.erreurs, 0, K.erreur); } });
+
 test('jeu d’inspection : « Non » partout, le bilan compte les fausses alertes et ne félicite pas', () => {
   const joue = (v) => { const { S, P } = sse('stm'), J = S.jeu; J.demarre(['pullcord', 'lampes', 'poubelle']); for (let k = 0; k < 60 && J.on; k++) { J.arrive(); J.repond(v(J.etapes[J.i])); J.suivant(); } assert.ok(J.dernier); return { d: J.dernier, b: P.bilan(), P }; };
   const non = joue(() => 'n'); assert.equal(non.d.trouvees, 3); assert.equal(non.d.fausses, non.d.n - 3); assert.ok(non.d.fausses > 3); assert.ok(!non.b.bien.some((t) => /Jeu d'inspection/.test(t)), JSON.stringify(non.b.bien)); assert.ok(non.b.infos.some((x) => x.titre.includes(non.d.fausses + ' fausses alertes')));

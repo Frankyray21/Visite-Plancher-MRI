@@ -11520,9 +11520,9 @@
     function regle(a) { a = Math.max(K.MIN, Math.min(K.MAX, Math.round(a))); applique(a); var t = (a > -5 && a < 5) ? K.TRANCHES[1] : trancheDe(a); if (t !== K.tranche) { K.tranche = t; construit(t); } if (G && K.plancher) G.position.x = cibleX(t) - K.plancher.bx0; caleBientot(); majPanneau(); }
     // ------------------------------------------------------------ ecran
     function cache(o) { if (o && o.visible) { o.visible = false; caches.push(o); } }
+    function estDR() { return !!(window.__foreuse && window.__foreuse.type === "dr"); }   // l'angle ne se regle qu'avec la STM-1500 articulee
     function ouvre() { try { if (K.ouvert) return; K.ouvert = true; caches = [];
-        if (window.__foreuse && window.__foreuse.type === "dr") { panneau().style.display = ""; PN.innerHTML = "<b style=\"color:#f4c01e\">ANGLE DE FORAGE</b><p style=\"margin:6px 0 0\">Pour l’instant avec la STM-1500 seulement : la DR1500-U viendra ensuite.</p>"; PN.dataset.dr = "1"; place(); return; }
-        if (PN && PN.dataset.dr) { PN.remove(); PN = null; }
+        if (estDR()) return;   // ni curseur ni panneau : la fiche de l'ecran le dit (ronde 3, VI-C16)
         cache(typeof foreuse !== "undefined" ? foreuse : null);
         scene.traverse(function (o) { if (/^(Plancher_secondaire_dessous|Tire_fonds_secondaire_v19|Scie_plancher_secondaire|Chants_coupes|Chutes_plancher_secondaire|Trace_de_coupe|Foreuse_tige)/.test(o.name || "") && o.visible) caches.push(o); });
         caches.slice().forEach(function (o) { o.visible = false; });
@@ -11541,6 +11541,10 @@
     E.liste.push({ id: "angle147", apres: 18, ordre: 2, titre: "Angle de forage et plancher secondaire", etiquette: "Angle",
       texte: ["Glisse le curseur pour changer l'angle de forage de la STM-1500.", "Chaque tranche d'angle a son plancher secondaire.", "Les règles cochées en vert sont respectées : celles de la procédure (p. 17) et celles du chantier (tranches d'angle, hauteur de hanche)."],
       detail: "Descendant : 9 po · horizontal : aucun · montant jusqu'à 12° : 9 po · 12 à 45° : deux marches (18 po) · dernière planche à 3 po ou moins de la tour", cam: K.CAM, ouvre: ouvre, ferme: ferme });
+    // ronde 3 (VI-C16) : avec la DR1500-U, la fiche demandait de glisser un curseur absent. Elle garde ce qui vaut pour toute foreuse (etape 18, PRO-DD-ST-003 p. 17)
+    if (typeof FOREUSE !== "undefined" && FOREUSE.quand) FOREUSE.quand(function () { if (FOREUSE.type !== "dr") return; var s = E.liste.filter(function (x) { return x.id === "angle147"; })[0];
+      s.texte = ["Le curseur d'angle existe seulement avec la STM-1500.", "Avec la DR1500-U, la règle est la même : à chaque changement d'angle, ajuster les planches et les garde-corps.", "La planche reste collée à la foreuse, à moins de 3 po : le pied ne passe pas."];
+      s.detail = "Pour essayer les angles : menu ☰, choisis la STM-1500."; });
     I.anime(function () { try { if (K.ouvert && etape !== 18) ferme(); if (K.ouvert) anime(); } catch (e) { err(e, "image"); } });
     // v149 (2026-11-23) : demande de l'utilisateur « ajoute angle de forage aussi pour place de travail prete ». En mode « Place de travail prete »
     // (patch d accueil v123 : etape 18 sans fiche, classe acc-mode-pret sur body), un bouton rond « Angle de forage » dans la rangee du haut ouvre le
@@ -11557,14 +11561,14 @@
       function quitte() { K.libre = false; ferme(); if (K.ficheCachee) { K.ficheCachee = false; var bo = document.getElementById("btn-fiche-ouvrir"); if (bo) bo.click(); } if (B) { B.textContent = "Angle de forage"; B.setAttribute("aria-pressed", "false"); } }
       K.entreLibre = entre; K.quitteLibre = quitte;
       ["btn-depart", "btn-accueil"].forEach(function (id) { var b = document.getElementById(id); if (b) b.addEventListener("click", function () { if (K.libre) quitte(); }); });
-      I.anime(function () { try { var b = bouton(); if (!b) return; var voir = pret() && etape === 18; if (b.hidden === voir) b.hidden = !voir; if (K.libre && (!voir || !K.ouvert)) quitte(); } catch (e) { err(e, "libre"); } });
+      I.anime(function () { try { var b = bouton(); if (!b) return; var voir = pret() && etape === 18 && !estDR(); if (b.hidden === voir) b.hidden = !voir; if (K.libre && (!voir || !K.ouvert)) quitte(); } catch (e) { err(e, "libre"); } });
       // v151 (« ajouter un bouton sur la foreuse pour l'angle de forage, bouton minimaliste comme dans GTA ») : invite du jeu (inter_zz_hud.js) sur la
       // foreuse elle-meme, a l'etape 18 : la viser (ou la toucher) ouvre l'angle de forage ; ouverte, la meme invite le referme. Place de travail prete :
       // meme chose que le bouton rond ; visite par etapes : ouvre l'ecran « Angle de forage » de la navigation.
       try { var cible = new THREE.Object3D(); cible.name = "Angle_bouton_foreuse_v151"; cible.position.set(2.35, 0.23, -1.07); scene.add(cible); cible.updateMatrixWorld(true);
         var TN = function () { return window.__textesNavV19 || null; };
         if (typeof I.zone === "function") I.zone({ o: cible, prio: 1, marque: "angle de forage", b: new THREE.Box3(new THREE.Vector3(-1.1, 0.25, -0.45), new THREE.Vector3(1.1, 1.6, 0.6)), ancre: { o: cible, p: new THREE.Vector3(0.1, 0.8, 0.5) },   /* invite posee sur le flanc de la foreuse, a hauteur de taille (pas sous les boutons du haut) */
-          actif: function () { return etape === 18 && !K.ouvert && typeof foreuse !== "undefined" && !!foreuse && foreuse.visible; },   /* v152 : coupee quand l angle est ouvert (son repere couvrait les etiquettes ; on sort par Quitter) */
+          actif: function () { return etape === 18 && !K.ouvert && !estDR() && typeof foreuse !== "undefined" && !!foreuse && foreuse.visible; },   /* v152 : coupee quand l angle est ouvert (son repere couvrait les etiquettes ; on sort par Quitter) */
           texte: function () { return K.ouvert ? ["Clique sur la foreuse pour quitter l'angle de forage", "Touche la foreuse pour quitter l'angle de forage"] : ["Clique sur la foreuse pour régler l'angle de forage", "Touche la foreuse pour régler l'angle de forage"]; },
           agit: function () { try { if (pret()) { if (K.libre) quitte(); else entre(); return; } var t = TN(); if (!t) return; if (K.ouvert) { if (t.ferme) t.ferme(); } else if (t.ouvre) t.ouvre("angle147"); } catch (e) { err(e, "invite"); } } });
         K.invite = true; } catch (e) { err(e, "invite"); }
