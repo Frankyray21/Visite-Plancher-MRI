@@ -24203,7 +24203,7 @@
     K.dernier = b; return b; }
   K.ouvre = function () { var b = dessine(); el.hidden = false; K.ouvert = true; try { el.querySelector(".bl-cont").focus({ preventScroll: true }); el.querySelector(".bl-boite").scrollTop = 0; } catch (e) {} return b; };
   K.ferme = function (auJeu) { el.hidden = true; K.ouvert = false; if (auJeu) { var A = window.__accueil; try { if (A && A.ouvert && A.entrees > 0) { if (A.annule) A.annule(); if (A.ferme) A.ferme(); } } catch (e) {} } };
-  K.nouvelle = function () { try { location.reload(); } catch (e) {} };
+  K.nouvelle = function () { try { if (window.__garde && window.__garde.efface) window.__garde.efface(); } catch (e) {} try { location.reload(); } catch (e) {} };   // efface aussi la partie gardee (inter_garde_partie.js)
 
   // bouton de fin de partie sur la premiere page (Menu), une fois entre dans la visite
   (function bouton() { var A0 = document.getElementById("accueil"), pied = A0 && A0.querySelector(".acc-pied"); if (!A0 || !pied) { setTimeout(bouton, 500); return; }
@@ -24216,6 +24216,48 @@
   (function menu() { var bx = document.querySelector("#menu212 .boite"), pg = bx && bx.querySelector('[data-cible="btn-accueil"]'); if (!bx || !document.getElementById("acc-fin214")) { if (!K.essaisMenu || K.essaisMenu < 60) { K.essaisMenu = (K.essaisMenu || 0) + 1; setTimeout(menu, 500); } return; }
     if (bx.querySelector('[data-cible="acc-fin214"]')) return; var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-cible", "acc-fin214");
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 3.5 2 3.5H5"/></svg>Terminer la partie'; bx.insertBefore(b, pg || null); })();
+})();
+</script>
+<script>
+// ---- inter_garde_partie.js : ce que la personne a rempli survit a un rechargement de la page (actualiser, onglet ferme par le telephone, « Nouvelle
+// version : recharger », affichage 3D arrete, aller-retour entre les deux foreuses). Avant, carte, fiche, formulaire SSE, ronde et pointage repartaient
+// a zero sans avertir. Garde dans sessionStorage, une partie par foreuse : fermer l'onglet ou « Nouvelle partie » efface tout, et rien n'est repris
+// apres K.HEURES heures (tablette partagee : les papiers d'une personne ne s'ouvrent pas chez la suivante). Le groupe repart arrete et les graisseurs
+// sont a refaire (etat de la scene, pas des papiers). window.__garde = K. K.ACTIF = false : rien n'est garde.
+(function () { "use strict";
+  var K = { ACTIF: true, CLE: "visite-partie-", HEURES: 4, repris: false, fini: false, erreur: null };
+  try { window.__garde = K; } catch (e) {}
+  if (!K.ACTIF) return;
+  var CARTE = ["remplie", "heure", "rep", "txt", "plan", "nom", "tache", "endroit", "initiales", "heureP", "ch", "cb"],
+    FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false;
+  function prend(o, L) { var r = {}; L.forEach(function (c) { r[c] = o[c]; }); return r; }
+  function rend(o, L, v) { if (o && o.ACTIF && v) L.forEach(function (c) { if (v[c] !== undefined && v[c] !== null && typeof v[c] === typeof o[c]) o[c] = v[c]; }); }
+  function etat() { var I = window.__inter71, P = window.__pointage, C = I.carteRemplir, F = I.ficheInspection, S = I.inspectionSSE, R = I.ronde, o = {};
+    if (C && C.ACTIF) o.carte = prend(C, CARTE);
+    if (F && F.ACTIF) o.fiche = prend(F, FICHE);
+    if (S && S.ACTIF) { o.sse = S.fictif ? S.vraie : prend(S, SSE); o.jeu = S.jeu && S.jeu.dernier || null; }   // pendant une partie, la fiche de la personne est mise de cote (S.vraie)
+    if (R && R.ACTIF) o.ronde = { vus: R.vus, actif: R.actif };
+    if (P && P.ACTIF) o.points = { liste: P.liste, demarre: P.demarre };
+    return o; }
+  function plein(o) { return !!o && Object.keys(o).some(function (k) { return !!o[k]; }); }
+  function reprend() { var I = window.__inter71, P = window.__pointage, S = I.inspectionSSE, R = I.ronde, g = null, L = []; dernier = JSON.stringify(etat());
+    try { g = JSON.parse(sessionStorage.getItem(K.CLE + T0) || "null"); } catch (e) {}
+    if (!g || !g.e || !(Date.now() - g.q < K.HEURES * 3600000)) return L; var e = g.e;
+    rend(I.carteRemplir, CARTE, e.carte); rend(I.ficheInspection, FICHE, e.fiche); rend(S, SSE, e.sse); if (S && S.jeu && e.jeu) S.jeu.dernier = e.jeu;
+    if (R && R.ACTIF && e.ronde) { R.vus = e.ronde.vus || {}; reprendRonde = !!e.ronde.actif; }
+    if (P && P.ACTIF && e.points) { P.liste = e.points.liste || []; P.demarre = !!e.points.demarre; }
+    dernier = JSON.stringify(etat()); K.repris = true;
+    if (e.carte && (plein(e.carte.rep) || plein(e.carte.txt))) L.push("carte de travail"); if (e.fiche && plein(e.fiche.t)) L.push("fiche d'inspection");
+    if (e.sse && plein(e.sse.rep)) L.push("formulaire SSE"); if (e.ronde && plein(e.ronde.vus)) L.push("ronde"); return L; }
+  // une fois entre dans la visite : la ronde reprend et la personne sait que ses papiers sont la, et comment les effacer
+  function annonce(L) { var A = window.__accueil, I = window.__inter71; if (!A || A.ouvert || !A.entrees) { setTimeout(function () { annonce(L); }, 500); return; }
+    if (reprendRonde && I.ronde && !I.ronde.actif) try { I.ronde.demarre(); } catch (e) { K.erreur = String(e); }
+    if (L.length) I.message("Repris où tu étais : " + L.join(", ") + ". Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie ».", 9000); }
+  K.garde = function () { if (!T0 || K.fini) return; try { var e = etat(), s = JSON.stringify(e); if (s === dernier) return; sessionStorage.setItem(K.CLE + T0, JSON.stringify({ q: Date.now(), e: e })); dernier = s; } catch (x) { K.erreur = String(x && x.message || x); } };
+  K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { sessionStorage.removeItem(K.CLE + t); }); } catch (e) {} };
+  (function attend() { var F = window.__foreuse, I = window.__inter71; if (!F || !F.type || !I || !I.carteRemplir) { setTimeout(attend, 300); return; }   // la foreuse est fixee au choix de la premiere page
+    try { T0 = F.type; annonce(reprend()); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
+    setInterval(K.garde, 3000); window.addEventListener("pagehide", K.garde); document.addEventListener("visibilitychange", function () { if (document.hidden) K.garde(); }); })();
 })();
 </script>
 <style>/* v255 (revue tablette) : panneaux qui se couvraient et cibles trop petites pour le doigt ; place apres les scripts pour passer apres leurs styles */
