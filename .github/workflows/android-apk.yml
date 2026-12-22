@@ -6,7 +6,7 @@ name: Construire l'APK Android hors ligne
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['index.html', 'sw.js', 'version.json', '*.txt', 'video/**', 'voix/**', 'icones/**', 'android/**', '.github/workflows/android-apk.yml']
+    paths: ['index.html', 'sw.js', 'version.json', '*.txt', 'video/**', 'voix/**', 'icones/**', 'vendor/**', 'android/**', '.github/workflows/android-apk.yml']
   workflow_dispatch:
     inputs:
       publier:
@@ -36,7 +36,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Préparer les fichiers de la visite (site, three.js, polices, app Procédures)
+      - name: Préparer les fichiers de la visite (site, polices, app Procédures)
         run: node android/preparer-actifs.mjs
       - name: Clé de signature
         env:

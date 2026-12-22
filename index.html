@@ -16,8 +16,13 @@
 <style>[hidden]{display:none!important}body{margin:0;font:14px system-ui}</style>
 </head>
 <body>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
+  /* Polices Barlow servies par le depot (vendor/barlow/, fichiers latins de Google Fonts, licence OFL) : la page ne demande plus rien a un autre site */
+  @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url(vendor/barlow/barlow-400.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url(vendor/barlow/barlow-500.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url(vendor/barlow/barlow-600.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(vendor/barlow/barlow-condensed-600.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url(vendor/barlow/barlow-condensed-700.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
   /* Mise en page : la scene 3D occupe tout l'ecran ; les reperes flottent dans les coins, comme des plaques de signalisation de galerie. */
   :root {
     color-scheme: dark;
@@ -391,10 +396,10 @@
   <div class="acc-pied"><div class="acc-barre"><i id="acc-bar"></i></div><p id="acc-etat" role="status">Chargement : 0 %</p><button type="button" id="acc-recharger" onclick="location.reload()">Recharger</button><button type="button" id="acc-credits" aria-haspopup="dialog" aria-controls="credits-panneau">Crédits</button></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<script src="vendor/three-0.128.0/build/three.min.js"></script>
+<script src="vendor/three-0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="vendor/three-0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="vendor/three-0.128.0/examples/js/libs/meshopt_decoder.js"></script>
 <script>
   // Version 187 (optimisation) : les gros modeles sont compresses SANS PERTE (EXT_meshopt_compression, sans quantification ni filtre :
   // memes sommets, memes indices, memes images, verifies octet par octet a la fabrication). Chaque chargeur glTF de la page recoit le decodeur.
@@ -578,6 +583,11 @@
     if (anime && etape > avant && etape === ETAPE_LEVAGE && levage) { var attente = dureeGeste() * 1000 + 900;
       if (anim) anim.t = performance.now() + attente; suite = { t: performance.now() + attente, etape: etape }; joueLevage(); return; }
     cadre(ETAPES[etape].cam); }
+  // double appui (gant, doigt qui rebondit) : un seul pas. Avant, une etape du montage etait sautee sans avoir ete vue. Seulement les vrais appuis :
+  // le jeu qui avance tout seul d'etape en etape (b.click()) garde son rythme.
+  var DOUBLE_MS = 350, tPas = -1e9; function doubleAppui(e, t0) { return !!(e && e.isTrusted) && e.timeStamp - t0 < DOUBLE_MS; }
+  document.addEventListener("click", function (e) { var b = e.target && e.target.closest ? e.target.closest("#btn-prec,#btn-suiv") : null; if (!b) return;
+    if (doubleAppui(e, tPas)) { e.preventDefault(); e.stopImmediatePropagation(); return; } if (e.isTrusted) tPas = e.timeStamp; }, true);
   $("btn-prec").addEventListener("click", function () { montre(etape - 1, false); }); $("btn-suiv").addEventListener("click", function () { montre(etape + 1, true); });
   charge("plancher.txt", "plancher", 1595868, function (racine) { racine.updateMatrixWorld(true); var w = new THREE.Vector3();
     // ---- patch_entree_v119.js : armoire blanche et extincteur de l'entree supprimes (utilisateur : « tu peux supprimer »)
@@ -643,7 +653,9 @@
     function ficheVue(oui) { var f = $("fiche"), b = $(oui ? "btn-fiche-ouvrir" : "btn-fiche-masquer"); if (f && b && f.hidden === oui) b.click(); }
     function place(p) { etat.x = p.x; etat.z = p.z; etat.lacet = p.lacet; etat.tangage = -0.05; try { if (typeof capAvatar !== "undefined") capAvatar = p.lacet; } catch (e) {}
       try { if (COLLISIONS && COLLISIONS.pose) { var b = COLLISIONS.pose(p.x, p.z, SOL, "accueil"); if (b && !etat.haut) cam.position.y = b[2] + 1.62; } } catch (e) { ACC.erreur = "pose : " + String(e && e.message || e).slice(0, 200); } }
-    function ferme() { ACC.ouvert = false; el.hidden = true; if (minut) { clearInterval(minut); minut = null; } try { canvas.focus(); } catch (e) {} }
+    // ce qui est derriere la premiere page ne prend plus la selection au clavier (Tab passait d'abord par six boutons du jeu, caches)
+    function derriere(oui) { ["scene", "haut-gauche", "haut-droit", "bas", "ronde213", "jeu253"].forEach(function (id) { var d = $(id); if (d) d.inert = oui; }); }
+    function ferme() { ACC.ouvert = false; el.hidden = true; derriere(false); if (minut) { clearInterval(minut); minut = null; } try { canvas.focus(); } catch (e) {} }
     function entre(mode) { ACC.mode = mode; ACC.choix = null; ACC.entrees++; ACC.avance = null; tFor = tCalme = 0; ferme();
       try { if (mode === "pret") { if (etape !== 18) montre(18, false); depart(); if (ACC.PRET) place(ACC.PRET); ficheVue(false); }
         else { if (ACC.entrees > 1 || etape !== 0) { depart(); montre(0, false); } ficheVue(true); } } catch (e) { ACC.erreur = String(e && e.stack || e).slice(0, 400); }
@@ -677,7 +689,7 @@
     function choisit(mode) { if (!cartes[mode] || !ACC.ouvert) return;
       if (mode === "pret" && ACC.ecran !== "foreuse") { ecran("foreuse"); return; }
       if (mode === "construire") FOREUSE.fixe(FOREUSE.memo || "stm"); ACC.choix = mode; foreuseRatee = false; tFor = tCalme = 0; if (mode === "pret" && !foreuse) { try { chargeForeuse(false); } catch (e) {} } maj(); }
-    function ouvre(premier) { ACC.ouvert = true; ACC.choix = null; ACC.avance = null; el.hidden = false; ecran("depart", true); if (bRetour) bRetour.hidden = ACC.entrees < 1; maj(); if (!minut) minut = setInterval(maj, 120); if (premier !== true) { try { cartes[ACC.mode || "pret"].focus({ preventScroll: true }); } catch (e) {} } }
+    function ouvre(premier) { ACC.ouvert = true; ACC.choix = null; ACC.avance = null; el.hidden = false; derriere(true); ecran("depart", true); if (bRetour) bRetour.hidden = ACC.entrees < 1; maj(); if (!minut) minut = setInterval(maj, 120); if (premier !== true) { try { cartes[ACC.mode || "pret"].focus({ preventScroll: true }); } catch (e) {} } }
     ACC.ecranForeuse = function () { ecran("foreuse"); }; ACC.choisitForeuse = choisitForeuse;
     ACC.ouvre = ouvre; ACC.annule = annule; ACC.ferme = ferme; ACC.choisit = choisit; ACC.entre = entre; ACC.maj = maj;
     cartes.pret.addEventListener("click", function () { choisit("pret"); }); cartes.construire.addEventListener("click", function () { choisit("construire"); });
@@ -3395,7 +3407,7 @@
       "  courb = smoothstep(14.0, 60.0, length(fwidth(nW)) / max(length(fwidth(vMatW)), 1e-5));",  // aretes arrondies (normales lissees) seulement
       "#endif",
       "  float hb0 = vMatW.y - uBaseY, usage = max(courb, (1.0 - smoothstep(0.0, 0.45, hb0)) * step(-0.05, hb0) * step(uBaseY, 0.35));",       // eclats : aretes et bas des pieces (coups de pied, de tige)
-      // v258 : la peinture d'un bati de chantier : eclats plus nets bordes de rouille, aretes frottees jusqu'a l'acier, eraflures, crasse grasse et coulures ;
+      // v258 : la peinture d'un bati de chantier : eclats plus nets, aretes frottees jusqu'a l'acier (gris : machines un peu sales, jamais rouillees), eraflures, crasse grasse et coulures ;
       // sur le sol de la galerie, quelques projections de boue mouillee (sombres) au pied. Ni voile ni poussiere claire (demande du 2026-11-13).
       "  float n12 = mTri(mBruit, o, w, 12.0).a, pas = max(length(fwidth(o)), 1e-5), vue = 1.0 - smoothstep(0.004, 0.02, pas);",
       "  float crasse = smoothstep(0.42, 0.8, b.b * 0.62 + f.b * 0.38);",
@@ -3410,8 +3422,8 @@
       "    float lg = 0.001 + 0.0055 * smoothstep(0.4, 0.75, b.b * 0.5 + f.b * 0.5);",
       "    arete = (1.0 - smoothstep(lg * 0.5, lg + pas, da + (n12 - 0.5) * lg)) * smoothstep(0.34, 0.56, f.a * 0.55 + n12 * 0.45) * clamp(lg / pas, 0.0, 1.0);",
       "    bord = max(bord, (1.0 - smoothstep(lg, lg * 2.6 + pas, da)) * smoothstep(0.42, 0.62, f.a * 0.55 + n12 * 0.45) * 0.8 * uUsure); }",
-      "  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.35 + vec3(0.045, 0.017, 0.007), bord * 0.75);",
-      "  float nu = max(eclat, arete); vec3 fond = mix(vec3(0.055, 0.05, 0.046), vec3(0.12, 0.05, 0.02), smoothstep(0.5, 0.75, f.b)); fond = mix(fond, vec3(0.2, 0.19, 0.18), arete * smoothstep(0.5, 0.35, f.b));",
+      "  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.35 + vec3(0.02, 0.019, 0.018), bord * 0.75);",
+      "  float nu = max(eclat, arete); vec3 fond = mix(vec3(0.055, 0.05, 0.046), vec3(0.075, 0.07, 0.066), smoothstep(0.5, 0.75, f.b)); fond = mix(fond, vec3(0.2, 0.19, 0.18), arete * smoothstep(0.5, 0.35, f.b));",
       "  diffuseColor.rgb = mix(diffuseColor.rgb, fond, nu * 0.92); metalnessFactor = mix(metalnessFactor, 0.35, nu); roughnessFactor = mix(roughnessFactor, 0.55, nu); mH = -nu * 0.0005;",
       "#endif",
       "#ifdef MAT_PLAST",                                                                      // v258 : plastique moule : traces de mains, eraflures pales, bas sali
@@ -10058,7 +10070,7 @@
       (function pas() { var t0 = performance.now(); try { L[k++](); } catch (e) { CON63.erreur = String(e && e.stack || e).slice(0, 400); try { CON63.defait(); } catch (x) {} if (typeof console !== "undefined") console.warn("console v63 :", e); return; }
         B.ms_passes.push(+(performance.now() - t0).toFixed(1)); if (k < L.length) { if (dUnCoup) pas(); else setTimeout(pas, 40); } })(); }
     CON63.refait = function () { CON63.defait(); CON63.bilan = {}; var m = typeof mobiles !== "undefined" && mobiles.console; if (m && m.o) lance(m.o, true); return CON63.bilan; };
-    var essais = 0, minuterie = setInterval(function () { essais++; var m = typeof mobiles !== "undefined" && mobiles.console;
+    var essais = 0, minuterie = setInterval(function () { if (typeof FOREUSE === "undefined" || FOREUSE.type) essais++; /* compte seulement une fois la foreuse choisie : la premiere page peut rester ouverte longtemps */ var m = typeof mobiles !== "undefined" && mobiles.console;
       if (m && m.o && (typeof FOREUSE !== "undefined" && FOREUSE.type === "dr")) { clearInterval(minuterie); CON63.bilan.sansObjet = "DR1500-U : console du depot, sans le habillage de la STM"; }
       else if (m && m.o) { clearInterval(minuterie); lance(m.o, false); }
       else if (essais > 4800) clearInterval(minuterie); }, 250);   // v255 : 20 min au lieu de 2 (premiere ouverture sur un reseau lent)
@@ -10275,7 +10287,7 @@
   (function () { var P68 = { ACTIF: true, PIED: [2.545, 0.455], TETE: [2.91, 2.00], Z: [-0.48, -0.86], SOCLE_Y: 0.384, MAT_DESSOUS: 2.131, MAT_PENTE: 30,
       R_GROS: 0.0475, R_FIN: 0.035, COLLIER: true, ANCIENNES: /^(jambe_de_soutien|jambe_tige_filetee|jambe_trou)$/ }; try { window.__pattes68 = P68; } catch (e) {}
     if (!P68.ACTIF) return; var essais = 0;
-    var minuterie = setInterval(function () { essais++; if ((typeof FOREUSE !== "undefined" && FOREUSE.type === "dr")) { clearInterval(minuterie); return; } var R = (typeof foreuse !== "undefined" && foreuse) ? foreuse.getObjectByName("Foreuse_STM1500001") : null;
+    var minuterie = setInterval(function () { if (typeof FOREUSE === "undefined" || FOREUSE.type) essais++; if ((typeof FOREUSE !== "undefined" && FOREUSE.type === "dr")) { clearInterval(minuterie); return; } var R = (typeof foreuse !== "undefined" && foreuse) ? foreuse.getObjectByName("Foreuse_STM1500001") : null;
       if (!R) { if (essais > 4800) clearInterval(minuterie); return; } clearInterval(minuterie); try { construit(R); } catch (e) { P68.erreur = String(e); } }, 250);
     function texture(rouge) { var c = document.createElement("canvas"); c.width = c.height = 256; var g = c.getContext("2d"), i, x, y, r;
       var s0 = rouge ? 68 : 19, alea = function () { s0 = (s0 * 16807) % 2147483647; return s0 / 2147483647; };
@@ -11488,7 +11500,7 @@
     function majPanneau() { if (!PN) return; var t = K.tranche, a = K.angle;
       PN.querySelector("#a147v").textContent = (K.etat === "charge" ? "Chargement " + (K.pct || 0) + " %" : (a > 0 ? "+" : a < 0 ? "−" : "") + Math.abs(a) + "°");
       [].forEach.call(PN.querySelectorAll("#a147t button"), function (b) { var on = t && b.dataset.t === t.id; b.style.background = on ? "#f4c01e" : "#3a3a3a"; b.style.color = on ? "#111" : "#fff"; });
-      var R = regles(), ok = R.filter(function (x) { return x[0]; }).length; PN.querySelector("#a147p").innerHTML = (t ? "<span>Plancher secondaire : <b>" + t.plancher + "</b></span>" : "<span></span>") + "<button id=\"a147b\" type=\"button\" style=\"border:0;border-radius:999px;padding:4px 10px;font:700 12px system-ui;background:" + (ok === R.length ? "#1f6b2c" : "#8a1d14") + ";color:#fff;cursor:pointer;white-space:nowrap\">Procédure " + ok + "/" + R.length + (K.liste ? " ▴" : " ▾") + "</button>";
+      var R = regles(), ok = R.filter(function (x) { return x[0]; }).length; PN.querySelector("#a147p").innerHTML = (t ? "<span>Plancher secondaire : <b>" + t.plancher + "</b></span>" : "<span></span>") + "<button id=\"a147b\" type=\"button\" style=\"border:0;border-radius:999px;padding:4px 10px;font:700 12px system-ui;background:" + (ok === R.length ? "#1f6b2c" : "#8a1d14") + ";color:#fff;cursor:pointer;white-space:nowrap\">Règles " + ok + "/" + R.length + (K.liste ? " ▴" : " ▾") + "</button>";
       PN.querySelector("#a147b").onclick = function (ev) { ev.stopPropagation(); K.liste = !K.liste; majPanneau(); }; PN.querySelector("#a147l").style.display = K.liste ? "" : "none"; place();
       PN.querySelector("#a147l").innerHTML = R.map(function (r) { return '<li style="display:flex;gap:6px;margin:3px 0"><span style="color:' + (r[0] ? "#5bd26a" : "#ff5a4a") + ';font-weight:800">' + (r[0] ? "✓" : "✗") + "</span><span>" + r[1] + "</span></li>"; }).join(""); }
     // place : sous les boutons du haut, au-dessus de la fiche ; liste des regles repliee d abord au telephone
@@ -11517,7 +11529,7 @@
     K.ouvre = ouvre; K.ferme = ferme; K.regle = function (a) { if (K.ouvert && S) regle(a); };
     var E = window.__ecransV19 = window.__ecransV19 || { liste: [], actif: null };
     E.liste.push({ id: "angle147", apres: 18, ordre: 2, titre: "Angle de forage et plancher secondaire", etiquette: "Angle",
-      texte: ["Glisse le curseur pour changer l'angle de forage de la STM-1500.", "Chaque tranche d'angle a son plancher secondaire, construit selon la procédure.", "Les règles cochées en vert sont respectées."],
+      texte: ["Glisse le curseur pour changer l'angle de forage de la STM-1500.", "Chaque tranche d'angle a son plancher secondaire.", "Les règles cochées en vert sont respectées : celles de la procédure (p. 17) et celles du chantier (tranches d'angle, hauteur de hanche)."],
       detail: "Descendant : 9 po · horizontal : aucun · montant jusqu'à 12° : 9 po · 12 à 45° : deux marches (18 po) · dernière planche à 3 po ou moins de la tour", cam: K.CAM, ouvre: ouvre, ferme: ferme });
     I.anime(function () { try { if (K.ouvert && etape !== 18) ferme(); if (K.ouvert) anime(); } catch (e) { err(e, "image"); } });
     // v149 (2026-11-23) : demande de l'utilisateur « ajoute angle de forage aussi pour place de travail prete ». En mode « Place de travail prete »
@@ -16564,7 +16576,7 @@
   //    ou window.__ouvertureV19.montre(true).
   // K.ACTIF = false (ou l'interrupteur general I71.ACTIF = false) : comme avant.
   (function () { var I = window.__inter71;
-    var K = { ACTIF: true, DUREE_MS: 12000, FONDU_MS: 400, GUET_MS: 150, GARDE_MS: 700, ignores: 0, vu: false, ouvert: false, montres: 0, tOuvre: 0, raison: null, el: null, entreesVues: 0,
+    var K = { ACTIF: true, DUREE_MS: 18000, FONDU_MS: 400, GUET_MS: 150, GARDE_MS: 700, ignores: 0, vu: false, ouvert: false, montres: 0, tOuvre: 0, raison: null, el: null, entreesVues: 0,
       FOND: "ouverture_fond.txt", POS_FOND: "center 50%", SECOURS: "--acc-pret", fond: "attente", fondPourquoi: null, fondUrl: null, attente: false, pauses: 0, suivi: "?" };
     try { window.__ouvertureV19 = K; } catch (e) {} if (I) { I.ouvertureV19 = K; if (I.etat) I.etat.ouvertureV19 = K.ACTIF ? "attente" : "coupe"; }
     if (!K.ACTIF || (I && I.ACTIF === false)) return;
@@ -16601,7 +16613,7 @@
       + "@keyframes ouv19-entre{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}"
       + "#ouv19 .ouv19-sur{margin:0;font:600 clamp(13px,1.5vw,17px)/1.2 var(--f-titre,sans-serif);letter-spacing:.14em;text-transform:uppercase;color:var(--signal,#f2b705)}"
       + "#ouv19 h2{margin:8px 0 0;max-width:22em;font:700 clamp(27px,4.6vw,58px)/1.02 var(--f-titre,sans-serif);letter-spacing:.015em;text-transform:uppercase;color:#fff;text-wrap:balance}"
-      + "#ouv19 .ouv19-ligne{margin:12px 0 0;font:500 clamp(16px,1.9vw,23px)/1.3 var(--f-texte,sans-serif);color:#e9edf0;text-wrap:pretty}"
+      + "#ouv19 .ouv19-ligne{margin:12px 0 0;font:500 clamp(16px,1.9vw,23px)/1.3 var(--f-texte,sans-serif);color:#e9edf0;text-wrap:pretty}#ouv19 .ouv19-autres{margin-top:8px;font-size:clamp(14px,1.4vw,18px);color:#c5ccd2}"
       + "#ouv19 .ouv19-pied{display:flex;align-items:center;gap:16px;margin-top:clamp(14px,2.4vh,22px)}"
       + "#ouv19 .ouv19-barre{flex:1 1 auto;height:4px;border-radius:2px;background:var(--plaque-bord,#343c44);overflow:hidden}"
       + "#ouv19 .ouv19-barre i{display:block;width:100%;height:100%;background:var(--signal,#f2b705);transform-origin:left center;transform:scaleX(0)}"
@@ -16617,6 +16629,7 @@
         + '<div class="ouv19-bande"><p class="ouv19-sur">Procédure de travail · PRO-DD-ST-003</p>'
         + '<h2 id="ouv19-h">Fabrication d’un plancher pour foreuse aux diamants sous terre</h2>'
         + '<p class="ouv19-ligne">Plancher complet de 16 × 32 pi, pour les trous de 500 m et plus</p>'
+        + '<p class="ouv19-ligne ouv19-autres">Trou plus court, autre plancher. 0 à 49 m, sans changement de bit : 10 × 8 pi. 49 à 499 m, ou tiges à arracher : 10 × 16 pi avec support à tiges debout. (Procédure, p. 19)</p>'   // criteres de choix, PRO-DD-ST-003 p. 19
         + '<div class="ouv19-pied"><div class="ouv19-barre"><i></i></div><button id="ouv19-btn" type="button">Continuer</button></div></div>';
       el.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); if (garde()) return; ferme("toucher"); });
       // le carton arrete le toucher et la souris : rien ne bouge derriere lui (aussi pendant son fondu de sortie)
@@ -17040,7 +17053,7 @@
       "#carte192 .c-vue{flex:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#e9edf0;font-weight:700;font-size:13px;min-height:44px;padding:0 12px;cursor:pointer}",
       "#carte192 .c-liste{display:flex;flex-direction:column;gap:10px}#carte192 .l-sec{background:#fff;border-radius:6px;overflow:hidden}",
       "#carte192 .l-sec h3{margin:0;padding:9px 12px;background:#0a8fd0;color:#fff;font:700 14px/1.2 var(--f-texte);text-transform:none;letter-spacing:0}",
-      "#carte192 .l-q{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 10px;border-top:1px solid #dedcd3}#carte192 .l-q p{flex:1 1 150px;min-width:0;margin:0;font-size:14px;line-height:1.3}#carte192 .l-q p small{display:block;color:#5d5c56;font-size:12px}",
+      "#carte192 .l-q{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 10px;border-top:1px solid #dedcd3}#carte192 .l-q p{flex:1 1 100px;min-width:0;margin:0;font-size:14px;line-height:1.3}#carte192 .l-q p small{display:block;color:#5d5c56;font-size:12px}",
       "#carte192 .l-on{flex:none;width:52px;height:44px;border:2px solid #1d1d1b;border-radius:6px;background:#fff;color:#1d1d1b;font-weight:700;font-size:14px;padding:0;cursor:pointer;touch-action:manipulation}#carte192 .l-on.omb{background:#f6c9bb}#carte192 .l-on[aria-pressed=true]{background:#1c3d8f;border-color:#1c3d8f;color:#fff}",
       "#carte192 .l-q .c-ou{flex:none;width:44px;height:44px;border:8px solid transparent;background-clip:padding-box;box-shadow:none}",
       "#carte192 .c-liste input{display:block;width:100%;min-height:40px;box-sizing:border-box;border:0;border-bottom:1px solid #9a988f;border-radius:0;background:transparent;color:#1c3d8f;font:500 16px/1.25 var(--f-texte);padding:4px 2px;outline:none}#carte192 .c-liste input:focus{border-color:#0a8fd0;background:rgba(10,143,208,.06)}",
@@ -17205,10 +17218,10 @@
     el.addEventListener("input", function (e) { var t = e.target; if (!t || t.tagName !== "INPUT") return; var v = t.value, c = t.getAttribute("data-c");
       if (t.hasAttribute("data-ch")) { K.ch[t.getAttribute("data-ch")] = v; return; }   // v220 : facultatif pour signer
       if (t.hasAttribute("data-t")) K.txt[+t.getAttribute("data-t")] = v; else if (t.hasAttribute("data-p")) { var n = +t.getAttribute("data-p"); K.plan[n] = K.plan[n] || {}; K.plan[n][t.getAttribute("data-k")] = v; }
-      else if (c) K[c] = v;
+      else if (c) { K[c] = v; if (c === "nom") resigner(); }   // un autre nom : la signature n'est plus la bonne (comme la fiche d'inspection)
       if (K.remplie && manque().length) resigner(); majPied(); });
     document.body.appendChild(el);
-    function ouvre() { if (K.ouvert) return; K.ouvert = true; K.face = "int"; chargeImage(); dessine(); el.hidden = false; document.documentElement.classList.add("carte192"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1; if (K.guideur && K.guideur.ouverte) K.guideur.ouverte();   /* v220 */
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); K.face = "int"; chargeImage(); dessine(); el.hidden = false; document.documentElement.classList.add("carte192"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1; if (K.guideur && K.guideur.ouverte) K.guideur.ouverte();   /* v220 */
       try { var f = el.querySelector(".c-feuille"); f.scrollTop = 0; f.scrollLeft = 0; f.focus({ preventScroll: true }); } catch (e) {} }
     function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("carte192"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {} }
     K.ouvre = ouvre; K.ferme = ferme;
@@ -17272,7 +17285,10 @@
     function cle(s, n) { return s + n; }
     function rougesX(sid) { var out = []; SEC.forEach(function (s) { if (sid && s.id !== sid) return; s.L.forEach(function (x) { if (x.r && K.t[cle(s.id, x.n)] === "x") out.push(x.q); }); }); return out; }
     function restants(sid) { return parId[sid].L.filter(function (x) { return !K.t[cle(sid, x.n)]; }); }
-    function marche() { return !!I.partage.groupeMarche; }
+    // DR1500-U : son groupe n'a pas de bouton dans le jeu (inter_groupe.js : « sans objet »). Les verifications apres demarrage restaient fermees et la
+    // fiche ne pouvait jamais etre signee : elles s'ouvrent quand l'avant-demarrage est rempli, sans X rouge (ce que demande aussi le bouton vert).
+    function sansBouton() { return typeof FOREUSE !== "undefined" && FOREUSE.type === "dr"; }
+    function marche() { return !!I.partage.groupeMarche || (sansBouton() && !K.bloque()); }
     // pourquoi le groupe ne peut pas demarrer : "" (il peut), "avant" (verifications avant demarrage incompletes) ou "rouge" (item rouge non conforme)
     K.bloque = function () { if (rougesX().length) return "rouge"; if (restants("av").length) return "avant"; return ""; };
     function manque() { var m = [];
@@ -17337,7 +17353,8 @@
     function marque(v) { return v === "c" ? "✔" : v === "x" ? "X" : ""; }
     function table(s) { var off = s.id === "ap" && !marche() && restants("ap").length === s.L.length;
       return '<div class="f-tab' + (off ? " off" : "") + '" data-sec="' + s.id + '"><div class="f-tete"><span style="grid-column:span 2">' + esc(s.titre) + "</span><i title='Travailleur'>T</i><i title='Superviseur'>S</i></div>" +
-        (off ? '<p class="f-off">Démarre le groupe (bouton vert) pour faire ces vérifications.</p>' : "") +
+        (off ? '<p class="f-off">' + (sansBouton() ? "Termine d’abord les vérifications avant démarrage." : "Démarre le groupe (bouton vert) pour faire ces vérifications.") + "</p>"
+          : s.id === "ap" && sansBouton() ? '<p class="f-off">Dans le jeu, le groupe de la DR1500-U n’a pas de bouton de démarrage : fais ces vérifications comme s’il tournait.</p>' : "") +
         s.L.map(function (x) { var v = K.t[cle(s.id, x.n)] || "";
           return '<div class="f-l' + (x.r ? " r" : "") + '" id="f199-' + s.id + x.n + '"><span>' + x.n + "-</span><p>" + esc(x.q) + (I.ronde && I.ronde.actif && I.ronde.vu(s.id, x.n) ? ' <em class="f-vu">vu en ronde</em>' : "") + '</p><button type="button" class="f-t" data-k="' + s.id + '" data-n="' + x.n + '" data-v="' + v + '" aria-label="' + esc(s.titre) + " " + x.n + ", colonne T (Travailleur) : " + (v === "c" ? "conforme" : v === "x" ? "non conforme" : "vide") + '">' + marque(v) + '</button><span class="f-s" aria-hidden="true"></span></div>'; }).join("") + "</div>"; }
     function dessine() { var f = el.querySelector(".f-feuille"), haut = f ? f.scrollTop : 0, fa = document.activeElement, foc = "";   // v255 : la case cochee garde le focus (clavier)
@@ -17392,11 +17409,11 @@
       if (t.hasAttribute("data-quart")) { if (K.quart === t.getAttribute("data-quart")) return; /* v256 : le quart déjà choisi : la signature reste */ K.quart = t.getAttribute("data-quart"); annuleSignature(); dessine(); return; }
       if (t.hasAttribute("data-conj")) { K.conj = K.conj === t.getAttribute("data-conj") ? "" : t.getAttribute("data-conj"); dessine(); return; }
       var sid = t.getAttribute("data-k"), n = +t.getAttribute("data-n");
-      if (sid === "ap" && !marche() && !K.t[cle(sid, n)] /* v256 : un seul item coche laissait remplir tous les autres groupe arrete ; un item deja rempli se corrige toujours */) { I.message("Les vérifications après démarrage se font groupe en marche.", 4000); return; }
+      if (sid === "ap" && !marche() && !K.t[cle(sid, n)] /* v256 : un seul item coche laissait remplir tous les autres groupe arrete ; un item deja rempli se corrige toujours */) { I.message(sansBouton() ? "Termine d'abord les vérifications avant démarrage." : "Les vérifications après démarrage se font groupe en marche.", 4000); return; }
       coche(sid, n); });
     el.addEventListener("input", function (e) { var t = e.target, c = t && t.getAttribute && t.getAttribute("data-c"); if (!c) return; K[c] = t.value; if (c === "nom" || c === "foreuse") annuleSignature(); majPied(); });
     document.body.appendChild(el);
-    function ouvre() { if (K.ouvert) return; K.ouvert = true; dessine(); el.hidden = false; document.documentElement.classList.add("fiche199"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1;
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); dessine(); el.hidden = false; document.documentElement.classList.add("fiche199"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1;
       try { var f = el.querySelector(".f-feuille"); f.scrollTop = 0; f.focus({ preventScroll: true }); } catch (e) {} }
     function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("fiche199"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {} }
     K.ouvre = ouvre; K.ferme = ferme;
@@ -17445,9 +17462,9 @@
   (function () {
     var V3 = THREE.Vector3, K = { ACTIF: true, POSES: { Carte_travail_v175: [8.12, -1.985], Fiche_inspection_v199: [8.12, -1.335] }, JEU: 0.002, pose: false, bilan: {} };
     try { window.__pochettes220 = K; } catch (e) {} if (!K.ACTIF) return;
-    var fait = false, essais = 0;
+    var fait = false;
     function essaie() { if (fait) return; var C = window.__carteTravail, F = window.__ficheInspection, G = mobiles.groupe;
-      if (!(C && F && G && (C.pose || C.etat === "erreur") && (F.pose || F.etat === "erreur"))) { if (++essais < 400) setTimeout(essaie, 700); return; } fait = true;
+      if (!(C && F && G && (C.pose || C.etat === "erreur") && (F.pose || F.etat === "erreur"))) { setTimeout(essaie, 700); return; } fait = true;   // sans limite, comme la carte et la fiche : le groupe n'arrive qu'au choix de la foreuse, et la video de la premiere page dure 10 min (avant : abandon apres 4 min 40)
       var rc = new THREE.Raycaster(), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0, 0, 1), new V3(1, 0, 0), new V3(0, 1, 0)));
       Object.keys(K.POSES).forEach(function (nom) { var g = scene.getObjectByName(nom), p = K.POSES[nom]; if (!g) { K.bilan[nom] = "absente"; return; }
         g.visible = false; G.o.updateMatrixWorld(true); rc.set(new V3(p[0], 3, p[1]), new V3(0, -1, 0)); rc.far = 4;
@@ -17578,7 +17595,8 @@
     I.inspectionSSE = K; try { window.__inspection252 = K; } catch (e) {} I.etat.inspectionSSE = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
     var R56 = "Fiche d'inspection MA4657056", R78 = "Carte de travail MA4657078";
     // ---- items du formulaire, mot pour mot (fautes comprises) ; p = page, y = [haut, bas] en pixels de l'image recadree ; r = rouge
-    // v = elements de la scene a aller voir ; ref = liens vers des sources deja validees
+    // v = elements de la scene a aller voir ; ref = liens vers des sources deja validees ; inv = question a l'envers : la reponse conforme est « Non » ;
+    // abs = element qui n'est pas (ou pas au complet) dans la place de travail virtuelle : « Non » n'y est pas une fausse alerte, l'item sort du compte
     var SEC = [
       { t: "Environnement (Accès et Site de forage)", L: [
         { id: "e1", p: 1, y: [519, 582], q: "Propreté de la foreuse et de la place de travail", ref: [R78 + ", question 10 : « Est-ce que l’état et la propreté des lieux sont satisfaisants? »", R56 + ", avant démarrage 2 : « Éliminer toutes sources d’incendie (surplus d’huile, guenilles, carton) »"] },
@@ -17593,7 +17611,7 @@
         { id: "s2", p: 1, y: [1103, 1165], q: "Barricade (ruban) jaune et lumières clignotantes", v: ["Entree_s00_001"], ref: [R78 + ", question 1 : « Est-ce que j’ai besoin de délimiter ma zone de travail? »", "Barricade de l’entrée : procédure PRO-DD-ST-003, p. 1"] }] },
       { t: "Entreposage de Lubrifiant:", L: [
         { id: "l1", p: 1, y: [1227, 1288], q: "Contenants de lubrifiants entreposés correctementt et dans un bac de rétention adéquat avec affiche 100 litres maximum", v: ["Piece_bacHuile"], ref: [R56 + ", avant démarrage 12 : « Trousse de déversement et bac de rétention (100 litres max) »"] },
-        { id: "l2", p: 1, y: [1288, 1350], q: "Signe de fuite? (rapporter au Dép. Environ.)", v: ["Groupe_hydraulique"], ref: [R56 + ", avant démarrage 7 : « Vérifier présence de fuites » ; après démarrage 1 : « Inspection visuelle des fuites »"] },
+        { id: "l2", p: 1, y: [1288, 1350], inv: 1, q: "Signe de fuite? (rapporter au Dép. Environ.)", v: ["Groupe_hydraulique"], ref: [R56 + ", avant démarrage 7 : « Vérifier présence de fuites » ; après démarrage 1 : « Inspection visuelle des fuites »"] },
         { id: "l3", p: 1, y: [1350, 1412], q: "Kit de déversement d'urgence présent et complet", v: ["Piece_trousseZenith"], ref: [R56 + ", avant démarrage 12 : « Trousse de déversement et bac de rétention (100 litres max) »"] }] },
       { t: "EPI de l'équipe / Sécurité", L: [
         { id: "p1", p: 1, y: [1500, 1562], q: "Casque de protection", ref: [R78 + ", question 7 : « ... les outils / équipements / élingues / échelles / EPI appropriés et sont-ils en bon état? »"] },
@@ -17608,13 +17626,13 @@
         { id: "m4", p: 1, y: [2085, 2147], q: "Aucune surface glissante", ref: [R78 + ", question 10 (état et propreté des lieux)"] },
         { id: "m5", p: 1, y: [2147, 2208], q: "Éclairage suffisant (minimum 2 lumières)", ref: ["Le formulaire fixe le minimum : 2 lumières"] }] },
       { t: "Équipement d'urgence / Prévention des Incendies", L: [
-        { id: "u1", p: 1, y: [2295, 2357], q: "Détecteur de gaz positionné selon exigences (au trou, entre mât et contrôles)", ref: [R78 + ", question 15 : ventilation conforme (« absence de gaz »)", R78 + ", couverture : « Numéro du détecteur de gaz »"] },
-        { id: "u2", p: 1, y: [2357, 2418], q: "Extincteurs accéssibles et bien dégagés (2 par foreuse )", v: ["Poste_secours_15"], ref: [R56 + ", avant démarrage 11 (item rouge) : « Vérifier extincteur (2) (goupille, scellé, indicateur, fiche d'inspection) 1 en bon état »", R78 + ", question 19 : « Quel est l’endrois de l’extincteur le plus près? »"] },
+        { id: "u1", p: 1, y: [2295, 2357], abs: "Pas de détecteur de gaz dans cette place de travail virtuelle.", q: "Détecteur de gaz positionné selon exigences (au trou, entre mât et contrôles)", ref: [R78 + ", question 15 : ventilation conforme (« absence de gaz »)", R78 + ", couverture : « Numéro du détecteur de gaz »"] },
+        { id: "u2", p: 1, y: [2357, 2418], abs: "Un seul extincteur est montré dans cette place de travail virtuelle.", q: "Extincteurs accéssibles et bien dégagés (2 par foreuse )", v: ["Poste_secours_15"], ref: [R56 + ", avant démarrage 11 (item rouge) : « Vérifier extincteur (2) (goupille, scellé, indicateur, fiche d'inspection) 1 en bon état »", R78 + ", question 19 : « Quel est l’endrois de l’extincteur le plus près? »"] },
         { id: "u3", p: 1, y: [2418, 2480], q: "Bon état des extincteurs et dates", v: ["Poste_secours_15"], ref: [R56 + ", avant démarrage 11 (item rouge) : goupille, scellé, indicateur, fiche d'inspection"] },
         { id: "u4", p: 1, y: [2480, 2542], q: "Connaissance de la proximité d'un refuge, tente de survie ou autosauveteur", ref: [R78 + ", question 18 : « Quel est l’endroit du refuge le plus près? »"] },
         { id: "u5", p: 2, y: [17, 79], q: "Accès facile au matériel d'urgence (trousse premier soins) et eye wash (2X)", v: ["Poste_secours_4"], ref: [R56 + ", avant démarrage 13 : « Trousse de premiers soins et bouteille lave-yeux »"] },
         { id: "u6", p: 2, y: [79, 141], q: "Trousse d'urgence avec sceau", ref: [] },
-        { id: "u7", p: 2, y: [141, 202], q: "Boîte de cadenassage complète (procédures, cadenas série, sceau, étiquettes, status)", ref: [R56 + ", avant démarrage 25 : « Boîte de cadenassage »"] },
+        { id: "u7", p: 2, y: [141, 202], abs: "Pas de boîte de cadenassage dans cette place de travail virtuelle.", q: "Boîte de cadenassage complète (procédures, cadenas série, sceau, étiquettes, status)", ref: [R56 + ", avant démarrage 25 : « Boîte de cadenassage »"] },
         { id: "u8", p: 2, y: [202, 264], q: "Appareils de protection respiratoire en nombre suffisantet travailleurs formés", r: 1, ref: [] }] },
       { t: "Équipement", L: [
         { id: "q1", p: 2, y: [364, 426], q: "Bouton d'arrêt d'urgence (Power Pack 600v )   (test)", r: 1, v: ["Groupe_hydraulique"], ref: [R56 + ", après démarrage 6 (item rouge) : « Vérifier fonctionnement des arrêts d'urgence »"] },
@@ -17625,7 +17643,7 @@
         { id: "q6", p: 2, y: [673, 735], q: "État général de l'unité de pompage (tub, pompe, etc.)", v: ["Piece_tubeEau"], ref: [R56 + ", avant démarrage 8, 9, 10 : huile de la pompe à eau, régulateur de pression (pop valve), flotte du réservoir ; après démarrage 8 : bruits de la pompe à eau"] },
         { id: "q7", p: 2, y: [735, 797], q: "Toutes les parties en rotation sont protégées par des gardes", v: ["Groupe_hydraulique"], ref: [R56 + ", avant démarrage 3 : « Garde sur powerpack en place »"] },
         { id: "q8", p: 2, y: [797, 858], q: "Reflex, Surveytech, Willy Waller etc... bien rangés", ref: [] },
-        { id: "q9", p: 2, y: [858, 920], q: "Échelle disponible et attachée", ref: [R78 + ", question 7 (outils / équipements / élingues / échelles / EPI)"] },
+        { id: "q9", p: 2, y: [858, 920], abs: "Pas d’échelle dans cette place de travail virtuelle.", q: "Échelle disponible et attachée", ref: [R78 + ", question 7 (outils / équipements / élingues / échelles / EPI)"] },
         { id: "q10", p: 2, y: [920, 982], q: "Outils propres et en bonne condition et bien rangés", v: ["Piece_rackOutils"], ref: [R78 + ", question 7 (outils / équipements en bon état)"] },
         { id: "q11", p: 2, y: [982, 1044], q: "Câble 600 V bien accroché et ne touche à rien qui pourrait l'endommager", v: ["Coupleur_600V"], ref: [R56 + ", avant démarrage 4 (item rouge) : « État du panneau et du câble électrique 600 V »"] },
         { id: "q12", p: 2, y: [1044, 1105], q: "Le cable-carottier (wireline) en bonne condition, pas de brins libres", ref: [R56 + ", avant démarrage 19 : « État du câble carottier et garde en place »"] },
@@ -17635,16 +17653,18 @@
         { id: "q16", p: 2, y: [1290, 1352], q: "Clôtures et porte minmum 6 pieds minimum", v: ["Cloture_cage001"], ref: [R56 + ", avant démarrage 14 : « État des clôtures et de la porte (aucune ouverture dans la clôture) »"] }] }];
     var ITEMS = [], parId = {}; SEC.forEach(function (s) { s.L.forEach(function (x) { x.sec = s.t; ITEMS.push(x); parId[x.id] = x; }); }); K.ITEMS = ITEMS;
     // ---- erreurs qu'on peut montrer dans la scene sans rien inventer : un element reel est retire (rendu invisible), puis remis
+    // pq = pourquoi, faire = quoi faire, dits apres la reponse. Tires du formulaire SSE, de la fiche MA4657056 (avant demarrage 2, 11 a 14 ; apres
+    // demarrage 5 et 7) et de la carte MA4657078 (question 1) : aucun chiffre ni consigne ajoutes
     var ERREURS = [
-      { id: "lampes", item: "s2", cache: ["Entree_s00_020", "Entree_s00_026"], dit: "Les deux lumières clignotantes de la barricade de l’entrée ne sont pas en place." },
-      { id: "affiche100", item: "l1", horsTirage: true /* v255 : collee cote tub (22 cm de jeu), on ne peut pas la lire de l'allee ; a remettre si elle change de face */, cache: ["chaudieres-5-gal_bac-affiche"], dit: "Le bac de rétention des chaudières d’huile n’a plus son affiche « 100 litres maximum »." },
-      { id: "zenith", item: "l3", cache: ["Piece_trousseZenith"], dit: "La trousse de déversement (baril Zenith, galerie près de la palette) n’est pas là." },
-      { id: "poubelle", item: "e7", cache: ["Piece_poubelle"], dit: "Pas de poubelle avec couvercle dans la place de travail." },
-      { id: "interverrou", item: "s1", cache: ["Affiche_Important_Interverrouillage"], dit: "L’affiche « Important : interverrouillage » manque sur la porte de la cage." },
-      { id: "extincteur", item: "u3", cache: ["Poste_secours_18", "Poste_secours_24", "Poste_secours_25", "Poste_secours_26", "Poste_secours_27"], dit: "L’extincteur du poste de secours n’a ni manomètre (indicateur) ni étiquette d’inspection (dates)." },
-      { id: "trousse", item: "u5", cache: ["Poste_secours_4", "Poste_secours_5", "Poste_secours_6", "Poste_secours_7", "Poste_secours_8", "Poste_secours_9", "Poste_secours_10", "Poste_secours_11", "Poste_secours_12"], dit: "La trousse de premiers soins et les bouteilles lave-yeux manquent au poste de secours." },
-      { id: "pullcord", item: "q3", cache: ["Arret_urgence_cable_v185"], dit: "L’arrêt d’urgence à câble (pull corde) le long du mât n’est pas installé. Item rouge : arrêt des travaux immédiat." },
-      { id: "cloture", item: "q16", cache: ["Cloture_cage001"], dit: "Les panneaux de clôture de la cage, de chaque côté de la porte, ne sont pas en place : la cage est ouverte." }];
+      { id: "lampes", item: "s2", cache: ["Entree_s00_020", "Entree_s00_026"], dit: "Les deux lumières clignotantes de la barricade de l’entrée ne sont pas en place.", pq: "La zone de travail doit être délimitée : sans lumières, la barricade se voit mal.", faire: "Remets les deux lumières clignotantes avec le ruban jaune." },
+      { id: "affiche100", item: "l1", horsTirage: true /* v255 : collee cote tub (22 cm de jeu), on ne peut pas la lire de l'allee ; a remettre si elle change de face */, cache: ["chaudieres-5-gal_bac-affiche"], dit: "Le bac de rétention des chaudières d’huile n’a plus son affiche « 100 litres maximum ».", pq: "Le bac de rétention est limité à 100 litres.", faire: "Fais remettre l’affiche." },
+      { id: "zenith", item: "l3", cache: ["Piece_trousseZenith"], dit: "La trousse de déversement (baril Zenith, galerie près de la palette) n’est pas là.", pq: "Sans elle, une fuite d’huile ne peut pas être ramassée tout de suite.", faire: "Fais apporter une trousse complète avant de démarrer." },
+      { id: "poubelle", item: "e7", cache: ["Piece_poubelle"], dit: "Pas de poubelle avec couvercle dans la place de travail.", pq: "Guenilles, carton et surplus d’huile sont des sources d’incendie.", faire: "Mets une poubelle et garde le couvercle fermé." },
+      { id: "interverrou", item: "s1", cache: ["Affiche_Important_Interverrouillage"], dit: "L’affiche « Important : interverrouillage » manque sur la porte de la cage.", pq: "Elle rappelle que la porte ouverte coupe la rotation.", faire: "Fais remettre l’affiche, puis fais l’essai de l’interlock." },
+      { id: "extincteur", item: "u3", cache: ["Poste_secours_18", "Poste_secours_24", "Poste_secours_25", "Poste_secours_26", "Poste_secours_27"], dit: "L’extincteur du poste de secours n’a ni manomètre (indicateur) ni étiquette d’inspection (dates).", pq: "Rien ne dit s’il est en état de servir.", faire: "C’est un item rouge de la fiche d’inspection : arrêt des travaux et appel au superviseur." },
+      { id: "trousse", item: "u5", cache: ["Poste_secours_4", "Poste_secours_5", "Poste_secours_6", "Poste_secours_7", "Poste_secours_8", "Poste_secours_9", "Poste_secours_10", "Poste_secours_11", "Poste_secours_12"], dit: "La trousse de premiers soins et les bouteilles lave-yeux manquent au poste de secours.", pq: "En cas de blessure ou d’éclaboussure dans les yeux, il les faut tout de suite.", faire: "Fais-les remettre au poste de secours avant de démarrer." },
+      { id: "pullcord", item: "q3", cache: ["Arret_urgence_cable_v185"], dit: "L’arrêt d’urgence à câble (pull corde) le long du mât n’est pas installé. Item rouge : arrêt des travaux immédiat.", pq: "Sans lui, on ne peut pas arrêter la foreuse à partir du mât.", faire: "Arrête les travaux et appelle le superviseur." },
+      { id: "cloture", item: "q16", cache: ["Cloture_cage001"], dit: "Les panneaux de clôture de la cage, de chaque côté de la porte, ne sont pas en place : la cage est ouverte.", pq: "Par l’ouverture, quelqu’un peut s’approcher des pièces qui tournent.", faire: "Remets les panneaux avant de démarrer : aucune ouverture dans la clôture." }];
     K.ERREURS = ERREURS;
 
     // ---- grille de l'image (pixels de l'image recadree de 1930 de large ; page 1 : 2560 de haut, page 2 : 1660)
@@ -17707,13 +17727,14 @@
       "#jeu253 .j-sec{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#b8c2cc}",
       "#jeu253 .j-q{display:block;font-weight:700;font-size:16px;margin:2px 0 6px}#jeu253 .j-q.r{color:#ff6b6b}",
       "#jeu253 .j-etat{color:#9cc6ff;font-size:13px;margin:0 0 8px}",
-      "#jeu253 .j-rep{display:flex;gap:8px}#jeu253 .j-rep button{flex:1;border:0;border-radius:10px;padding:12px 8px;font-weight:700;font-size:15px;cursor:pointer;background:#1f9b48;color:#fff}#jeu253 .j-rep button.n{background:#d4202a}#jeu253 .j-rep button:disabled{opacity:.35;cursor:default}",
-      "#jeu253 .j-ret{padding:10px 12px;border-radius:10px;margin:0 0 8px;font-size:14px}#jeu253 .j-ret.ok{background:rgba(31,155,72,.22);border:1px solid #1f9b48}#jeu253 .j-ret.ko{background:rgba(212,32,42,.22);border:1px solid #d4202a}#jeu253 .j-ret b{display:block;font-size:16px;margin-bottom:2px}",
+      "#jeu253 .j-rep{display:flex;gap:8px}#jeu253 .j-rep button{flex:1;border:0;border-radius:10px;padding:12px 8px;font-weight:700;font-size:15px;cursor:pointer;background:#17803b;color:#fff}#jeu253 .j-rep button.n{background:#d4202a}#jeu253 .j-rep button:disabled{opacity:.35;cursor:default}",
+      "#jeu253 .j-ret{padding:10px 12px;border-radius:10px;margin:0 0 8px;font-size:14px}#jeu253 .j-ret.ok{background:rgba(31,155,72,.22);border:1px solid #1f9b48}#jeu253 .j-ret.ko{background:rgba(212,32,42,.22);border:1px solid #d4202a}#jeu253 .j-ret b{display:block;font-size:16px;margin-bottom:2px}#jeu253 .j-ret p{margin:6px 0 0}#jeu253 .j-ret p b{display:inline;font-size:inherit;margin:0}",
       "#jeu253 .j-suiv{width:100%;border:0;border-radius:10px;padding:12px;background:#f2b705;color:#14171a;font-weight:700;font-size:15px;cursor:pointer}#jeu253 .j-suiv.gris{background:rgba(255,255,255,.14);color:#fff}",
       "#jeu253 details{margin-top:8px}#jeu253 summary{cursor:pointer;color:#9cc6ff;font-size:13px}#jeu253 details ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:#dfe6ec}#jeu253 details li{margin:3px 0}",
       "#jeu253 .j-gain{position:absolute;right:18px;top:-10px;font-weight:800;font-size:24px;pointer-events:none;animation:j253g 1.3s ease-out forwards}#jeu253 .j-gain.ok{color:#f2b705}#jeu253 .j-gain.ko{color:#ff6b6b}@keyframes j253g{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-34px)}}",
+      "@media (max-height:520px){#jeu253{max-height:calc(100% - 16px);overflow:auto}}",   // telephone couche : la reponse expliquee tient dans l'ecran
       "#jeu253.fin{max-height:calc(100% - 90px);overflow:auto}#jeu253 .j-fin h3{margin:4px 0 2px;font:700 20px/1.2 var(--f-titre,system-ui);text-transform:uppercase}#jeu253 .j-et{font-size:30px;color:#f2b705;letter-spacing:4px}#jeu253 .j-et s{text-decoration:none;color:rgba(255,255,255,.2)}",
-      "#jeu253 .j-fin ul{list-style:none;margin:8px 0;padding:0}#jeu253 .j-fin li{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:13px}#jeu253 .j-fin li i{font-style:normal;font-weight:700;width:18px;flex:none}#jeu253 .j-fin li.ok i{color:#4cd07d}#jeu253 .j-fin li.ko i{color:#ff6b6b}#jeu253 .j-fin li em{font-style:normal;margin-left:auto;flex:none;color:#f2b705;font-weight:700}#jeu253 .j-fin li small{display:block;color:#b8c2cc}",
+      "#jeu253 .j-fin ul{list-style:none;margin:8px 0;padding:0}#jeu253 .j-fin li{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:15px}#jeu253 .j-fin li i{font-style:normal;font-weight:700;width:18px;flex:none}#jeu253 .j-fin li.ok i{color:#4cd07d}#jeu253 .j-fin li.ko i{color:#ff6b6b}#jeu253 .j-fin li em{font-style:normal;margin-left:auto;flex:none;color:#f2b705;font-weight:700}#jeu253 .j-fin li small{display:block;color:#b8c2cc;font-size:14px;line-height:1.35;margin-top:2px}",
       "#jeu253 .j-bs{display:flex;gap:8px;flex-wrap:wrap}#jeu253 .j-bs button{flex:1 1 120px}",
       "#insp252 .s-ban{margin:0 0 8px;padding:10px 60px 10px 14px;border-radius:4px;background:#f2b705;color:#14171a;font-weight:600;font-size:15px}",
       "#insp252 .s-ban b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}",
@@ -17727,7 +17748,8 @@
       "#insp252 .s-volet[hidden]{display:none}",
       "#insp252 .v-tete{display:flex;gap:10px;align-items:flex-start}#insp252 .v-tete p{flex:1;margin:0}",
       "#insp252 .v-sec{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6b6a64}",
-      "#insp252 .v-q{font-weight:700;font-size:16px}#insp252 .v-q.r{color:#fff;background:#e00;padding:2px 6px;border-radius:3px;display:inline}",
+      "#insp252 .v-abs{margin:10px 0 0;padding:8px 12px;border-radius:4px;background:#ece9dd;color:#3a3a36;font-size:14px}",
+      "#insp252 .v-q{font-weight:700;font-size:16px}#insp252 .v-q.r{color:#fff;background:#e00;padding:2px 6px;border-radius:3px;display:inline-block;margin-top:4px}",
       "#insp252 .v-f{border:0;background:rgba(29,29,27,.1);color:#1d1d1b;border-radius:50%;width:36px;height:36px;font-size:22px;line-height:1;cursor:pointer;flex:none;padding:0}",
       "#insp252 .v-cor input{accent-color:#1c3d8f;-webkit-appearance:checkbox;appearance:auto;background:#fff;border:1px solid #1d1d1b}",
       "#insp252 .v-rep{display:flex;gap:8px;margin:10px 0 8px;flex-wrap:wrap}",
@@ -17759,6 +17781,8 @@
       "#guide252 .g-t{position:absolute;left:0;top:0;white-space:nowrap;padding:5px 9px;border:1px solid rgba(255,255,255,.28);border-radius:10px;background:rgba(14,16,20,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#guide252 .g-t em{font-style:normal;color:#9cc6ff}",
       "#guide252 .g-x{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(14,16,20,.62);color:#fff;font:600 13px/1 var(--f-texte,system-ui),sans-serif;padding:9px 14px;cursor:pointer;box-shadow:none;text-transform:none;letter-spacing:0}",
       "html.insp252 #guide252,html.carte192 #guide252,html.fiche199 #guide252{visibility:hidden}",
+      "html.insp252 #inter-aide,html.carte192 #inter-aide,html.fiche199 #inter-aide{z-index:66!important}",   // les messages se lisent par-dessus le formulaire ouvert (ils partaient derriere)
+      "html:is(.insp252,.carte192,.fiche199) body #inter-aide#inter-aide{background:#14171b!important;color:#fff!important}",   // fond plein : le texte du formulaire se voyait au travers
       "@media (max-width:699px){#guide252 .g-x{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;bottom:max(70px,calc(env(safe-area-inset-bottom) + 56px))}}"].join("\n");
     document.head.appendChild(st);
 
@@ -17788,7 +17812,7 @@
         s.L.forEach(function (x) { var R = K.res && K.res.items[x.id];
           h += '<div class="l-it' + (K.sel === x.id ? " sel" : "") + '" data-li="' + x.id + '"><button type="button" class="l-t' + (x.r ? " r" : "") + '" data-l="' + x.id + '">' + (R ? '<i class="' + R + '">' + (R === "ok" ? "✓" : "!") + "</i>" : "") + esc(x.q) +
             (K.act[x.id] ? "<small>Action : " + esc(K.act[x.id]) + "</small>" : "") + "</button>" +
-            '<button type="button" class="l-on o" data-q="' + x.id + '" data-v="o" aria-pressed="' + (K.rep[x.id] === "o") + '">Oui</button><button type="button" class="l-on n" data-q="' + x.id + '" data-v="n" aria-pressed="' + (K.rep[x.id] === "n") + '">Non</button></div>'; });
+            '<button type="button" class="l-on ' + (x.inv ? "n" : "o") + '" data-q="' + x.id + '" data-v="o" aria-pressed="' + (K.rep[x.id] === "o") + '">Oui</button><button type="button" class="l-on ' + (x.inv ? "o" : "n") + '" data-q="' + x.id + '" data-v="n" aria-pressed="' + (K.rep[x.id] === "n") + '">Non</button></div>'; });
         h += "</div>"; });
       return h + '<div class="l-sec"><h3>Commentaires</h3><div class="l-com"><textarea data-k="com" maxlength="400" aria-label="Commentaires généraux">' + esc(K.com) + "</textarea></div></div><p style=\"color:#b8c2cc;font-size:12px;margin:0\">Items en rouge non conformes = arrêt des travaux immédiat (formulaire). « Vue formulaire » montre la page originale.</p></div>"; }
     function banniere() { var S = K.sit; if (!S) return "";
@@ -17796,7 +17820,7 @@
         ? "Un inspecteur a rempli cette fiche, mais il a laissé passer " + S.err.length + " erreurs. Fais le tour de la place de travail, trouve-les, change sa réponse pour Non et écris l’action requise."
         : S.err.length + " erreurs ont été placées dans la place de travail. Fais le tour, coche Non aux items non conformes et écris l’action requise.") + "</p>"; }
     function dessine() { var f0 = el.querySelector(".s-feuille"), sy = f0 ? f0.scrollTop : 0, sx = f0 ? f0.scrollLeft : 0;
-      if (K.vueListe === undefined) K.vueListe = innerWidth < 700;   // v253 : liste par defaut sur telephone
+      if (K.vueListe === undefined) K.vueListe = innerWidth < 700 || doigt;   // v253 : liste par defaut sur telephone ; au doigt sur tablette aussi (cases de 17 x 23 px sur la page imprimee)
       el.innerHTML = '<div class="s-feuille" tabindex="-1"><div class="s-haut"><h2>Inspection SSE des foreuses (février 2025)</h2><button type="button" class="s-vue" data-b="vue">' + (K.vueListe ? "Vue formulaire" : "Vue liste") +
         '</button><button type="button" class="s-x" data-b="ferme" aria-label="Fermer le formulaire">×</button></div>' + banniere() +
         (K.vueListe ? liste() : '<div class="s-pages"><div class="s-page p1"' + fond(1) + ">" + page(1) + '</div><div class="s-page p2"' + fond(2) + ">" + page(2) + "</div></div>") +
@@ -17807,22 +17831,23 @@
     function nRep() { return ITEMS.filter(function (x) { return K.rep[x.id]; }).length; }
     function majPied() { var r = el.querySelector(".s-reste"); if (!r) return; var n = nRep(), rouges = ITEMS.filter(function (x) { return x.r && K.rep[x.id] === "n"; });
       r.innerHTML = rouges.length ? '<b style="color:#ff6b6b">Item rouge non conforme : arrêt des travaux immédiat.</b> ' : "";
-      r.innerHTML += esc(n + " items sur " + ITEMS.length + " répondus. Touche une ligne pour la remplir et voir le complément d’information."); }
+      r.innerHTML += esc(n + (n > 1 ? " items sur " : " item sur ") + ITEMS.length + (n > 1 ? " répondus" : " répondu") + ". Touche une ligne pour la remplir et voir le complément d’information."); }
 
     // ---- volet d'une ligne
     function volet() { return el.querySelector(".s-volet"); }
     function montre(v) { K.vue = v; var V = volet(); if (!V) return; var Fe = el.querySelector(".s-feuille"); if (Fe) Fe.classList.toggle("v-ouvert", !!v); if (!v) { V.hidden = true; V.innerHTML = ""; return; } V.hidden = false;
       if (v === "choix") { V.innerHTML = '<div class="v-tete"><p><span class="v-sec">Situation fictive</span><span class="v-q">Choisis l’exercice</span></p><button type="button" class="v-f" data-b="vferme" aria-label="Fermer">×</button></div>' +
           '<div class="v-choix" style="margin-top:10px"><button type="button" data-b="jeu"><b>Jeu guidé, avec points</b>La flèche te mène item par item ; à chaque endroit, conforme ou non? 3 erreurs sont cachées.</button><button type="button" data-b="sit" data-m="vierge"><b>Trouver les erreurs</b>3 erreurs sont placées au hasard dans la place de travail. Fiche vierge : à toi de l’inspecter.</button>' +
-          '<button type="button" data-b="sit" data-m="corrige"><b>Corriger la fiche d’un inspecteur</b>La fiche est déjà remplie, tout à « Oui ». Trouve les 3 erreurs qu’il a laissé passer.</button></div>'; return; }
+          '<button type="button" data-b="sit" data-m="corrige"><b>Corriger la fiche d’un inspecteur</b>La fiche est déjà remplie : tout est coché conforme. Trouve les 3 erreurs qu’il a laissé passer.</button></div>'; return; }
       if (v === "bilan") { V.innerHTML = bilanHtml(); return; }
       var x = parId[v]; if (!x) { montre(null); return; }
       var h = '<div class="v-tete"><p><span class="v-sec">' + esc(x.sec) + '</span><span class="v-q' + (x.r ? " r" : "") + '">' + esc(x.q) + '</span></p><button type="button" class="v-f" data-b="vferme" aria-label="Fermer le volet">×</button></div>';
-      h += '<div class="v-rep"><button type="button" class="o" data-q="' + x.id + '" data-v="o" aria-pressed="' + (K.rep[x.id] === "o") + '">Oui (conforme)</button><button type="button" class="n" data-q="' + x.id + '" data-v="n" aria-pressed="' + (K.rep[x.id] === "n") + '">Non</button></div>';
+      h += '<div class="v-rep"><button type="button" class="' + (x.inv ? "n" : "o") + '" data-q="' + x.id + '" data-v="o" aria-pressed="' + (K.rep[x.id] === "o") + '">Oui' + (x.inv ? "" : " (conforme)") + '</button><button type="button" class="' + (x.inv ? "o" : "n") + '" data-q="' + x.id + '" data-v="n" aria-pressed="' + (K.rep[x.id] === "n") + '">Non' + (x.inv ? " (conforme)" : "") + '</button></div>';
       h += '<div class="v-ch"><label class="large">Action(s) requise(s)<input type="text" data-a="' + x.id + '" maxlength="140" value="' + esc(K.act[x.id]) + '"></label>' +
         '<label>Resp.<input type="text" data-r="' + x.id + '" maxlength="30" value="' + esc(K.resp[x.id]) + '"></label><label>Échéance<input type="text" data-h="' + x.id + '" maxlength="12" value="' + esc(K.ech[x.id]) + '"></label>' +
         '<label class="v-cor large"><input type="checkbox" data-c="' + x.id + '"' + (K.cor[x.id] ? " checked" : "") + "> Corrigée</label></div>";
       if (x.r) h += '<p class="v-rouge">Item rouge : non conforme = arrêt des travaux immédiat (formulaire).</p>';
+      if (x.abs) h += '<p class="v-abs"><b>Pas visible ici.</b> ' + esc(x.abs) + " Sur le terrain, vérifie-le.</p>";
       h += '<div class="v-info"><h3>Complément d’information</h3>' + (x.ref.length ? "<ul>" + x.ref.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" : "<p style=\"margin:0\">Le formulaire seulement : aucune autre source validée dans le jeu pour cet item.</p>") +
         (cibles(x).length && !JEU.on ? '<button type="button" class="v-voir" data-b="voir" data-l="' + x.id + '">Voir dans la place de travail</button>' : "") + "</div>";
       V.innerHTML = h; }
@@ -17836,7 +17861,7 @@
 
     // ---- situation fictive
     var caches = [];
-    function objet(n) { return scene.getObjectByName(n); }
+    function objet(n) { return scene.getObjectByName(n) || (n === "Groupe_hydraulique" ? scene.getObjectByName("Groupe_DR1500U") : null); }   // le groupe de la DR porte un autre nom
     // v255 : seulement les elements presents et visibles (autre foreuse, piece pas encore chargee : l'erreur aurait ete introuvable)
     function placable(e) { return e.cache.some(function (n) { var q = objet(n); return !!q && I.vu(q); }); }
     // v255 : la fiche que le joueur a remplie est mise de cote pendant une partie ou une situation, puis rendue (elle etait effacee sans avertir)
@@ -17850,21 +17875,22 @@
     function demarreSit(mode, ids) { if (JEU.on || JEU.fin) JEU.quitte(true); finSit(true); seulMode(); meDeCote(); efface(true); var err = ids ? ids.map(function (i) { return ERREURS.filter(function (e) { return e.id === i; })[0]; }).filter(Boolean) : tire(3);
       err.forEach(function (e) { e.cache.forEach(function (n) { var o = objet(n); if (o && o.visible) { o.visible = false; caches.push(o); } }); });
       K.sit = { mode: mode, err: err, debut: Date.now() }; K.res = null; K.bilan.situations = (K.bilan.situations || 0) + 1;
-      if (mode === "corrige") { ITEMS.forEach(function (x) { K.rep[x.id] = "o"; }); K.ent.insp1 = "Inspecteur (situation fictive)"; K.ent.date = new Date().toLocaleDateString("fr-CA"); K.ent.noFor = (FOREUSE.TYPES[FOREUSE.type] || FOREUSE.TYPES.stm).nom; }
+      if (mode === "corrige") { ITEMS.forEach(function (x) { K.rep[x.id] = x.inv ? "n" : "o"; }); K.ent.insp1 = "Inspecteur (situation fictive)"; K.ent.date = new Date().toLocaleDateString("fr-CA"); K.ent.noFor = (FOREUSE.TYPES[FOREUSE.type] || FOREUSE.TYPES.stm).nom; }
       K.vue = null; dessine(); var f = el.querySelector(".s-feuille"); if (f) f.scrollTop = 0;
       I.message("Situation fictive : " + err.length + " erreurs dans la place de travail. Ferme le formulaire et fais le tour.", 5000); return err.map(function (e) { return e.id; }); }
     function finSit(silence) { caches.forEach(function (o) { o.visible = true; }); caches = []; if (!K.sit) return; K.sit = null; K.res = null; G.arrete(); rendFiche(); if (!silence) { K.vue = null; dessine(); } }
-    function verifie() { var S = K.sit; if (!S) return null; var R = { items: {}, trouvees: [], manquees: [], autres: [] }, vises = {};
+    function verifie() { var S = K.sit; if (!S) return null; var R = { items: {}, trouvees: [], manquees: [], autres: [], absents: [] }, vises = {};
       S.err.forEach(function (e) { vises[e.item] = true; if (K.rep[e.item] === "n") { R.trouvees.push(e); R.items[e.item] = "ok"; } else { R.manquees.push(e); R.items[e.item] = "ko"; } });
-      ITEMS.forEach(function (x) { if (!vises[x.id] && K.rep[x.id] === "n") R.autres.push(x); });
+      ITEMS.forEach(function (x) { if (!vises[x.id] && K.rep[x.id] === (x.inv ? "o" : "n")) (x.abs ? R.absents : R.autres).push(x); });
       R.sansAction = R.trouvees.filter(function (e) { return !(K.act[e.item] || "").trim(); }).map(function (e) { return e.item; });
       K.res = R; K.bilan.dernier = { trouvees: R.trouvees.length, sur: S.err.length, autres: R.autres.length }; K.vue = "bilan"; dessine(); return K.bilan.dernier; }
     function bilanHtml() { var R = K.res, S = K.sit; if (!R || !S) return "";
       var h = '<div class="v-bilan"><div class="v-tete"><p><span class="v-sec">Situation fictive</span></p><button type="button" class="v-f" data-b="vferme" aria-label="Fermer le bilan">×</button></div><h3>' + R.trouvees.length + " erreur" + (R.trouvees.length > 1 ? "s" : "") + " trouvée" + (R.trouvees.length > 1 ? "s" : "") + " sur " + S.err.length + "</h3><ul>";
       S.err.forEach(function (e) { var x = parId[e.item], ok = R.items[e.item] === "ok";
-        h += '<li class="' + (ok ? "ok" : "ko") + '"><i>' + (ok ? "✓" : "✕") + "</i><div><b>" + esc(x.q) + "</b><small>" + esc(e.dit) + (ok && R.sansAction.indexOf(e.item) >= 0 ? " Écris aussi l’action requise." : "") + "</small></div>" +
+        h += '<li class="' + (ok ? "ok" : "ko") + '"><i>' + (ok ? "✓" : "✕") + "</i><div><b>" + esc(x.q) + "</b><small>" + esc(e.dit + " Pourquoi : " + e.pq + " Quoi faire : " + e.faire) + (ok && R.sansAction.indexOf(e.item) >= 0 ? " Écris aussi l’action requise." : "") + "</small></div>" +
           (ok ? "" : '<button type="button" data-b="voir" data-l="' + e.item + '">Aller voir</button>') + "</li>"; });
-      R.autres.forEach(function (x) { h += '<li class="neutre"><i>?</i><div><b>' + esc(x.q) + "</b><small>Coché Non, mais aucune erreur n’a été placée là dans cette situation. Si tu as vu un vrai problème, écris-le dans les commentaires.</small></div></li>"; });
+      R.autres.forEach(function (x) { h += '<li class="neutre"><i>?</i><div><b>' + esc(x.q) + "</b><small>Coché " + (x.inv ? "Oui" : "Non") + ", mais aucune erreur n’a été placée là dans cette situation. Si tu as vu un vrai problème, écris-le dans les commentaires.</small></div></li>"; });
+      R.absents.forEach(function (x) { h += '<li class="neutre"><i>–</i><div><b>' + esc(x.q) + "</b><small>" + esc(x.abs) + " Ta réponse ne compte pas ici. Sur le terrain, vérifie-le.</small></div></li>"; });
       h += "</ul>"; if (R.trouvees.some(function (e) { return parId[e.item].r; })) h += '<p class="v-rouge">Item rouge trouvé non conforme : arrêt des travaux immédiat.</p>';
       return h + "</div>"; }
     function efface(silence) { if (!K.sit) K.res = null; K.rep = {}; K.act = {}; K.resp = {}; K.ech = {}; K.cor = {}; K.ent = {}; K.com = ""; K.sel = null; if (!silence) { K.fictif = false;  K.vue = null; dessine(); } }
@@ -17876,7 +17902,7 @@
       var b = t.getAttribute("data-b");
       if (b === "ferme") { ferme(); return; } if (b === "vferme") { montre(null); choisitRien(); if (K.vueListe) dessine(); return; } if (b === "choix") { montre("choix"); return; }
       if (b === "sit") { demarreSit(t.getAttribute("data-m")); return; } if (b === "verifie") { verifie(); return; } if (b === "finsit") { finSit(); I.message("Situation terminée : la place de travail est remise en place.", 3500); return; }
-      if (b === "efface") { if (remplie() && Date.now() - tEfface > 3000) { tEfface = Date.now(); t.textContent = "Tout effacer?"; setTimeout(function () { if (t.isConnected) t.textContent = "Effacer"; }, 3000); return; } tEfface = 0; efface(); return; }   // v255 : deux touchers, comme « Quitter »
+      if (b === "efface") { if (doubleAppui(e, tAppui)) return; tAppui = e.timeStamp; if (remplie() && Date.now() - tEfface > 3000) { tEfface = Date.now(); t.textContent = "Tout effacer?"; setTimeout(function () { if (t.isConnected) t.textContent = "Effacer"; }, 3000); return; } tEfface = 0; efface(); return; }   // v255 : deux touchers, comme « Quitter »
       if (b === "reprend") { rendFiche(); K.vue = null; dessine(); return; } if (b === "voir") { G.va(t.getAttribute("data-l")); return; }
       if (b === "vue") { K.vueListe = !K.vueListe; var vu0 = K.vue; dessine(); var f2 = el.querySelector(".s-feuille"); if (f2) f2.scrollTop = 0; if (vu0) montre(vu0); return; }
       if (b === "jeu") { JEU.demarre(); return; }
@@ -17884,7 +17910,7 @@
       if (t.hasAttribute("data-c")) { var id = t.getAttribute("data-c"); K.cor[id] = t.tagName === "INPUT" ? t.checked : !K.cor[id]; var o = el.querySelectorAll('[data-c="' + id + '"]');
         for (var i = 0; i < o.length; i++) { if (o[i].tagName === "INPUT") o[i].checked = K.cor[id]; else o[i].setAttribute("aria-pressed", K.cor[id] ? "true" : "false"); } return; }
       if (t.hasAttribute("data-l")) choisit(t.getAttribute("data-l")); });
-    var tEfface = 0;
+    var tEfface = 0, tAppui = -1e9;
     function choisitRien() { K.sel = null; var a = el.querySelectorAll(".s-ligne.sel,.l-it.sel"); for (var i = 0; i < a.length; i++) a[i].classList.remove("sel"); }
     el.addEventListener("input", function (e) { var t = e.target; if (!t || !/INPUT|TEXTAREA/.test(t.tagName) || t.type === "checkbox") return; var v = t.value;
       if (t.hasAttribute("data-e")) K.ent[t.getAttribute("data-e")] = v; else if (t.getAttribute("data-k") === "com") K.com = v; else synchro(t, v); });
@@ -17892,9 +17918,10 @@
 
     function chargePage(p) { var f = p === 1 ? K.P1 : K.P2; if (K.img[p] || K["ch" + p]) return; K["ch" + p] = true;
       fetch(f).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
-        .then(function (b) { K.img[p] = "data:image/webp;base64," + b.trim(); if (K.ouvert) dessine(); })
+        // seulement la page qui arrive : tout redessiner faisait perdre le champ en cours (le clavier du telephone se fermait en pleine saisie)
+        .then(function (b) { K.img[p] = "data:image/webp;base64," + b.trim(); var q = K.ouvert && el.querySelector(".s-page.p" + p); if (q) { q.style.backgroundImage = "url(" + K.img[p] + ")"; q.innerHTML = page(p); } })
         .catch(function (e) { K["ch" + p] = false; K.erreur = String(e && e.message || e); var a = el.querySelector(".s-p" + p + " .s-attente") || el.querySelector(".s-attente"); if (a) a.textContent = "Formulaire introuvable (" + K.erreur + ")."; }); }
-    function ouvre() { if (K.ouvert) return; K.ouvert = true; chargePage(1); chargePage(2); dessine(); el.hidden = false; document.documentElement.classList.add("insp252"); K.bilan.ouvertures++;
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); chargePage(1); chargePage(2); dessine(); el.hidden = false; document.documentElement.classList.add("insp252"); K.bilan.ouvertures++;
       if (G.retour) { var id = G.retour; G.retour = null; setTimeout(function () { choisit(id); var r = document.getElementById("i252-" + id); if (r) { try { r.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); } }, 300); }
       try { var f = el.querySelector(".s-feuille"); f.focus({ preventScroll: true }); } catch (e) {} }
     function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("insp252"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {}
@@ -17973,7 +18000,11 @@
     function jEtat() { if (JEU.ici) return "Tu y es. Regarde bien à la flèche bleue : est-ce conforme?";
       if (JEU.attente) return "Tu peux répondre d’ici quand tu l’as bien regardé.";
       return "Suis la flèche bleue" + (doigt ? " · touche le repère bleu en arrivant" : " · clique le repère bleu en arrivant"); }
-    function jDessine() { var garde = JEU.on && JEU.infoI === JEU.i && !!je.querySelector("details[open]"); JEU.infoI = JEU.i;
+    // au clavier (Tab), le bouton de la suite prend la place de celui qu'on vient d'actionner : le panneau est refait a chaque fois et la selection se perdait
+    // (repartir du haut de la page a chaque question). A la souris et au doigt, rien ne reste selectionne : les touches vont a la marche.
+    function jDessine() { var fa = document.activeElement, foc = ""; try { if (fa && je.contains(fa) && fa.matches(":focus-visible")) foc = fa.tagName === "SUMMARY" ? "summary" : '[data-j="' + fa.getAttribute("data-j") + '"]'; } catch (e) {}
+      jRefait(); if (!foc || je.hidden) return; var s = [foc, ".j-suiv", ".j-rep button", "summary", ".j-x"], b = null; for (var i = 0; i < s.length && !b; i++) b = je.querySelector(s[i]); if (b) b.focus({ preventScroll: true }); }
+    function jRefait() { var garde = JEU.on && JEU.infoI === JEU.i && !!je.querySelector("details[open]"); JEU.infoI = JEU.i;
       if (JEU.fin) { je.className = "fin"; je.innerHTML = jFinHtml(); je.hidden = false; return; }
       if (!JEU.on) { je.hidden = true; je.className = ""; je.innerHTML = ""; return; }
       var E = JEU.etapes[JEU.i], x = parId[E.id], n = JEU.etapes.length, h = "";
@@ -17981,7 +18012,7 @@
       h += '<div class="j-barre" aria-hidden="true"><i style="width:' + Math.round((JEU.i + (JEU.dit ? 1 : 0)) / n * 100) + '%"></i></div>';
       h += '<span class="j-sec">' + esc(x.sec) + '</span><span class="j-q' + (x.r ? " r" : "") + '">' + esc(x.q) + "</span>";
       if (JEU.dit) { var D = JEU.dit;
-        h += '<div class="j-ret ' + (D.ok ? "ok" : "ko") + '"><b>' + (D.ok ? "✓ " : "✕ ") + esc(D.titre) + " (" + jSigne(D.pts) + ")</b>" + esc(D.texte) + "</div>";
+        h += '<div class="j-ret ' + (D.ok ? "ok" : "ko") + '"><b>' + (D.ok ? "✓ " : "✕ ") + esc(D.titre) + " (" + jSigne(D.pts) + ")</b>" + esc(D.texte) + (D.pq ? '<p><b>Pourquoi :</b> ' + esc(D.pq) + '</p><p><b>Quoi faire :</b> ' + esc(D.faire) + "</p>" : "") + "</div>";
         h += '<button type="button" class="j-suiv" data-j="suivant">' + (JEU.i + 1 < n ? "Étape suivante ›" : "Voir mon résultat ›") + "</button>"; }
       else { var pret = JEU.ici || JEU.attente;
         h += '<p class="j-etat">' + esc(jEtat()) + "</p>";
@@ -18029,12 +18060,13 @@
       else { ok = false; pts = P.fausse; titre = "Fausse alerte"; texte = "Cet élément est conforme dans cette partie : aucune erreur n’a été placée ici."; }
       if (x.r && e && !/Item rouge/.test(texte)) texte += " Item rouge : non conforme = arrêt des travaux immédiat (formulaire).";
       E.rep = v; E.pts = pts; E.ok = ok; JEU.points += pts; K.rep[E.id] = v; G.actif = null;
-      JEU.dit = { ok: ok, pts: pts, titre: titre, texte: texte }; jDessine(); jGain(pts); return { ok: ok, pts: pts, points: JEU.points }; };
+      JEU.dit = { ok: ok, pts: pts, titre: titre, texte: texte, pq: e && e.pq, faire: e && e.faire }; jDessine(); jGain(pts); return { ok: ok, pts: pts, points: JEU.points }; };
     JEU.suivant = function () { if (!JEU.on || !JEU.dit) return false; if (JEU.i + 1 < JEU.etapes.length) { jAllerA(JEU.i + 1); return true; } jFin(); return true; };
     function jFin() { var err = JEU.etapes.filter(function (E) { return E.err; }), rec = jRecord(), secondes = Math.round((Date.now() - JEU.t0) / 1000);
       jRestaure(); G.arrete(); clearInterval(JEU.tic); JEU.on = false;
       JEU.dernier = { points: JEU.points, max: JEU.max, trouvees: err.filter(function (E) { return E.ok; }).length, sur: err.length, bons: JEU.etapes.filter(function (E) { return E.ok; }).length,
-        n: JEU.etapes.length, secondes: secondes, etoiles: jEtoiles(JEU.points, JEU.max), record: JEU.points > (rec ? rec.points : 0), ancien: rec ? rec.points : null };
+        n: JEU.etapes.length, secondes: secondes, etoiles: jEtoiles(JEU.points, JEU.max), record: JEU.points > (rec ? rec.points : 0) && err.some(function (E) { return E.ok; }), ancien: rec ? rec.points : null,
+        manquees: err.filter(function (E) { return !E.ok; }).map(function (E) { return { dit: E.err.dit, r: !!parId[E.id].r }; }), h: ("0" + new Date().getHours()).slice(-2) + ":" + ("0" + new Date().getMinutes()).slice(-2) };   // manquees : bilan de fin de partie (inter_pointage_v216.js)
       if (JEU.dernier.record) try { localStorage.setItem(JEU.CLE, JSON.stringify({ points: JEU.points, max: JEU.max, date: new Date().toISOString().slice(0, 10) })); } catch (e) {}
       // le formulaire garde les reponses du jeu ; repere ✓ / ! sur chaque ligne jouee (comme apres « Vérifier mes réponses »)
       K.res = { items: {}, trouvees: [], manquees: [], autres: [], jeu: true }; JEU.etapes.forEach(function (E) { K.res.items[E.id] = E.ok ? "ok" : "ko"; });
@@ -18044,8 +18076,9 @@
     JEU.ferme = function () { JEU.fin = false; document.documentElement.classList.remove("jeu253"); jDessine(); };
     JEU.etat = function () { var E = JEU.etapes[JEU.i]; return { on: JEU.on, fin: JEU.fin, i: JEU.i, n: JEU.etapes.length, id: E && E.id, ici: JEU.ici, attente: JEU.attente, d: JEU.d, points: JEU.points, max: JEU.max,
       erreurs: JEU.etapes.filter(function (E) { return E.err; }).map(function (E) { return E.err.id; }), dit: JEU.dit, dernier: JEU.dernier }; };
-    var jConfirme = 0;
+    var jConfirme = 0, jAppui = -1e9;   // jAppui : un double appui sur la reponse tombait aussi sur « Étape suivante » et l'explication disparaissait sans etre lue
     je.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-j]") : null; if (!t || t.disabled) return; var a = t.getAttribute("data-j");
+      if (doubleAppui(e, jAppui)) return; if (e.isTrusted) jAppui = e.timeStamp;
       if (a === "o" || a === "n") JEU.repond(a); else if (a === "suivant") JEU.suivant(); else if (a === "rejoue") JEU.demarre();
       else if (a === "quitte") { if (Date.now() - jConfirme > 3000) { jConfirme = Date.now(); t.textContent = "Quitter la partie?"; setTimeout(function () { if (t.isConnected) t.textContent = "Quitter"; }, 3000); return; } jConfirme = 0; JEU.quitte(); }
       else if (a === "fiche") { JEU.ferme(); ouvre(); } else if (a === "ferme") JEU.ferme(); });
@@ -18053,7 +18086,7 @@
     K.avantEtape = function (n) { if (n >= ETAPE_EQ || !(JEU.on || JEU.fin || K.sit)) return false; var joue = JEU.on || !!K.sit; if (JEU.on || JEU.fin) JEU.quitte(true); finSit(true); return joue; };
     K.recache = function () { caches.forEach(function (o) { o.visible = false; }); };
     // ---- 3D : pochette couchee sur le dessus du power pack (comme inter_pochettes_dessus_v220.js), recto du formulaire en texture
-    var fait = false, essais = 0;
+    var fait = false;
     function construit(b64) { var Gr = mobiles.groupe; if (!Gr || fait) return; fait = true;
       var img = new Image(), tex = new THREE.Texture(img); img.onload = function () { tex.needsUpdate = true; }; img.src = "data:image/jpeg;base64," + b64.trim();
       tex.encoding = THREE.sRGBEncoding; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -18069,9 +18102,10 @@
       var h = rc.intersectObject(Gr.o, true).filter(function (h) { return h.object.visible && !(h.object.material && h.object.material.transparent) && !/pochette|carte_travail|fiche_inspection/.test(h.object.material && h.object.material.name || ""); })[0];
       var y = h ? h.point.y : 1.43; g.position.set(K.POSE[0], y + K.JEU, K.POSE[1]); g.quaternion.copy(q); scene.add(g); g.updateMatrixWorld(true); Gr.o.attach(g);
       K.bilan.pose = [K.POSE[0], +y.toFixed(3), K.POSE[1]]; K.pose = true; K.etat = "pret"; }
-    function essaie() { if (fait || K.etat === "charge") return; var P2 = window.__pochettes220; if (!mobiles.groupe || !(P2 && P2.pose)) { if (++essais < 400) setTimeout(essaie, 700); return; } K.etat = "charge";
+    function essaie() { if (fait || K.etat === "charge") return; var P2 = window.__pochettes220; if (!mobiles.groupe || !(P2 && P2.pose)) { setTimeout(essaie, 700); return; } K.etat = "charge";   // sans limite (avant : 4 min 40 sur la premiere page, et plus de formulaire SSE ni de jeu de la partie)
       fetch(K.FICHIER).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); }).then(construit)
-        .catch(function (e) { K.etat = "erreur"; K.erreur = String(e && e.message || e); if (window.console) console.warn("v252", e); }); }
+        .catch(function (e) { K.erreur = String(e && e.message || e); K.essais = (K.essais || 0) + 1; if (K.essais < 5 && !fait) { K.etat = "attente"; setTimeout(essaie, 3000 * K.essais); return; }   // comme la carte et la fiche : une coupure au chargement retirait ce formulaire et le jeu pour toute la partie
+          K.etat = "erreur"; if (window.console) console.warn("v252", e); }); }
     setTimeout(essaie, 2000);
     I.prepare(function () { if (K.etat === "erreur") { I.etat.inspectionSSE = "formulaire absent"; return true; } if (!K.pose) return false;
       var g = objet("Inspection_SSE_v252"); if (!g) return false; var P = K.POCHETTE;
@@ -18568,7 +18602,7 @@
     var pist = null, tenu = null, vP = new V3(), qP = new THREE.Quaternion(), qR = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, Math.PI / 2 + 0.18, 0.08, "YXZ"));
     var PREND = ["Clique pour prendre le pistolet à graisse", "Touche pour prendre le pistolet à graisse"], REPOSE = ["Clique pour reposer le pistolet à graisse sur le rack", "Touche pour reposer le pistolet à graisse sur le rack"]   /* v193 : il est dans un tube du rack a outils */;
     K.prend = function () { if (K.enMain || !pist) return false; var by = window.__inter71.boyau; if (by && by.enMain && by.raccroche) by.raccroche(true);   /* v255 : un seul outil en main (la lance et le pistolet se superposaient, ARROSER restait actif) */
-      K.enMain = true; K.prises++; pist.visible = false; window.__inter71.message(K.MSG, 6500); return true; };
+      K.enMain = true; K.prises++; pist.visible = false; window.__inter71.message(K.MSG, 20000);   /* 45 mots : 6,5 s ne laissait pas le temps de lire ; un autre message ou le branchement la remplace */ return true; };
     K.repose = function () { if (!K.enMain) return false; if (K.branche) K.debrancher(true); K.enMain = false; K.DETAIL = false; if (pist) pist.visible = true; if (tenu) tenu.visible = false; return true; };
     function essaiePistolet() { var I = window.__inter71; pist = scene.getObjectByName("Piece185_pistolet_graisse"); if (!pist || !I || !I.zone) { setTimeout(essaiePistolet, 1000); return; }
       try { pist.updateMatrixWorld(true); var inv = new M4().copy(pist.matrixWorld).invert(), bb = new THREE.Box3(), t = new M4();
@@ -18649,9 +18683,9 @@
     // fiche de pompage : compteur, quand arreter, risque en avant (meme plaque que l'etiquette : bandeau bleu, pictogrammes ISO 7010)
     var pan = null;
     function panneau(ouvert) { if (!pan) { pan = document.createElement("div"); pan.id = "graisse194"; pan.setAttribute("role", "dialog"); pan.setAttribute("aria-label", "Pompage du graisseur");
-        pan.innerHTML = '<div class="hd"></div><div class="bd"><div class="cpt"><b>0</b><span>coup</span><div class="pips"></div></div><div class="etat"></div><div class="regle"><i class="ic in"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></i>Ça résiste? Arrête et débranche.</div>' +
+        pan.innerHTML = '<div class="hd"></div><div class="bd"><div class="cpt"><b>0</b><span>coup</span><div class="pips"></div></div><div class="etat"></div><div class="regle"><i class="ic in"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></i>Ça résiste? Arrête et débranche.</div><div class="regle inj"><i class="ic av">' + PIC.att + "</i>Doigts loin du coupleur et du boyau : risque d'injection sous la peau. Si ça arrive : soins médicaux tout de suite, même sans douleur.</div>" +
           '<div class="bt"><button type="button" class="pomper">Pomper</button><button type="button" class="debr">Débrancher</button></div></div>';
-        var st194 = document.createElement("style"); st194.textContent = /* v255 : sous la premiere page (40) et le menu (60) ; cachee en vol d oiseau (elle couvrait la commande de hauteur) */ 'body.vol201 #graisse194{display:none!important}#graisse194{position:fixed;right:24px;top:50%;translate:0 -50%;z-index:30;width:280px;border-radius:8px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.6);font:500 14px/1.3 var(--f-texte,system-ui),sans-serif;color:#fff;display:none;user-select:none;-webkit-user-select:none}#graisse194.ouvert{display:block}#graisse194 .hd{background:#a8661a;padding:7px 11px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}#graisse194 .bd{background:rgba(10,14,18,.92);padding:10px 11px 11px}#graisse194 .cpt{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}#graisse194 .cpt b{font-size:34px;line-height:1;font-weight:800}#graisse194 .cpt span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9aa6b2}#graisse194 .pips{display:flex;gap:4px;margin-left:auto}#graisse194 .pips i{width:14px;height:14px;border-radius:3px;border:1.5px solid rgba(255,255,255,.35)}#graisse194 .pips i.sale{background:#4a3a28;border-color:#8a6a48}#graisse194 .pips i.propre{background:#2fbf5b;border-color:#fff}#graisse194 .pips i.trop{background:#f08a00;border-color:#fff}#graisse194 .etat{display:flex;gap:10px;align-items:center;margin:10px -11px 0;padding:8px 11px;border-left:4px solid #4b95ff;background:rgba(75,149,255,.12)}#graisse194 .etat b{display:block;font-size:15px}#graisse194 .etat small{display:block;font-size:12px;color:#c9d2da;margin-top:2px}#graisse194[data-etat=sale] .etat{border-color:#8a6a48;background:rgba(138,106,72,.18)}#graisse194[data-etat=ok] .etat{border-color:#2fbf5b;background:rgba(47,191,91,.18)}#graisse194[data-etat=av] .etat{border-color:#f08a00;background:rgba(240,138,0,.25);animation:gr194 .9s ease-in-out infinite alternate}#graisse194[data-etat=av] .etat b{font-size:16px;color:#ffb347}@keyframes gr194{from{background:rgba(240,138,0,.14)}to{background:rgba(240,138,0,.34)}}#graisse194 .ic{flex:0 0 28px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #fff;box-sizing:border-box;background:#1f6fd1}#graisse194 .ic svg{width:16px;height:16px}#graisse194 .ic.sale{background:#6b4a2a}#graisse194 .ic.ok{background:#1f9b48}#graisse194 .ic.in{background:#d62d26;flex-basis:20px;width:20px;height:20px;border-width:1.5px}#graisse194 .ic.in svg{width:11px;height:11px}#graisse194 .ic.av{border:0;border-radius:0;background:#f08a00;clip-path:polygon(50% 4%,98% 94%,2% 94%)}#graisse194 .ic.av svg{margin-top:5px}#graisse194 .regle{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px;color:#ffb3ae}#graisse194 .bt{display:flex;gap:8px;margin-top:10px}#graisse194 .bt button{flex:1;font:700 14px/1 inherit;font-family:inherit;padding:11px 8px;border-radius:6px;border:0;cursor:pointer;color:#fff;letter-spacing:.03em}#graisse194 .pomper{background:#1f6fd1}#graisse194 .pomper:active{background:#174f99}#graisse194 .debr{background:rgba(255,255,255,.14);flex:0 0 auto!important;padding:11px 12px!important}@media (max-width:699px){#graisse194{left:12px;right:12px;width:auto;top:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));translate:none}#graisse194 .cpt b{font-size:28px}}'; document.head.appendChild(st194);
+        var st194 = document.createElement("style"); st194.textContent = /* v255 : sous la premiere page (40) et le menu (60) ; cachee en vol d oiseau (elle couvrait la commande de hauteur) */ 'body.vol201 #graisse194{display:none!important}#graisse194{position:fixed;right:24px;top:50%;translate:0 -50%;z-index:30;width:280px;border-radius:8px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.6);font:500 14px/1.3 var(--f-texte,system-ui),sans-serif;color:#fff;display:none;user-select:none;-webkit-user-select:none}#graisse194.ouvert{display:block}#graisse194 .hd{background:#a8661a;padding:7px 11px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}#graisse194 .bd{background:rgba(10,14,18,.92);padding:10px 11px 11px}#graisse194 .cpt{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}#graisse194 .cpt b{font-size:34px;line-height:1;font-weight:800}#graisse194 .cpt span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9aa6b2}#graisse194 .pips{display:flex;gap:4px;margin-left:auto}#graisse194 .pips i{width:14px;height:14px;border-radius:3px;border:1.5px solid rgba(255,255,255,.35)}#graisse194 .pips i.sale{background:#4a3a28;border-color:#8a6a48}#graisse194 .pips i.propre{background:#2fbf5b;border-color:#fff}#graisse194 .pips i.trop{background:#f08a00;border-color:#fff}#graisse194 .etat{display:flex;gap:10px;align-items:center;margin:10px -11px 0;padding:8px 11px;border-left:4px solid #4b95ff;background:rgba(75,149,255,.12)}#graisse194 .etat b{display:block;font-size:15px}#graisse194 .etat small{display:block;font-size:12px;color:#c9d2da;margin-top:2px}#graisse194[data-etat=sale] .etat{border-color:#8a6a48;background:rgba(138,106,72,.18)}#graisse194[data-etat=ok] .etat{border-color:#2fbf5b;background:rgba(47,191,91,.18)}#graisse194[data-etat=av] .etat{border-color:#f08a00;background:rgba(240,138,0,.25);animation:gr194 .9s ease-in-out infinite alternate}#graisse194[data-etat=av] .etat b{font-size:16px;color:#ffb347}@keyframes gr194{from{background:rgba(240,138,0,.14)}to{background:rgba(240,138,0,.34)}}#graisse194 .ic{flex:0 0 28px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #fff;box-sizing:border-box;background:#1f6fd1}#graisse194 .ic svg{width:16px;height:16px}#graisse194 .ic.sale{background:#6b4a2a}#graisse194 .ic.ok{background:#1f9b48}#graisse194 .ic.in{background:#d62d26;flex-basis:20px;width:20px;height:20px;border-width:1.5px}#graisse194 .ic.in svg{width:11px;height:11px}#graisse194 .ic.av{border:0;border-radius:0;background:#f08a00;clip-path:polygon(50% 4%,98% 94%,2% 94%)}#graisse194 .ic.av svg{margin-top:5px}#graisse194 .regle{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px;color:#ffb3ae}#graisse194 .bt{display:flex;gap:8px;margin-top:10px}#graisse194 .bt button{flex:1;font:700 14px/1 inherit;font-family:inherit;padding:11px 8px;border-radius:6px;border:0;cursor:pointer;color:#fff;letter-spacing:.03em}#graisse194 .pomper{background:#1f6fd1}#graisse194 .pomper:active{background:#174f99}#graisse194 .debr{background:rgba(255,255,255,.14);flex:0 0 auto!important;padding:11px 12px!important}@media (max-width:699px){#graisse194{left:12px;right:12px;width:auto;top:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));translate:none}#graisse194 .cpt b{font-size:28px}}#graisse194 .regle.inj{font-size:13px;color:#ffd9a8}@media (max-width:699px) and (max-height:430px){#graisse194{bottom:calc(8px + env(safe-area-inset-bottom,0px))}}'; document.head.appendChild(st194);
         document.body.appendChild(pan); pan.querySelector(".pomper").addEventListener("click", function (e) { e.stopPropagation(); K.pomper(); });
         pan.querySelector(".debr").addEventListener("click", function (e) { e.stopPropagation(); K.debrancher(); });
         ["pointerdown", "pointerup", "click", "touchstart"].forEach(function (t) { pan.addEventListener(t, function (e) { e.stopPropagation(); }); }); }
@@ -18746,11 +18780,11 @@
       function enveloppe(z) { if (!z || z.__grExcl || zones.indexOf(z) >= 0 || (pist && z.o === pist)) return; var a = z.actif;
         var f = function () { return (typeof a === "function" ? a.apply(this, arguments) : (a === undefined || a === null ? true : !!a)) && !coupee(z); }; z.__grExcl = f; z.actif = f; K.coupees++; }
       function passe() { var Z = I.zones; for (var i = 0; i < Z.length; i++) enveloppe(Z[i]); vues = Z.length; }
-      I.anime(function () { if (I.zones.length !== vues) passe(); if (K.enMain !== tenait) { tenait = K.enMain; if (tenait) { passe(); tPrise = performance.now(); tDit = -1e9; } }
+      I.anime(function () { if (I.zones.length !== vues) passe(); if (K.enMain !== tenait) { tenait = K.enMain; if (tenait) { passe(); tPrise = performance.now(); tDit = -1e9; } else if (aMoi(affiche())) I.message("", 1); }
         var br = !!K.branche; if (br !== branchait) { branchait = br; if (br && aMoi(affiche())) I.message("", 1); } });
       // messages du bloc : jamais par-dessus le message de prise ni par-dessus un autre message encore affiche (#inter-aide ne porte que les messages)
       function affiche() { bulle = bulle || document.getElementById("inter-aide"); return bulle && !bulle.hidden ? bulle.textContent : ""; }   // v255 : texte passe par typo()
-      function aMoi(x) { return x === typo(K.MSG_EXCLUSIF) || x === typo(K.MSG_LOIN); }
+      function aMoi(x) { return x === typo(K.MSG_EXCLUSIF) || x === typo(K.MSG_LOIN) || x === typo(K.MSG); }
       function libre(t) { if (t - tPrise < 7000) return false; var x = affiche(); return !x || aMoi(x); }
       function ditLoin(t) { if (t - tLoin > 3000 && libre(t)) { tLoin = t; I.message(K.MSG_LOIN, 3000); } }
       function ditCoupe(t) { if (t - tDit > K.REDIT_S * 1000 && libre(t)) { tDit = t; K.refus++; I.message(K.MSG_EXCLUSIF, 6000); } }
@@ -18805,7 +18839,7 @@
     var V3 = THREE.Vector3, AV = F.SECTIONS[0], doigt = window.matchMedia && matchMedia("(pointer: coarse)").matches;
     // [id, nom court, items de la fiche (avant demarrage), [reperes : objet de la scene (nom) + decalage en m]]
     var ARRETS = [
-      { id: "pp", nom: "Power pack", items: [3, 5, 6, 7], rep: [["Groupe_hydraulique", [0, 0.25, 0]]] },
+      { id: "pp", nom: "Power pack", items: [3, 5, 6, 7], rep: [["Groupe_hydraulique|Groupe_DR1500U", [0, 0.25, 0]]] },
       { id: "c600", nom: "Câble électrique 600 V", items: [4], rep: [["Coupleur_600V", [0, 0, 0]]] },
       { id: "eau", nom: "Pompe à eau et réservoir", items: [8, 9, 10], rep: [["Piece_tubeEau", [0, 0.35, 0]]] },
       { id: "ext", nom: "Extincteur", items: [11], rep: [["Poste_secours_15", [0, 0, 0]]] },
@@ -18816,6 +18850,9 @@
       { id: "tiges", nom: "Support à tiges", items: [24], rep: [["Rack_tiges", [0, 0, 0]]] },
       { id: "gr", nom: "Graisseurs de la foreuse", items: [16], auto: true }];
     K.ARRETS = ARRETS;
+    // DR1500-U : modele d'un seul morceau, sans graisseurs. « Foot clamp et tête » et « Graisseurs » n'avaient aucun repere et la ronde ne finissait
+    // jamais : ces items (16, 21 a 23) restent a cocher sur la fiche, comme les autres pieces absentes de la scene.
+    if (typeof FOREUSE !== "undefined" && FOREUSE.quand) FOREUSE.quand(function () { if (FOREUSE.type === "dr") for (var i = ARRETS.length; i--;) if (/^(fc|gr)$/.test(ARRETS[i].id)) ARRETS.splice(i, 1); });
     function item(n) { return AV.L[n - 1]; }
     function fait(a) { return a.auto ? graisseFait() : a.rep.every(function (r, i) { return K.vus[a.id + i]; }); }
     K.fait = function (id) { var a = ARRETS.filter(function (x) { return x.id === id; })[0]; return !!(a && fait(a)); };
@@ -18854,9 +18891,21 @@
     function vu(a, i) {
       if (I.partage.groupeMarche) { K.bilan.refus++; I.message("Ronde d'avant démarrage : arrête le groupe avant de vérifier.", 4500); return; }
       K.vus[a.id + i] = true; K.bilan.arrets++;
-      if (fait(a)) { var n = cocheFiche(a); I.message(a.nom + " vu : " + (a.items.length > 1 ? "items " : "item ") + a.items.join(", ") + (n ? " cochés ✔ sur la fiche." : " déjà remplis sur la fiche."), 4000); }
+      if (fait(a)) demande(a);
       else I.message(a.nom + " : encore " + a.rep.filter(function (r, j) { return !K.vus[a.id + j]; }).length + " endroit à voir.", 3500);
       dessine(); }
+    // item rouge a l'arret : « vu » ne veut pas dire conforme. On le demande avant de cocher ; « Non conforme » met un X, comme sur la fiche (arret des
+    // travaux et appel au superviseur). Les autres items de l'arret se cochent tout seuls, comme avant.
+    var qz = null, file = [], tQ = 0;   // tQ : un appui dans les 400 ms suivant la question (meme toucher que le repere, double appui) ne repond pas a sa place
+    function rougeVide(a) { return a.items.filter(function (k) { return item(k).r && !F.t["av" + k]; })[0]; }
+    function demande(a) { if (a && !rougeVide(a)) { fini(a); return; } if (a && file.indexOf(a) < 0) file.push(a); if (a && file.length > 1) return; if (qz) qz.hidden = true; if (!file.length) return; var b = file[0], k = rougeVide(b);
+      if (!k) { file.shift(); fini(b); demande(); return; }
+      if (!qz) { qz = document.createElement("div"); qz.id = "ronde-q"; qz.setAttribute("role", "dialog"); qz.setAttribute("aria-label", "Item rouge : conforme ou non"); document.body.appendChild(qz);
+        ["pointerdown", "pointerup", "touchstart", "touchend", "wheel", "click", "dblclick", "contextmenu"].forEach(function (t) { qz.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "click" && t !== "contextmenu" }); });
+        qz.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-v]") : null; if (!t || !file.length || (e.isTrusted && performance.now() - tQ < 400)) return; var n = rougeVide(file[0]), v = t.getAttribute("data-v"); for (var g = 0; n && F.t["av" + n] !== v && g < 3; g++) F.coche("av", n); demande(); dessine(); }); }
+      qz.innerHTML = '<p class="q-n">' + esc(b.nom) + " · item rouge " + k + '</p><p class="q-t">' + esc(item(k).q) + '</p><div><button type="button" data-v="c">Conforme</button><button type="button" class="n" data-v="x">Non conforme</button></div>'; qz.hidden = false; tQ = performance.now(); }
+    function fini(a) { var n = cocheFiche(a); if (a.items.some(function (k) { return item(k).r && F.t["av" + k] === "x"; })) return;   // le message d'arret des travaux reste
+      I.message(a.nom + " vu : " + (a.items.length > 1 ? "items " : "item ") + a.items.join(", ") + (a.items.length > 1 ? (n ? " cochés ✔" : " déjà remplis") : (n ? " coché ✔" : " déjà rempli")) + " sur la fiche.", 4000); }
 
     // ---- suivi (« objectifs ») sous les pastilles du coin haut droit
     var st = document.createElement("style"); st.textContent = [
@@ -18878,6 +18927,9 @@
       "#hud88.s-marqueur .invite.fiche[data-niveau=obligation] small{border-bottom-color:#4b95ff;color:#9cc6ff}",
       "#hud88 .r213-l div{display:flex;gap:6px;font-size:14px;font-weight:600;line-height:1.25;padding:1px 0}#hud88 .r213-l i{flex:0 0 auto;font-style:normal;color:#9cc6ff;min-width:18px}#hud88 .r213-l .r{color:#ff8f86}#hud88 .r213-l .r i{color:#ff8f86}",
       "html.fiche199 #ronde213,html.carte192 #ronde213{visibility:hidden}",
+      "#ronde-q{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;width:min(420px,calc(100% - 20px));box-sizing:border-box;padding:12px 14px;border-radius:14px;background:rgba(14,16,20,.94);border:1px solid rgba(255,255,255,.18);color:#fff;font:400 15px/1.35 var(--f-texte,system-ui),sans-serif}#ronde-q[hidden]{display:none}",
+      "#ronde-q .q-n{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ff8f86}#ronde-q .q-t{margin:0 0 10px;font-weight:600}#ronde-q div{display:flex;gap:8px}",
+      "#ronde-q button{flex:1;min-height:48px;margin:0;border:0;border-radius:10px;background:#17803b;color:#fff;font:700 15px/1.1 var(--f-texte,system-ui),sans-serif;text-transform:none;letter-spacing:0;cursor:pointer}#ronde-q button.n{background:#d4202a}html.fiche199 #ronde-q,html.carte192 #ronde-q,html.insp252 #ronde-q{visibility:hidden}",
       // v249 (revue complete) : pistolet branche, la fiche de pompage (#graisse194) se posait sur la liste de la ronde (meme coin, a droite) et la liste
       // se lisait au travers : la liste se replie le temps du pompage, il reste la barre du titre (compte des arrets)
       "@media (pointer:coarse){#ronde213 .r-tete{padding:4px 4px 4px 10px}#ronde213 .r-tete .r-x{width:38px;height:38px}}",   // v255
@@ -18908,14 +18960,14 @@
     K.demarre = function () { if (fictif()) { I.message("Termine d'abord le jeu ou la situation fictive : des erreurs sont placées dans la place de travail.", 5000); return false; }
       if (!poseReperes() && !poses) { I.message("La ronde se fait une fois l'équipement en place.", 4000); return false; }
       if (!K.actif) { K.actif = true; K.replie = doigt && innerWidth < 700; K.bilan.debut = K.bilan.debut || new Date().toISOString(); }
-      el.hidden = false; dernier = ""; place(); dessine();
+      el.hidden = false; dernier = ""; place(); dessine(); file = []; ARRETS.forEach(function (a) { if (!a.auto && fait(a) && rougeVide(a)) demande(a); });   // question laissee sans reponse (ronde arretee, page rechargee) : elle revient
       I.message("Ronde d'entretien : va voir chaque repère bleu, groupe arrêté. Les items vus se cochent sur la fiche.", 6000); return true; };
-    K.arrete = function () { K.actif = false; el.hidden = true; };
+    K.arrete = function () { K.actif = false; el.hidden = true; file = []; if (qz) qz.hidden = true; };
     var k = 0, avant = "";
     // v249 (revue complete) : la liste ne se montre que si l'equipement de la ronde est dans la scene (ronde lancee en visite libre, puis
     // « Construire le plancher » : elle restait affichee sur la galerie vide) ; elle revient telle quelle au retour a la place prete
     function enPlace() { for (var c in K.cible) if (chaineVue(K.cible[c])) return true; return false; }
-    I.anime(function () { if (!K.actif || (k++ % 20)) return; var la = enPlace() && !fictif(); if (el.hidden === la) el.hidden = !la; if (!la) return; place();
+    I.anime(function () { if (!K.actif || (k++ % 20)) return; var la = enPlace() && !fictif(); if (el.hidden === la) el.hidden = !la; if (qz) qz.style.display = la ? "" : "none"; if (!la) return; place();
       var g = graisseFait(), s = Object.keys(K.vus).length + "|" + nGraisse().join("/") + "|" + K.replie;
       if (g && !K.graisse) { K.graisse = true; var a = ARRETS.filter(function (x) { return x.auto; })[0]; if (cocheFiche(a)) I.message("Graisseurs tous faits : item 16 coché ✔ sur la fiche.", 4000); }
       if (s !== avant) { avant = s; dessine(); } });
@@ -19359,7 +19411,7 @@
     function montre(el, oui) { if (!el) return; if (oui) { el.style.display = el.dataset.dispRack !== undefined ? el.dataset.dispRack : ""; delete el.dataset.dispRack; } else { if (el.dataset.dispRack === undefined) el.dataset.dispRack = el.style.display || ""; el.style.display = "none"; } }
     function majFiche() { var E = K.etapes[K.etape]; if (!E || !fiche) return;
       fiche.querySelector('[data-r="num"]').textContent = "Installation du rack · PRO-DD-ST-008 · étape " + E.n + " sur " + (K.etapes.length - 1) + " · page " + E.page;
-      fiche.querySelector('[data-r="titre"]').textContent = E.title; fiche.querySelector('[data-r="texte"]').textContent = E.text;
+      fiche.querySelector('[data-r="titre"]').textContent = E.title; fiche.querySelector('[data-r="texte"]').textContent = String(E.text || "").replace(" (voir les exemples de positionnement, page P11)", "");   /* la page P11 ne s'ouvre pas d'ici */
       fiche.querySelector('[data-a="prec"]').disabled = K.etape <= 0; fiche.querySelector('[data-a="suiv"]').disabled = K.etape >= K.etapes.length - 1; }
 
     // ---- etiquettes du depot (texte dans une pastille ; vert = permis, rouge = limite, orange = mesure)
@@ -21054,7 +21106,7 @@
         "Couvrir en avançant sur la surface revêtue, sans enjamber les 6 × 6.",
         "Plus de 12 po : marches, garde-corps (RSST art. 12) et mains courantes.",
         "Grosses pièces de bois : toujours à deux."].map(insec),
-      detail: "Procédure PRO-DD-ST-003 · Modèle 3D : reconstitution d'après la procédure",
+      detail: "Autres planchers (p. 19) : 10 × 8 pi de 0 à 49 m, sans changement de bit ; 10 × 16 pi avec support à tiges de 49 à 499 m. Procédure PRO-DD-ST-003 · Modèle 3D : reconstitution d'après la procédure",
       // correction : r 5 envoyait la camera a l'entree (16 m, derriere la barricade) ; b : r 3,2 la posait encore a 33 cm du ruban (x 13,7) :
       // cible 5,6 et r 2,3 = au-dessus du bout du plancher, devant la barricade (x 14,05)
       cam: { tgt: [5.6, 0.3, 0], dir: [0.82, 0.50, 0.28], r: 2.3 },
@@ -21713,10 +21765,9 @@
 
     // ------------------------------------------------------------------ contour rouge (trait epais LineSegments2 de three r128 si charge, sinon trait fin)
     // Les 3 scripts « lines » sont demandes des l'approche de l'etape 11 (etape 9 et plus) : le trait est deja epais a la premiere ouverture.
-    // (App installee hors ligne : ces 3 scripts doivent etre en balises <script> dans la tete de la page pour que la PWA les garde ; sinon trait fin.)
     var lignes = { etat: "rien", mats: [] }, matFin = new THREE.LineBasicMaterial({ color: K.CONTOUR, transparent: false });
     function chargeLignes() { if (lignes.etat !== "rien") return; if (THREE.LineSegments2 && THREE.LineMaterial && THREE.LineSegmentsGeometry) { lignes.etat = "pret"; return; } lignes.etat = "charge";
-      var base = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/", fichiers = ["LineSegmentsGeometry.js", "LineMaterial.js", "LineSegments2.js"], i = 0;
+      var base = "vendor/three-0.128.0/examples/js/lines/", fichiers = ["LineSegmentsGeometry.js", "LineMaterial.js", "LineSegments2.js"], i = 0;
       (function suivant() { if (i >= fichiers.length) { lignes.etat = (THREE.LineSegments2 && THREE.LineMaterial && THREE.LineSegmentsGeometry) ? "pret" : "echec"; if (lignes.etat === "pret" && K.ouvert) recontour(); return; }
         var s = document.createElement("script"); s.src = base + fichiers[i++]; s.async = false; s.onload = suivant; s.onerror = function () { lignes.etat = "echec"; }; document.head.appendChild(s); })(); }
     var matEpais = null; K.lignes = lignes;
@@ -23142,7 +23193,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "258-a568dcca", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "258-a568dcca", T_PRET: 16, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
@@ -23214,12 +23265,14 @@
       var pct = PWA.total ? Math.min(99, Math.floor(100 * PWA.fait / PWA.total)) : 0;
       if (e === "pret") { ecrit("· hors ligne ✓");
         // la plaque « Prete » ne se montre qu'a la fin d'un telechargement vu sur cette page ; aux ouvertures suivantes le mot suffit
-        if (PWA.vuCharge) { PWA.vuCharge = false; plaque("pret", "Prête hors ligne ✓", "La visite s'ouvre maintenant sans réseau (" + mo(PWA.total) + " Mo sur cet appareil).", 100); }
+        if (PWA.vuCharge) { PWA.vuCharge = false; plaque("pret", "Prête hors ligne ✓", "La visite s'ouvre maintenant sans réseau (" + mo(PWA.total) + " Mo sur cet appareil), sauf la vidéo. Ouvre aussi la tablette des procédures une fois avec du réseau.", 100); }
         else if (plaqueVue !== "pret") plaque(""); }
       else if (e === "charge") { PWA.vuCharge = true; ecrit("· hors ligne " + pct + " %");
         plaque("charge", "Téléchargement hors ligne", PWA.total ? pct + " % · " + mo(PWA.fait) + " sur " + mo(PWA.total) + " Mo" : "Préparation…", pct); }
       else if (e === "echec") { ecrit("· hors ligne : pas encore");
-        plaque("echec", "Hors ligne : pas encore", PWA.total && PWA.fait ? "Le téléchargement s'est arrêté à " + pct + " %. Il reprendra où il s'est arrêté." : "Le téléchargement n'a pas pu se faire. Vérifie le réseau.", PWA.total && PWA.fait ? pct : null); }
+        // appareil plein (le navigateur refuse d'ecrire : « quota ») : « il reprendra » ne disait pas quoi faire
+        var manque = mo((PWA.total || PWA.taille || 0) - (PWA.fait || 0));
+        plaque("echec", "Hors ligne : pas encore", /quota/i.test(PWA.erreur || "") ? "Plus assez de place sur cet appareil. Libère " + (manque ? "environ " + manque + " Mo" : "de l'espace") + ", puis touche « Réessayer »." : PWA.total && PWA.fait ? "Le téléchargement s'est arrêté à " + pct + " %. Il reprendra où il s'est arrêté." : "Le téléchargement n'a pas pu se faire. Vérifie le réseau.", PWA.total && PWA.fait ? pct : null); }
       else if (e === "offre") { ecrit("· hors ligne : télécharger");
         plaque("offre", "Hors ligne sur ce téléphone?", "Télécharge la visite " + (PWA.taille ? "(" + mo(PWA.taille) + " Mo) " : "") + "pour l'ouvrir sans réseau. Wi-Fi conseillé.", null); }
       else if (e === "sans") { ecrit("");
@@ -23762,7 +23815,7 @@
                      : "Pendant l'examen d'une pièce : boutons <b>+</b> et <b>−</b> pour zoomer, <b>Fermer</b> pour la reposer." },
     { titre: "Les boutons de l'écran", boutons: true,
       img: function () { return listeBoutons(); },
-      texte: "En haut à droite, les pastilles des commandes : leur nom paraît dans une bulle quand tu les survoles ou que tu appuies longtemps dessus. En bas à gauche, la <b>fiche de l'étape</b> donne les consignes, avec Précédente et Suivante.",
+      texte: "En haut à droite, les pastilles des commandes : leur nom paraît dans une bulle quand tu les survoles ou que tu appuies longtemps dessus. En bas, la <b>fiche de l'étape</b> donne les consignes, avec Précédente et Suivante.",
       astuce: "Pour revoir cette aide : menu <b>☰</b>, « Première page », puis « Revoir la prise en main ». Bonne visite!" }];   // v215 : le bouton est sur la première page
   // les pastilles du coin, lues sur la page au moment d'ouvrir (elles changent selon le mode) : pictogramme, mot court et a quoi elles servent
   var USAGE = { deplacer: "Bouger et tourner l'équipement sur le plancher.", termine: "Terminer le déplacement de l'équipement.", joue: "Voir un travailleur soulever et porter une charge.",
@@ -23894,6 +23947,10 @@
 // passer au réseau (requêtes partielles du lecteur). Sans réseau, le lecteur le dit au lieu d'afficher une erreur muette.
 // VID.ACTIF = false : rien (le bouton « Visite narrée » revient). VID.SRC peut être une adresse complète (artifact).
 (function () { "use strict";
+  // La coupe de la planche passe 12 s sans voix ni texte (7 min 31 à 7 min 43) : on y écrit les règles que la voix ne dit pas, avec les mots de
+  // l'étape 18 (PRO-DD-ST-003 p. 17 e, f et h ; porte de cage : bloc de voix 47a). Sous-titres du lecteur : ils suivent aussi en plein écran.
+  var REGLES = [[451, 455, "Plancher secondaire collé à la foreuse :\nmoins de 3 po, le pied ne passe pas."], [455, 459, "À chaque changement d'angle :\najuster les planches et les garde-corps."],
+    [459, 463, "Pas de bois plané.\nPorte de cage : jamais fermée avec quelqu'un dedans."]];
   var VID = window.__video203 = { ACTIF: true, SRC: "video/procedure_plancher.mp4", AFFICHE: "video/affiche.jpg", DUREE: "10 min", ouvert: false, erreur: null };
   if (!VID.ACTIF) return;
   var acc = document.getElementById("accueil"), pied = acc && acc.querySelector(".acc-pied"); if (!acc || !pied) return;
@@ -23941,6 +23998,7 @@
     document.body.appendChild(boite);
     lecteur = boite.querySelector("video"); msg = boite.querySelector(".vid-err");
     lecteur.poster = VID.AFFICHE;
+    try { var piste = lecteur.addTextTrack("subtitles", "Règles de la procédure", "fr"); REGLES.forEach(function (r) { piste.addCue(new VTTCue(r[0], r[1], r[2])); }); piste.mode = "showing"; } catch (e) {}
     lecteur.addEventListener("error", function () { var c = lecteur.error && lecteur.error.code; VID.erreur = "code " + c;
       msg.textContent = horsLigne() ? "La vidéo se regarde en ligne seulement : elle n'est pas gardée sur l'appareil. Reconnecte-toi puis réessaie."
         : "La vidéo n'a pas pu se charger (" + VID.erreur + "). Vérifie ta connexion puis réessaie."; msg.hidden = false; });
@@ -24059,12 +24117,14 @@
 //  - graissage : pistolet branche porte de la cage fermee (regle de François : porte ouverte = rotation coupée, v257), trop peu ou trop de graisse
 //    (guides de graissage Vermeer, FieldFix, IsoHiTech : pomper jusqu'a la graisse propre) — inter_graissage_v189.js ;
 //  - a la fin : groupe demarre sans avoir termine et signe la fiche d'inspection (verifications apres demarrage).
-// Points : 100 au depart, -20 par erreur de niveau danger (rouge), -10 par avertissement (orange). Ce bareme est une regle du jeu, pas une norme.
+// Points : 100 au depart, -20 par erreur de niveau danger (rouge), -10 par avertissement (orange), -10 par tache pas faite. Ce bareme est une regle du
+// jeu, pas une norme. « Reste a faire » : carte, fiche, ronde, graissage, jeu SSE, etapes du plancher, chacune avec un bouton qui y mene (avant, signer
+// la carte sans rien d'autre donnait 100 / 100, « Beau travail sécuritaire »).
 // Fin de partie : « Terminer la partie » dans le menu ☰ du jeu, ou bouton « Terminer la partie · bilan sécurité » sur la premiere page, une fois entre dans la visite.
 // « Continuer la partie » ferme le bilan et revient au jeu ; « Nouvelle partie » recharge la page (tout repart a zero).
 // window.__inter71.pointage = K : note(type, detail), liste, bilan(), ouvre(), ferme(). K.ACTIF = false : version 215.
 (function () { "use strict";
-  var K = { ACTIF: true, DANGER: 20, AVERT: 10, liste: [], graisse: {}, demarre: false, ouvert: false, erreur: null };
+  var K = { ACTIF: true, DANGER: 20, AVERT: 10, liste: [], graisse: {}, vues: {}, demarre: false, ouvert: false, erreur: null };
   var T = {
     "refus-carte": { niv: "av", titre: "Démarrage du groupe tenté sans carte de travail signée", src: "Carte de travail MA4657078, question 16" },
     "refus-avant": { niv: "av", titre: "Démarrage du groupe tenté avant les vérifications avant démarrage", src: "Fiche d'inspection MA4657056" },
@@ -24075,7 +24135,10 @@
     "trop": { niv: "av", titre: "Trop de graisse (joint à surveiller)", src: "Guides de graissage : arrêter à la graisse propre" },
     "fiche-fin": { niv: "av", titre: "Groupe démarré sans finir ni signer la fiche d'inspection", src: "Fiche MA4657056 : vérifications après démarrage, signature" },
     // v221 : ronde d'entretien (inter_ronde_entretien_v218.js) : un item ne se coche qu'une fois la piece vue
-    "ronde": { niv: "av", titre: "Fiche signée avec des items cochés sans être allé les voir", src: "Fiche MA4657056 : vérifications avant démarrage, faites sur place (ronde d'entretien)" } };
+    "ronde": { niv: "av", titre: "Fiche signée avec des items cochés sans être allé les voir", src: "Fiche MA4657056 : vérifications avant démarrage, faites sur place (ronde d'entretien)" },
+    // jeu d'inspection SSE (v253) : les erreurs manquees de la derniere partie ; avant, on les manquait toutes et le bilan disait 100 / 100, « Partie sans erreur »
+    "jeu-rouge": { niv: "dg", titre: "Jeu d'inspection SSE : item rouge non conforme manqué", src: "Formulaire d'inspection SSE (février 2025) : item rouge non conforme = arrêt des travaux immédiat" },
+    "jeu": { niv: "av", titre: "Jeu d'inspection SSE : erreur manquée dans la place de travail", src: "Formulaire d'inspection SSE (février 2025)" } };
   K.TYPES = T;
   function I() { return window.__inter71 || null; }
   function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
@@ -24097,13 +24160,34 @@
 
   // groupe : un demarrage reel (arret -> marche) pendant la partie
   (function groupe() { var i = I(); if (!i || !i.anime || !i.partage) { setTimeout(groupe, 500); return; } var avant = null;
-    i.anime(function () { var m = !!i.partage.groupeMarche; if (avant === false && m) K.demarre = true; avant = m; }); })();
+    i.anime(function () { var m = !!i.partage.groupeMarche; if (avant === false && m) K.demarre = true; avant = m;
+      // etapes du plancher vues (« Construire le plancher », ou en reculant depuis la place prete)
+      if (tic++ % 30) return; var A = window.__accueil, n = numEtape(); if (n !== null && A && !A.ouvert && A.entrees && (n < 18 || Object.keys(K.vues).length > 1)) K.vues[n] = 1; }); })();
+  var tic = 0; function numEtape() { var e = document.getElementById("etape-num"), m = e && /(\d+) sur 18/.exec(e.textContent || ""); return m ? +m[1] : null; }
+
+  // ---- ce qui reste a faire : [cle, titre, detail, bouton]
+  K.reste = function () { var i = I() || {}, C = i.carteRemplir, F = i.ficheInspection, R = i.ronde, S = i.inspectionSSE, L = [], g = {}, n = 0, t = 0, v = Object.keys(K.vues).length;
+    if (C && C.ACTIF && !C.remplie) L.push(["carte", "Carte de travail", "Pas encore signée", "Remplir"]);
+    if (F && F.ACTIF && !F.signee) L.push(["fiche", "Fiche d'inspection", "Pas encore signée", "Remplir"]);
+    if (R && R.ACTIF && R.compte && R.compte() < R.ARRETS.length) L.push(["ronde", "Ronde d'entretien", R.compte() + (R.compte() > 1 ? " arrêts vus" : " arrêt vu") + " sur " + R.ARRETS.length, "Faire la ronde"]);
+    (i.zones || []).forEach(function (z) { if (/^graissage .* fixe$/.test(z.marque || "")) g[z.marque] = g[z.marque] !== false && !!z.o.userData.fait; }); for (var k in g) { t++; if (g[k]) n++; }
+    if (t && n < t) L.push(["graisse", "Graissage", n + (n > 1 ? " points graissés" : " point graissé") + " sur " + t, "Prendre le pistolet"]);
+    if (S && S.ACTIF && S.jeu && S.jeu.ACTIF && !S.jeu.dernier) L.push(["jeu", "Jeu « Trouve les erreurs »", "Pas encore joué", "Jouer"]);
+    if (v < 19) L.push(["etapes", "Étapes du plancher", v ? v + (v > 1 ? " étapes vues" : " étape vue") + " sur 19" : "Pas encore vues", "Construire"]); return L; };
+  // mene a la tache ; la place de travail prete se monte d'abord s'il le faut (carte et fiche s'ouvrent de partout)
+  K.va = function (c) { var A = window.__accueil, i = I(), essais = 0; K.ferme(true); if (!A || !i) return;
+    if (c === "etapes") { A.ouvre(); A.choisit("construire"); return; }
+    function fait() { if (c === "carte") i.carteRemplir.ouvre(); else if (c === "fiche") i.ficheInspection.ouvre(); else if (c === "ronde") i.ronde.demarre(); else if (c === "jeu") i.inspectionSSE.jeu.demarre(); else if (c === "graisse") window.__graissage.prend(); }
+    if (c === "carte" || c === "fiche" || numEtape() === 18) { fait(); return; }
+    A.ouvre(); A.ecranForeuse(); A.choisitForeuse(window.__foreuse && window.__foreuse.type || "stm"); (function attend() { if (!A.ouvert) { setTimeout(fait, 1200); return; } if (A.choix && ++essais < 600) setTimeout(attend, 500); })(); };
 
   // ---- bilan
   K.bilan = function () { var i = I() || {}, C = i.carteRemplir, F = i.ficheInspection, L = K.liste.slice();
     if (K.demarre && F && F.ACTIF && !F.signee) L.push({ type: "fiche-fin", detail: "", h: hhmm() });
     var R = i.ronde, nv = R && R.ACTIF && R.nonVus && F && F.signee ? R.nonVus() : [];   // v221
     if (nv.length) L.push({ type: "ronde", detail: (nv.length > 1 ? "Items " : "Item ") + nv.join(", "), h: F.heure || hhmm() });
+    var J253 = window.__inspection252 && window.__inspection252.jeu, D253 = J253 && J253.dernier;   // v253 : jeu d'inspection SSE
+    if (D253) (D253.manquees || []).forEach(function (m) { L.push({ type: m.r ? "jeu-rouge" : "jeu", detail: m.dit, h: D253.h }); });
     var g = {}, ordre = [], pts = 100, nD = 0;
     L.forEach(function (e) { var t = T[e.type], k = e.type; if (!g[k]) { g[k] = { type: k, niv: t.niv, titre: t.titre, src: t.src, n: 0, details: [], h: [] }; ordre.push(k); }
       g[k].n++; if (e.detail && g[k].details.indexOf(e.detail) < 0) g[k].details.push(e.detail); g[k].h.push(e.h); pts -= t.niv === "dg" ? K.DANGER : K.AVERT; if (t.niv === "dg") nD++; });
@@ -24114,9 +24198,9 @@
     if (R && R.ACTIF && R.actif && R.compte) bien.push("Ronde d'entretien : " + R.compte() + " arrêts sur " + R.ARRETS.length + " vus");   // v221
     if (K.demarre) bien.push("Groupe démarré");
     if (ok) bien.push(ok + (ok > 1 ? " graisseurs graissés" : " graisseur graissé") + " juste à la graisse propre");
-    var J253 = window.__inspection252 && window.__inspection252.jeu, D253 = J253 && J253.dernier;   // v253 : jeu d'inspection SSE
-    if (D253 && D253.points > 0) bien.push("Jeu d'inspection SSE : " + D253.points + " points sur " + D253.max + ", " + D253.trouvees + (D253.trouvees > 1 ? " erreurs trouvées" : " erreur trouvée") + " sur " + D253.sur);
-    return { points: Math.max(0, pts), erreurs: L.length, dangers: nD, groupes: ordre.map(function (k) { return g[k]; }), bien: bien, vide: !L.length && !bien.length }; };
+    if (D253 && D253.points > 0 && D253.trouvees) bien.push("Jeu d'inspection SSE : " + D253.points + " points sur " + D253.max + ", " + D253.trouvees + (D253.trouvees > 1 ? " erreurs trouvées" : " erreur trouvée") + " sur " + D253.sur);
+    var reste = K.reste(); pts -= K.AVERT * reste.length;
+    return { points: Math.max(0, pts), reste: reste, erreurs: L.length, dangers: nD, groupes: ordre.map(function (k) { return g[k]; }), bien: bien, vide: !L.length && !bien.length }; };
 
   // ---- fenetre de fin de partie
   var st = document.createElement("style");
@@ -24136,6 +24220,7 @@
     "#bilan214 .bl-tx{flex:1;min-width:0}#bilan214 .bl-tx b{font-weight:600}#bilan214 .bl-tx small{display:block;color:var(--texte-doux,#9aa5ae);font-size:12.5px;margin-top:2px}" +
     "#bilan214 .bl-n{color:var(--texte-doux,#9aa5ae);font-weight:600;margin-left:4px}" +
     "#bilan214 .bl-pts{flex:none;font:700 15px/24px var(--f-titre,sans-serif);color:#ff8a7a}#bilan214 .bl-l.av .bl-pts{color:#f0b35a}" +
+    "#bilan214 .bl-l.reste{align-items:center}#bilan214 .bl-va{flex:none;min-height:44px;margin:0;padding:8px 14px;border-radius:999px;border:1px solid var(--signal,#f2b705);background:rgba(242,183,5,.12);color:var(--texte,#e9edf0);font:600 14px/1.2 var(--f-texte,sans-serif);cursor:pointer}" +
     "#bilan214 .bl-rien{color:var(--texte-doux,#9aa5ae);padding:6px 0}" +
     "#bilan214 .bl-bar{font-size:12px;color:var(--texte-doux,#9aa5ae);padding:12px 20px 0}" +
     "#bilan214 .bl-bt{display:flex;gap:10px;padding:14px 20px 18px;flex-wrap:wrap}#bilan214 .bl-bt button{flex:1 1 150px;min-height:44px;border-radius:999px;font:700 15px/1 var(--f-texte,sans-serif);cursor:pointer;padding:10px 16px}" +
@@ -24153,26 +24238,28 @@
   ["pointerdown", "pointerup", "click", "touchstart", "wheel"].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t === "touchstart" || t === "wheel" }); });
   el.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Escape") K.ferme(); });
   function dessine() { var b = K.bilan(), h = "", cls = b.vide ? "vide" : b.points >= 80 ? "" : b.points >= 50 ? "moyen" : "bas";
-    var sous = b.vide ? "Aucune tâche évaluée" : !b.erreurs ? "Partie sans erreur" : b.erreurs + (b.erreurs > 1 ? " erreurs" : " erreur") + (b.dangers ? " · " + b.dangers + " danger" + (b.dangers > 1 ? "s" : "") : "");
+    var nR = b.reste.length, sous = b.vide ? "Aucune tâche évaluée" : (!b.erreurs ? (nR ? "Aucune erreur" : "Partie sans erreur") : b.erreurs + (b.erreurs > 1 ? " erreurs" : " erreur") + (b.dangers ? " · " + b.dangers + " danger" + (b.dangers > 1 ? "s" : "") : "")) + (nR ? " · " + nR + (nR > 1 ? " tâches à faire" : " tâche à faire") : "");
     h += '<div class="bl-boite"><div class="bl-tete"><div class="bl-score ' + cls + '"><b>' + (b.vide ? "—" : b.points) + '</b><small>/ 100</small></div>' +
       '<div><div class="bl-kick">Fin de partie</div><h2 id="bl-h214">Bilan sécurité</h2><div class="bl-sous">' + sous + '</div></div></div><div class="bl-corps">';
     if (b.vide) h += '<div class="bl-rien">Remplis la carte de travail, fais l\'inspection de la foreuse, démarre le groupe ou graisse la foreuse : chaque geste compte au bilan.</div>';
     else {
       h += '<h3>À corriger</h3>';
-      if (!b.groupes.length) h += '<div class="bl-rien">Aucune erreur. Beau travail sécuritaire.</div>';
+      if (!b.groupes.length) h += '<div class="bl-rien">' + (nR ? "Aucune erreur jusqu'ici." : "Aucune erreur. Beau travail sécuritaire.") + '</div>';
       b.groupes.forEach(function (g) { var p = (g.niv === "dg" ? K.DANGER : K.AVERT) * g.n;
         h += '<div class="bl-l ' + g.niv + '"><i class="bl-ic">' + IC[g.niv] + '</i><div class="bl-tx"><b>' + esc(g.titre) + '</b>' + (g.n > 1 ? '<span class="bl-n">× ' + g.n + '</span>' : "") +
-          (g.details.length ? '<small>' + esc(g.details.join(", ")) + '</small>' : "") + '<small>' + esc(g.src) + '</small></div><span class="bl-pts">−' + p + '</span></div>'; });
+          (g.details.length ? '<small>' + esc(g.details.join(/\.$/.test(g.details[0]) ? " " : ", ")) + '</small>' : "") + '<small>' + esc(g.src) + '</small></div><span class="bl-pts">−' + p + '</span></div>'; });
       if (b.bien.length) { h += '<h3>Bien fait</h3>'; b.bien.forEach(function (t) { h += '<div class="bl-l ok"><i class="bl-ic">' + IC.ok + '</i><div class="bl-tx">' + esc(t) + '</div></div>'; }); } }
-    h += '</div><div class="bl-bar">Danger (rouge) : −' + K.DANGER + ' points. Avertissement (orange) : −' + K.AVERT + ' points.</div>' +
+    if (nR) { h += '<h3>Reste à faire</h3>'; b.reste.forEach(function (r) { h += '<div class="bl-l reste"><div class="bl-tx"><b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small></div><button type="button" class="bl-va" data-va="' + r[0] + '" aria-label="' + esc(r[3] + " : " + r[1]) + '">' + esc(r[3]) + '</button></div>'; }); }
+    h += '</div><div class="bl-bar">Danger (rouge) : −' + K.DANGER + ' points. Avertissement (orange) : −' + K.AVERT + ' points. Tâche pas faite : −' + K.AVERT + ' points.</div>' +
       '<div class="bl-bt"><button type="button" class="bl-cont">Continuer la partie</button><button type="button" class="bl-neuf">Nouvelle partie</button></div></div>';
     el.innerHTML = h;
     el.querySelector(".bl-cont").addEventListener("click", function () { K.ferme(true); });
     el.querySelector(".bl-neuf").addEventListener("click", function () { K.nouvelle(); });
+    [].forEach.call(el.querySelectorAll(".bl-va"), function (x) { x.addEventListener("click", function () { K.va(x.getAttribute("data-va")); }); });
     K.dernier = b; return b; }
   K.ouvre = function () { var b = dessine(); el.hidden = false; K.ouvert = true; try { el.querySelector(".bl-cont").focus({ preventScroll: true }); el.querySelector(".bl-boite").scrollTop = 0; } catch (e) {} return b; };
   K.ferme = function (auJeu) { el.hidden = true; K.ouvert = false; if (auJeu) { var A = window.__accueil; try { if (A && A.ouvert && A.entrees > 0) { if (A.annule) A.annule(); if (A.ferme) A.ferme(); } } catch (e) {} } };
-  K.nouvelle = function () { try { location.reload(); } catch (e) {} };
+  K.nouvelle = function () { try { if (window.__garde && window.__garde.efface) window.__garde.efface(); } catch (e) {} try { location.reload(); } catch (e) {} };   // efface aussi la partie gardee (inter_garde_partie.js)
 
   // bouton de fin de partie sur la premiere page (Menu), une fois entre dans la visite
   (function bouton() { var A0 = document.getElementById("accueil"), pied = A0 && A0.querySelector(".acc-pied"); if (!A0 || !pied) { setTimeout(bouton, 500); return; }
@@ -24185,6 +24272,48 @@
   (function menu() { var bx = document.querySelector("#menu212 .boite"), pg = bx && bx.querySelector('[data-cible="btn-accueil"]'); if (!bx || !document.getElementById("acc-fin214")) { if (!K.essaisMenu || K.essaisMenu < 60) { K.essaisMenu = (K.essaisMenu || 0) + 1; setTimeout(menu, 500); } return; }
     if (bx.querySelector('[data-cible="acc-fin214"]')) return; var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-cible", "acc-fin214");
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 3.5 2 3.5H5"/></svg>Terminer la partie'; bx.insertBefore(b, pg || null); })();
+})();
+</script>
+<script>
+// ---- inter_garde_partie.js : ce que la personne a rempli survit a un rechargement de la page (actualiser, onglet ferme par le telephone, « Nouvelle
+// version : recharger », affichage 3D arrete, aller-retour entre les deux foreuses). Avant, carte, fiche, formulaire SSE, ronde et pointage repartaient
+// a zero sans avertir. Garde dans sessionStorage, une partie par foreuse : fermer l'onglet ou « Nouvelle partie » efface tout, et rien n'est repris
+// apres K.HEURES heures (tablette partagee : les papiers d'une personne ne s'ouvrent pas chez la suivante). Le groupe repart arrete et les graisseurs
+// sont a refaire (etat de la scene, pas des papiers). window.__garde = K. K.ACTIF = false : rien n'est garde.
+(function () { "use strict";
+  var K = { ACTIF: true, CLE: "visite-partie-", HEURES: 4, repris: false, fini: false, erreur: null };
+  try { window.__garde = K; } catch (e) {}
+  if (!K.ACTIF) return;
+  var CARTE = ["remplie", "heure", "rep", "txt", "plan", "nom", "tache", "endroit", "initiales", "heureP", "ch", "cb"],
+    FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false;
+  function prend(o, L) { var r = {}; L.forEach(function (c) { r[c] = o[c]; }); return r; }
+  function rend(o, L, v) { if (o && o.ACTIF && v) L.forEach(function (c) { if (v[c] !== undefined && v[c] !== null && typeof v[c] === typeof o[c]) o[c] = v[c]; }); }
+  function etat() { var I = window.__inter71, P = window.__pointage, C = I.carteRemplir, F = I.ficheInspection, S = I.inspectionSSE, R = I.ronde, o = {};
+    if (C && C.ACTIF) o.carte = prend(C, CARTE);
+    if (F && F.ACTIF) o.fiche = prend(F, FICHE);
+    if (S && S.ACTIF) { o.sse = S.fictif ? S.vraie : prend(S, SSE); o.jeu = S.jeu && S.jeu.dernier || null; }   // pendant une partie, la fiche de la personne est mise de cote (S.vraie)
+    if (R && R.ACTIF) o.ronde = { vus: R.vus, actif: R.actif };
+    if (P && P.ACTIF) o.points = { liste: P.liste, demarre: P.demarre, vues: P.vues };
+    return o; }
+  function plein(o) { return !!o && Object.keys(o).some(function (k) { return !!o[k]; }); }
+  function reprend() { var I = window.__inter71, P = window.__pointage, S = I.inspectionSSE, R = I.ronde, g = null, L = []; dernier = JSON.stringify(etat());
+    try { g = JSON.parse(sessionStorage.getItem(K.CLE + T0) || "null"); } catch (e) {}
+    if (!g || !g.e || !(Date.now() - g.q < K.HEURES * 3600000)) return L; var e = g.e;
+    rend(I.carteRemplir, CARTE, e.carte); rend(I.ficheInspection, FICHE, e.fiche); rend(S, SSE, e.sse); if (S && S.jeu && e.jeu) S.jeu.dernier = e.jeu;
+    if (R && R.ACTIF && e.ronde) { R.vus = e.ronde.vus || {}; reprendRonde = !!e.ronde.actif; }
+    if (P && P.ACTIF && e.points) { P.liste = e.points.liste || []; P.demarre = !!e.points.demarre; P.vues = e.points.vues || {}; }
+    dernier = JSON.stringify(etat()); K.repris = true;
+    if (e.carte && (plein(e.carte.rep) || plein(e.carte.txt))) L.push("carte de travail"); if (e.fiche && plein(e.fiche.t)) L.push("fiche d'inspection");
+    if (e.sse && plein(e.sse.rep)) L.push("formulaire SSE"); if (e.ronde && plein(e.ronde.vus)) L.push("ronde"); return L; }
+  // une fois entre dans la visite : la ronde reprend et la personne sait que ses papiers sont la, et comment les effacer
+  function annonce(L) { var A = window.__accueil, I = window.__inter71; if (!A || A.ouvert || !A.entrees) { setTimeout(function () { annonce(L); }, 500); return; }
+    if (reprendRonde && I.ronde && !I.ronde.actif) try { I.ronde.demarre(); } catch (e) { K.erreur = String(e); }
+    if (L.length) I.message("Repris où tu étais : " + L.join(", ") + ". Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie ».", 9000); }
+  K.garde = function () { if (!T0 || K.fini) return; try { var e = etat(), s = JSON.stringify(e); if (s === dernier) return; sessionStorage.setItem(K.CLE + T0, JSON.stringify({ q: Date.now(), e: e })); dernier = s; } catch (x) { K.erreur = String(x && x.message || x); } };
+  K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { sessionStorage.removeItem(K.CLE + t); }); } catch (e) {} };
+  (function attend() { var F = window.__foreuse, I = window.__inter71; if (!F || !F.type || !I || !I.carteRemplir) { setTimeout(attend, 300); return; }   // la foreuse est fixee au choix de la premiere page
+    try { T0 = F.type; annonce(reprend()); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
+    setInterval(K.garde, 3000); window.addEventListener("pagehide", K.garde); document.addEventListener("visibilitychange", function () { if (document.hidden) K.garde(); }); })();
 })();
 </script>
 <style>/* v255 (revue tablette) : panneaux qui se couvraient et cibles trop petites pour le doigt ; place apres les scripts pour passer apres leurs styles */
