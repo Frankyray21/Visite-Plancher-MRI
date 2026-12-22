@@ -24505,18 +24505,26 @@
   #fiche199 .f-ref, #fiche199 .f-vu, #fiche199 small, #insp252 .v-sec, #jeu253 .j-sec, #ronde213 li .n, #coffre88 .ligne em, .angle small, html.t52-angles .angle small, #hud88.s-marqueur .invite.fiche small, #hud88.s-marqueur .invite.fiche b .fl-plus { font-size: 12px; }
   /* cibles d'au moins 44 px au doigt (40 px avant la ronde 3) */
   @media (pointer: coarse) {
+    #fiche199 .f-x, #carte192 .c-x, #insp252 .s-x, #insp252 .v-f { width: 44px; height: 44px; }
+    #fiche199 .f-l, #insp252 .l-t, #insp252 .s-b { min-height: 44px; } #insp252 .l-ent input { min-height: 32px; }   /* l'etiquette du champ se touche aussi */
+    #insp252 .l-on { height: 44px; }
+    body.coffre88-quai #coffre88 .tete .rond.quai { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+    #accueil #acc-retour { min-height: 44px; } #accueil #acc-credits { padding: 16px 4px; margin-top: -8px; margin-bottom: -8px; }
     html.pj-verre .outils-fiche button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
     .fiche #etape-num, .fiche #etape-titre { padding-right: 104px; }
-    #a147r { height: 40px; margin: 0 !important; }
+    #a147r { height: 44px; margin: 0 !important; }
+    #parties159 .g { flex: 1 1 auto; justify-content: center; }   /* bandeau des parties : numeros de 28 a 34 px de large, ils se partagent maintenant toute la largeur */
+    @media (max-width: 640px) { body.acc-mode-pret #haut-droit.jeu button { margin: 0 -4px; } }   /* sept boutons ronds : 38 px de large au toucher pour un rond de 46 ; les ronds ne bougent pas */
+    @media (max-width: 640px), (max-height: 500px) { html body #haut-droit.jeu button[data-jeu]::after { font-size: 12px !important; } }   /* nom du bouton (appui long) : 11 px */
+    #suite96::before { content: ""; position: absolute; inset: -18px 0 0; }   /* « lire la suite » : 26 px de haut a la tablette et au telephone couche, deja 44 au telephone debout */
     #ronde213 .r-tete .r-x { position: relative; } #ronde213 .r-tete .r-x::before { content: ""; position: absolute; inset: -7px; }
     #guide220 .g-x, #guide252 .g-x { min-height: 44px; padding-left: 18px; padding-right: 18px; }
-    #insp252 .s-vue, #insp252 .v-bilan li button { min-height: 40px; }
-    #insp252 .v-f { width: 40px; height: 40px; }
-    #jeu253 .j-x { min-height: 40px; padding: 6px 14px; }
-    #jeu253 details { margin-top: 0; } #jeu253 summary { padding: 12px 0; }
+    #insp252 .s-vue, #insp252 .v-bilan li button { min-height: 44px; }
+    #jeu253 .j-x { min-height: 44px; padding: 6px 14px; }
+    #jeu253 details { margin-top: 0; } #jeu253 summary { padding: 14px 0; }
     #fiche199 .f-l p { padding-top: 11px; padding-bottom: 11px; }
-    #fiche199 .f-choix button { min-height: 40px; min-width: 56px; }
-    body.c88-verre #coffre88 .ligne { min-height: 40px; }
+    #fiche199 .f-choix button { min-height: 44px; min-width: 56px; }
+    body.c88-verre #coffre88 .ligne { min-height: 44px; }
   }
   /* formulaire SSE : la case « Corrigée » vide s'affichait en carre noir (theme sombre de la page) : elle semblait cochee ; et son mot tombait plus bas */
   #insp252 .s-feuille { color-scheme: light; }
