@@ -18872,7 +18872,12 @@
     // ---- reperes 3D : un objet vide par repere, une zone du HUD (style marqueur : icone d'abord, texte au regard)
     var ICONE = '<svg viewBox="0 0 24 30" aria-hidden="true"><g class="ig-loin"><circle cx="12" cy="24" r="4.6" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/></g><g class="ig-pres"><path d="M12 29.6l-4-6h8z" fill="#fff"/><rect x="3.2" y="2.2" width="17.6" height="20.6" rx="3" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/><path d="M8.6 2.2h6.8v3.2H8.6z" fill="#fff"/><path d="M7.4 12.6l3 3 6.2-6.4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-    function ficheHtml(a) { return '<div class="r213-l">' + a.items.map(function (k) { var x = item(k); return '<div class="' + (x.r ? "r" : "") + '"><i>' + k + "</i>" + esc(x.q) + "</div>"; }).join("") + "</div>" +
+    // quoi regarder, item par item, avec sa source : items du formulaire SSE (inter_inspection_sse_v252.js), etapes du support a tiges (PRO-DD-ST-008), manuel
+    // de la STM-1500 (page 2.1 : plaque « Oil level » et ses deux bouchons). Items 5, 8, 9, 10, 21 et 22 : aucune source au depot, rien n'est ecrit.
+    var VOIR = K.VOIR = { 3: ["Toutes les parties en rotation sont protégées par des gardes.", "q7"], 4: ["Câble bien accroché, il ne touche à rien qui pourrait l'endommager.", "q11"], 6: ["Tuyaux en bonne condition, gaines bien positionnées.", "q13"],
+      7: ["Un signe de fuite : le rapporter au Dép. Environ.", "l2"], 11: ["Accessible et bien dégagé, bon état, dates.", "u2 u3"], 12: ["Kit présent et complet, contenants de lubrifiants dans le bac.", "l1 l3"], 13: ["Accès facile au matériel d'urgence.", "u5"],
+      14: ["Clôtures et porte : 6 pieds minimum.", "q16"], 23: ["Au bout de la boîte, côté poignée : deux bouchons sous la plaque « Oil level ».", "STM-1500, page 2.1"], 24: ["Tiges en quinconce, chaîne de retenue dans les 2 crochets fermés.", "r9 r11"] };
+    function ficheHtml(a) { return '<div class="r213-l">' + a.items.map(function (k) { var x = item(k); return '<div class="' + (x.r ? "r" : "") + '"><i>' + k + "</i><span>" + esc(x.q) + (VOIR[k] ? "<em>" + esc(VOIR[k][0]) + "</em>" : "") + "</span></div>"; }).join("") + "</div>" +
       '<div class="fl-plus">' + (doigt ? "Touche" : "Clique") + " : vu, coché sur la fiche</div>"; }
     var vS = new V3();
     function chaineVue(o) { while (o) { if (!o.visible) return false; if (o === scene) return true; o = o.parent; } return false; }
@@ -18907,7 +18912,7 @@
       if (!qz) { qz = document.createElement("div"); qz.id = "ronde-q"; qz.setAttribute("role", "dialog"); qz.setAttribute("aria-label", "Item rouge : conforme ou non"); document.body.appendChild(qz);
         ["pointerdown", "pointerup", "touchstart", "touchend", "wheel", "click", "dblclick", "contextmenu"].forEach(function (t) { qz.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "click" && t !== "contextmenu" }); });
         qz.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-v]") : null; if (!t || !file.length || (e.isTrusted && performance.now() - tQ < 400)) return; var n = rougeVide(file[0]), v = t.getAttribute("data-v"); for (var g = 0; n && F.t["av" + n] !== v && g < 3; g++) F.coche("av", n); demande(); dessine(); }); }
-      qz.innerHTML = '<p class="q-n">' + esc(b.nom) + " · item rouge " + k + '</p><p class="q-t">' + esc(item(k).q) + '</p><div><button type="button" data-v="c">Conforme</button><button type="button" class="n" data-v="x">Non conforme</button></div>'; qz.hidden = false; tQ = performance.now(); }
+      qz.innerHTML = '<p class="q-n">' + esc(b.nom) + " · item rouge " + k + '</p><p class="q-t">' + esc(item(k).q) + "</p>" + (VOIR[k] ? '<p class="q-v">' + esc(VOIR[k][0]) + "</p>" : "") + '<div><button type="button" data-v="c">Conforme</button><button type="button" class="n" data-v="x">Non conforme</button></div>'; qz.hidden = false; tQ = performance.now(); }
     function fini(a) { var n = cocheFiche(a); if (a.items.some(function (k) { return item(k).r && F.t["av" + k] === "x"; })) return;   // le message d'arret des travaux reste
       I.message(a.nom + " vu : " + (a.items.length > 1 ? "items " : "item ") + a.items.join(", ") + (a.items.length > 1 ? (n ? " cochés ✔" : " déjà remplis") : (n ? " coché ✔" : " déjà rempli")) + " sur la fiche.", 4000); }
 
@@ -18929,10 +18934,12 @@
       "#hud88.s-marqueur .invite.fiche[data-niveau=obligation] kbd.ico{filter:drop-shadow(0 0 4px #4b95ff) drop-shadow(0 0 1px #000)}",
       "#hud88.s-marqueur .invite.fiche[data-niveau=obligation]>span::before{background:#4b95ff}",
       "#hud88.s-marqueur .invite.fiche[data-niveau=obligation] small{border-bottom-color:#4b95ff;color:#9cc6ff}",
-      "#hud88 .r213-l div{display:flex;gap:6px;font-size:14px;font-weight:600;line-height:1.25;padding:1px 0}#hud88 .r213-l i{flex:0 0 auto;font-style:normal;color:#9cc6ff;min-width:18px}#hud88 .r213-l .r{color:#ff8f86}#hud88 .r213-l .r i{color:#ff8f86}",
+      "#hud88 .r213-l div{display:flex;gap:6px;font-size:14px;font-weight:600;line-height:1.25;padding:1px 0}#hud88 .r213-l i{flex:0 0 auto;font-style:normal;color:#9cc6ff;min-width:18px}#hud88 .r213-l .r{color:#ff8f86}#hud88 .r213-l .r i{color:#ff8f86}#hud88 .r213-l em{display:block;font-style:normal;font-weight:500;color:#fff}",
+      "@media (min-width:700px) and (max-height:500px){#hud88.s-marqueur .invite.fiche >span:has(.r213-l em){max-width:min(420px,58vw)}}",   // telephone couche : une ligne par item
+      
       "html.fiche199 #ronde213,html.carte192 #ronde213{visibility:hidden}",
       "#ronde-q{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;width:min(420px,calc(100% - 20px));box-sizing:border-box;padding:12px 14px;border-radius:14px;background:rgba(14,16,20,.94);border:1px solid rgba(255,255,255,.18);color:#fff;font:400 15px/1.35 var(--f-texte,system-ui),sans-serif}#ronde-q[hidden]{display:none}",
-      "#ronde-q .q-n{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ff8f86}#ronde-q .q-t{margin:0 0 10px;font-weight:600}#ronde-q div{display:flex;gap:8px}",
+      "#ronde-q .q-n{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ff8f86}#ronde-q .q-t{margin:0 0 10px;font-weight:600}#ronde-q .q-v{margin:-6px 0 10px}#ronde-q div{display:flex;gap:8px}",
       "#ronde-q button{flex:1;min-height:48px;margin:0;border:0;border-radius:10px;background:#17803b;color:#fff;font:700 15px/1.1 var(--f-texte,system-ui),sans-serif;text-transform:none;letter-spacing:0;cursor:pointer}#ronde-q button.n{background:#d4202a}html.fiche199 #ronde-q,html.carte192 #ronde-q,html.insp252 #ronde-q{visibility:hidden}",
       // v249 (revue complete) : pistolet branche, la fiche de pompage (#graisse194) se posait sur la liste de la ronde (meme coin, a droite) et la liste
       // se lisait au travers : la liste se replie le temps du pompage, il reste la barre du titre (compte des arrets)

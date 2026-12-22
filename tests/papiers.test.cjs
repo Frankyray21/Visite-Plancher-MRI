@@ -44,7 +44,16 @@ for (const type of ['stm', 'dr']) {
     M.joue('inter_ronde_entretien_v218.js'); M.choisit(); const K = M.window.__ronde, question = () => M.crees.find((e) => e.id === 'ronde-q'), repond = (v) => envoie(question(), 'click', cible({ 'data-v': v }));
     K.demarre(); M.zones.filter((z) => /^ronde /.test(z.marque) && z.actif()).forEach((z) => z.agit());
     assert.deepEqual(K.ARRETS.filter((a) => !K.fait(a.id)).map((a) => a.id), type === 'stm' ? ['gr'] : [], 'arrêts impossibles à faire');   // STM : les graisseurs se font au pistolet
+    const bulles = M.zones.filter((z) => /^ronde /.test(z.marque)).map((z) => z.fiche()).join(''); for (const [k, [phrase]] of Object.entries(K.VOIR)) assert.equal(bulles.includes(phrase), type === 'stm' || k !== '23', 'quoi regarder, item ' + k);
+    assert.ok(question().innerHTML.includes(K.VOIR[4][0]), 'la question ne dit pas quoi regarder');
     assert.equal(t.av4, undefined, 'item rouge coché sans rien demander'); K.arrete(); assert.ok(question().hidden); K.demarre(); assert.ok(!question().hidden, 'la question sans réponse ne revient pas');
     repond('x'); assert.equal(t.av4, 'x'); let n = 1; while (!question().hidden && n < 9) { repond('c'); n++; }
     assert.equal(n, type === 'stm' ? 4 : 2); assert.equal(t.av11, 'c'); });
 }
+
+test('ronde : « quoi regarder » reprend les mots de sa source', () => {
+  const M = monde('stm'); M.I.ficheInspection = { ACTIF: true, t: {}, SECTIONS: [{ id: 'av', L: [] }] }; M.joue('inter_ronde_entretien_v218.js'); const V = M.window.__ronde.VOIR;
+  const glb = Buffer.from(fs.readFileSync(path.join(RACINE, 'rack_installation.txt'), 'utf8'), 'base64'), support = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.find((n) => n.extras && n.extras.etapes).extras.etapes;
+  const nu = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // le formulaire écrit « accéssibles »
+  const source = (id) => (/^r\d/.test(id) ? support[+id.slice(1)].text : JSON.parse('"' + new RegExp('\\{ id: "' + id + '",[^\\n]*? q: "((?:[^"\\\\]|\\\\.)*)"').exec(HTML)[1] + '"'));
+  for (const [k, [phrase, ids]] of Object.entries(V)) { if (/STM-1500/.test(ids)) continue; const textes = nu(ids.split(' ').map(source).join(' ')); for (const mot of nu(phrase).split(/[^a-z0-9]+/).filter((m) => m.length > 3)) assert.ok(textes.includes(mot.slice(0, 5)), `item ${k} : « ${mot} » absent de « ${textes} »`); } });
