@@ -23290,7 +23290,7 @@
       if (genre === "pret") tRange = setTimeout(function () { if (plaqueVue === "pret") plaque(""); }, PWA.T_PRET * 1000); }
     function affiche() { var e = PWA.etat; if (mot) { mot.classList.toggle("offre", e === "offre"); if (e === "offre") { mot.setAttribute("role", "button"); mot.tabIndex = 0; } else { mot.removeAttribute("role"); mot.removeAttribute("tabindex"); } }
       var pct = PWA.total ? Math.min(99, Math.floor(100 * PWA.fait / PWA.total)) : 0;
-      if (e === "pret") { ecrit("· hors ligne ✓");
+      if (e === "pret") { ecrit("· hors ligne ✓" + (PWA.majPleine ? " · mise à jour : pas assez de place" : ""));   // appareil plein : la mise a jour echouait a chaque ouverture sans un mot
         // la plaque « Prete » ne se montre qu'a la fin d'un telechargement vu sur cette page ; aux ouvertures suivantes le mot suffit
         if (PWA.vuCharge) { PWA.vuCharge = false; plaque("pret", "Prête hors ligne ✓", "La visite s'ouvre maintenant sans réseau (" + mo(PWA.total) + " Mo sur cet appareil), sauf la vidéo. Ouvre aussi la tablette des procédures une fois avec du réseau.", 100); }
         else if (plaqueVue !== "pret") plaque(""); }
@@ -23335,8 +23335,8 @@
     function demande() { var c = SW.controller || (PWA.reg && PWA.reg.active); if (c) try { c.postMessage({ pwa: "etat?" }); } catch (e) {} }
     SW.addEventListener("message", function (ev) { var d = ev.data || {}; if (!d.pwa) return;
       if (d.pwa === "progres") { if ((d.version !== PWA.VERSION && SW.controller) || (d.essai && d.essai === PWA.essaiRate)) return; PWA.etat = "charge"; PWA.fait = d.fait; PWA.total = d.total; affiche(); }
-      else if (d.pwa === "pret") { PWA.majRatee = false; if (d.version === PWA.VERSION || !SW.controller) setTimeout(demande, 300); attente(PWA.reg); }
-      else if (d.pwa === "echec") { if (d.version !== PWA.VERSION && SW.controller) { PWA.majRatee = true; return; } PWA.erreur = d.raison; PWA.essaiRate = d.essai; if (PWA.etat !== "pret") { PWA.etat = "echec"; affiche(); } }
+      else if (d.pwa === "pret") { PWA.majRatee = PWA.majPleine = false; if (d.version === PWA.VERSION || !SW.controller) setTimeout(demande, 300); attente(PWA.reg); }
+      else if (d.pwa === "echec") { if (d.version !== PWA.VERSION && SW.controller) { PWA.majRatee = true; PWA.majPleine = /quota/i.test(d.raison || ""); affiche(); return; } PWA.erreur = d.raison; PWA.essaiRate = d.essai; if (PWA.etat !== "pret") { PWA.etat = "echec"; affiche(); } }
       else if (d.pwa === "etat") { PWA.verif = d; if (d.complet) { PWA.etat = "pret"; PWA.total = d.total; PWA.fait = d.total; affiche();
           try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(function (p) { PWA.persistant = p; }, function () {}); } catch (e) {} }
         else if (PWA.etat !== "charge") { PWA.etat = "echec"; PWA.fait = d.fait; PWA.total = d.total; affiche(); } } });
