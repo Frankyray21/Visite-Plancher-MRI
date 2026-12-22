@@ -196,6 +196,22 @@ la séquence de construction de ce rack ») : le niveau Tajima (`niveau_rack.txt
 pieces-3d) glisse contre la face intérieure du poteau du fond, puis le tambour tourne jusqu'à ce que la bulle soit au centre ; l'aiguille lit 78°,
 l'angle de la séquence, dans la zone verte de 75° à 80°. Il remplace le niveau numérique de l'ancien export à cette étape. Empreinte `186-a2cae99f`.
 
+## Revue après la version 258 (22 décembre 2026)
+
+Corrections faites dans la page déjà construite, hors de la chaîne de construction. À reporter dans la source de la visite avant la prochaine
+fabrication, sinon elles disparaîtront (`git log` donne le scénario de chacune) :
+
+- `vendor/` : three.js et les polices viennent du dépôt (balises de `patch_accueil_v123.js`, styles du début de la page, liste de `sw.js`) ;
+- `inter_garde_partie.js`, nouveau, dernier `<script>` : carte, fiche, formulaire SSE, ronde et bilan reviennent après un rechargement
+  (`sessionStorage`, une partie par foreuse, 4 h au plus ; `K.ACTIF = false` : rien n'est gardé) ;
+- `inter_pointage_v216.js` : le bilan compte les erreurs manquées au jeu et nomme ce qui reste à faire ;
+- `inter_inspection_sse_v252.js` : question à l'envers (`inv`), éléments absents de la place (`abs`), pourquoi et quoi faire (`pq`, `faire`),
+  liste sur tablette, clavier, double appui ;
+- `inter_ronde_entretien_v218.js`, `inter_fiche_inspection_v199.js` : question à chaque item rouge ; ronde et fiche qui se terminent avec la DR1500-U ;
+- `inter_graissage_v189.js`, `inter_carte_remplir_v193.js`, `inter_pochettes_dessus_v220.js`, `inter_ouverture_v19.js`, `inter_angle_stm_v147.js`,
+  `inter_rack_installation.js`, `inter_video_v206.js`, `patch_accueil_v123.js`, `patch_prise_en_main_v176.js`, `patch_socle_v46.js` et le module
+  hors ligne : textes et petites corrections.
+
 ## Vérifier
 
 ```sh
@@ -212,10 +228,13 @@ node tests/essai-visite.cjs --maj-references   # après un changement voulu de l
 
 Il ouvre l'accueil puis le jeu (Visite libre > STM-1500), et échoue si : une erreur JavaScript ou un fichier manque,
 le canevas 3D est noir ou d'une seule couleur, un bouton visible est coupé par le bord de l'écran ou caché par un
-autre élément, ou l'image s'écarte de sa référence (`tests/references/`, caméra figée au point de départ, hasard à
+autre élément, si les formulaires ou le jeu « Trouve les erreurs », remplis et joués jusqu'au bilan (environ 15 s), ne répondent pas comme
+prévu, ou si l'image s'écarte de sa référence (`tests/references/`, caméra figée au point de départ, hasard à
 graine fixe). Il note aussi le budget de rendu (appels de dessin, triangles, textures) et alerte au-delà de +25 %.
 Captures, différences en rouge et `rapport.json` dans `tests/resultats/` (non versionné). Idées reprises de
 [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) (MIT).
+
+Sans navigateur, en quelques secondes : `node --test tests/sw-meme-version.test.cjs tests/hors-ligne.test.cjs` et `node tests/empreintes.mjs`.
 
 ## Crédits et licences
 
