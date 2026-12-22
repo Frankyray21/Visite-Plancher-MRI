@@ -243,6 +243,7 @@ Ajouts de la ronde 2 (même jour) :
 
 Ajouts de la ronde 3, écran et reprise (même jour) :
 
+- `I71.message` : un message court s'affiche tout de suite ; la bulle n'était revue qu'une image sur huit, et un appareil lent ne le montrait pas ;
 - dernier `<style>` de la page : téléphone couché (la fiche de l'étape reste sous les boutons du haut, ronde, SSE), place prête (les sept boutons
   sur une rangée dès 641 px), textes d'au moins 12 px, cibles d'au moins 44 px au doigt ; style de `patch_accueil_v123.js` : les deux cartes gardent leur hauteur au téléphone couché ;
 - `inter_plans_etapes_v156.js` (`poseCle`) : la bulle jaune à côté de la fiche (couché) ou sous « Vue guidée » (debout) ; module du téléphone (`range`) : marge comptée une seule fois ;
