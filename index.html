@@ -17983,7 +17983,11 @@
     function jEtat() { if (JEU.ici) return "Tu y es. Regarde bien à la flèche bleue : est-ce conforme?";
       if (JEU.attente) return "Tu peux répondre d’ici quand tu l’as bien regardé.";
       return "Suis la flèche bleue" + (doigt ? " · touche le repère bleu en arrivant" : " · clique le repère bleu en arrivant"); }
-    function jDessine() { var garde = JEU.on && JEU.infoI === JEU.i && !!je.querySelector("details[open]"); JEU.infoI = JEU.i;
+    // au clavier (Tab), le bouton de la suite prend la place de celui qu'on vient d'actionner : le panneau est refait a chaque fois et la selection se perdait
+    // (repartir du haut de la page a chaque question). A la souris et au doigt, rien ne reste selectionne : les touches vont a la marche.
+    function jDessine() { var fa = document.activeElement, foc = ""; try { if (fa && je.contains(fa) && fa.matches(":focus-visible")) foc = fa.tagName === "SUMMARY" ? "summary" : '[data-j="' + fa.getAttribute("data-j") + '"]'; } catch (e) {}
+      jRefait(); if (!foc || je.hidden) return; var s = [foc, ".j-suiv", ".j-rep button", "summary", ".j-x"], b = null; for (var i = 0; i < s.length && !b; i++) b = je.querySelector(s[i]); if (b) b.focus({ preventScroll: true }); }
+    function jRefait() { var garde = JEU.on && JEU.infoI === JEU.i && !!je.querySelector("details[open]"); JEU.infoI = JEU.i;
       if (JEU.fin) { je.className = "fin"; je.innerHTML = jFinHtml(); je.hidden = false; return; }
       if (!JEU.on) { je.hidden = true; je.className = ""; je.innerHTML = ""; return; }
       var E = JEU.etapes[JEU.i], x = parId[E.id], n = JEU.etapes.length, h = "";

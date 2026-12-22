@@ -231,7 +231,8 @@ async function joueFormulaires(p, profil, rapport) {
     // une fausse alerte (1er endroit conforme) et une erreur manquée (la dernière) ; tout le reste est juste. Barème écrit au bilan du jeu.
     L.forEach((e, i) => { const r = rouge(e.id), juste = i !== bon1 && i !== err1, pts = e.err ? (juste ? (r ? 30 : 20) : (r ? -20 : -10)) : (juste ? 5 : -5), v = !!e.err === juste ? 'n' : 'o';
       R.attendu += pts; R.attendusMax += e.err ? (r ? 30 : 20) : 5; if (J.i !== i) R.faux.push('rang ' + J.i + ' au lieu de ' + i); if (!document.querySelector(B + ' .j-rep')) J.arrive();
-      if (i < 2) R.atteint.push(O.atteint(B, '[data-j=o]'), O.atteint(B, '[data-j=n]')); O.clic(B, '[data-j=' + v + ']');
+      if (i < 2) R.atteint.push(O.atteint(B, '[data-j=o]'), O.atteint(B, '[data-j=n]')); if (!i) document.querySelector(B + ' [data-j=' + v + ']').focus(); O.clic(B, '[data-j=' + v + ']');
+      if (!i && document.activeElement !== document.querySelector(B + ' .j-suiv')) R.faux.push('au clavier, la suite n\'est pas sélectionnée après la réponse');
       const ret = document.querySelector(B + ' .j-ret'); if (!ret || ret.classList.contains('ok') !== juste || J.points !== R.attendu) R.faux.push(e.id + ' : ' + O.texte(B + ' .j-ret') + ' (' + J.points + ' pts)');
       if (i < 2) R.atteint.push(O.atteint(B, '[data-j=suivant]')); O.clic(B, '[data-j=suivant]'); });
     R.atteint = R.atteint.filter(Boolean); R.titre = O.texte(B + ' h3'); R.bilan = O.texte(B + ' .j-fin h3 + p'); R.lignes = document.querySelectorAll(B + ' .j-fin li').length; R.n = L.length;
