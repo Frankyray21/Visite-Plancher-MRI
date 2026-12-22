@@ -14,7 +14,10 @@
 //   3. le canevas 3D n'est pas noir ni d'une seule couleur ;
 //   4. chaque bouton visible est entier dans l'écran et n'est pas caché par un autre élément ;
 //   5. chaque image ressemble à sa référence (tests/references/) ;
-//   6. budget de rendu noté (appels de dessin, triangles, textures) et comparé à la référence.
+//   6. budget de rendu noté (appels de dessin, triangles, textures) et comparé à la référence ;
+//   7. les formulaires et le jeu, joués avec leurs vrais boutons, après une coupure du réseau au chargement et une longue attente sur
+//      la première page : fiche d'inspection (démarrage refusé puis permis, signature), fiche SSE (46 réponses, item rouge),
+//      jeu « Trouve les erreurs » jusqu'au bilan (points recomptés, place remise en état).
 // Résultats : tests/resultats/ (captures, différences en rouge, rapport.json). Sortie 1 si un point échoue.
 'use strict';
 const fs = require('fs');
@@ -47,6 +50,13 @@ const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.json': 
 const HASARD_FIXE = `(() => { let a = 20261204; Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0;
   let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();`;
 
+// Première page laissée ouverte longtemps (la vidéo de la procédure dure 10 min) : les attentes de 700 ms des modules vont 35 fois plus vite.
+// Un module qui abandonne après un nombre d'essais perdait sa pièce (formulaire SSE et jeu absents de toute la partie).
+const LONGUE_ATTENTE = '(() => { const st = window.setTimeout; window.setTimeout = function (f, d) { const a = [].slice.call(arguments); if (d === 700) a[1] = 20; return st.apply(window, a); }; })();';
+// Réseau instable : la première demande de ces fichiers est coupée ; les trois formulaires doivent arriver quand même
+const COUPES = ['/carte_travail.txt', '/fiche_inspection.txt', '/inspection_sse.txt'];
+let aCouper = new Set();
+
 const echecs = [], alertes = [];
 const echec = (profil, quoi) => { echecs.push(`[${profil}] ${quoi}`); console.log(`  ✗ ${quoi}`); };
 const ok = (quoi) => console.log(`  ✓ ${quoi}`);
@@ -55,6 +65,7 @@ const alerte = (profil, quoi) => { alertes.push(`[${profil}] ${quoi}`); console.
 async function sert(route) {
   const u = new URL(route.request().url());
   if (u.host === 'visite.test') {
+    if (aCouper.delete(u.pathname)) return route.abort('connectionreset');
     const f = path.join(DEPOT, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
     if (!f.startsWith(DEPOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return route.fulfill({ status: 404, body: '' });
     let body = fs.readFileSync(f);
@@ -154,17 +165,99 @@ async function capture(p, outil, profil, vue, rapport, canevasSeul) {
   else ok(`${vue} : semblable à la référence (${(a.partDifferente * 100).toFixed(1)} % changé)`);
 }
 
+// ---- formulaires et jeu (60 s au plus, chargement compris) : chaque appel fait plusieurs gestes d'un coup, car sous SwiftShader
+// chaque aller-retour avec la page attend la fin d'une image (1 à 2 s). Gestes = boutons de la page (el.click()) et champs remplis.
+async function outilsPage(p) {
+  await p.evaluate(() => {
+    const O = window.__essaiOutils = {};
+    O.clic = (boite, sel) => { const b = document.querySelector(boite + ' ' + sel); if (!b) throw new Error(boite + ' ' + sel + ' introuvable'); b.click(); return b; };
+    O.ecrit = (boite, sel, v) => { const c = document.querySelector(boite + ' ' + sel); if (!c) throw new Error(boite + ' ' + sel + ' introuvable'); c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); };
+    O.texte = (sel) => { const e = document.querySelector(sel); return e ? e.textContent.replace(/[\s\u00a0\u202f]+/g, ' ').trim() : ''; };
+    // le bouton est entier dans l'écran et rien ne le couvre (on fait défiler jusqu'à lui au besoin)
+    O.atteint = (boite, sel) => { const b = document.querySelector(boite + ' ' + sel); if (!b) return 'absent'; b.scrollIntoView({ block: 'center', inline: 'center' });
+      const r = b.getBoundingClientRect(); if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) return 'coupé';
+      const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h && (h === b || b.contains(h)) ? '' : 'caché par ' + (h ? h.id || h.className || h.tagName : 'rien'); };
+    // bouton vert du groupe hydraulique : la zone de la scène que le joueur touche
+    O.vert = () => { const z = window.__inter71.zones.find((q) => { let t = ''; try { t = String(q.texte()[0]); } catch (e) {} return /bouton vert|^Carte de travail : remplis|^Fiche d.inspection : fais|^Item rouge non conforme : arr/.test(t); });
+      if (!z) throw new Error('bouton vert du groupe introuvable'); z.agit(); return !!window.__inter71.partage.groupeMarche; };
+  });
+}
+async function joueFormulaires(p, profil, rapport) {
+  const t0 = Date.now(), juge = (bon, quoi, detail) => (bon ? ok(quoi) : echec(profil, quoi + (detail ? ' : ' + detail : '')));
+  await p.waitForFunction(() => { const S = window.__inspection252, F = window.__ficheInspection, C = window.__carteTravail, E = window.__inter71 && window.__inter71.etat;
+    return !!(S && S.pose && F && F.pose && C && C.pose && E.groupe === 'pret' && E.inspectionSSE === 'pret'); }, null, { timeout: 60000, polling: 500 });
+  await outilsPage(p);
+
+  // a) fiche d'inspection : le groupe refuse de partir sans la carte signée, puis sans les vérifications avant démarrage ; signature à la fin
+  const f = await p.evaluate(() => { const O = window.__essaiOutils, I = window.__inter71, F = window.__ficheInspection, B = '#fiche199', R = {};
+    const signe = (sid) => document.querySelectorAll(B + ' .f-t[data-k=' + sid + ']').length, coche = (sid, n) => O.clic(B, '.f-t[data-k=' + sid + '][data-n="' + n + '"]');
+    const valeur = (sid, n) => document.querySelector(B + ' .f-t[data-k=' + sid + '][data-n="' + n + '"]').getAttribute('data-v');
+    R.sansCarte = O.vert(); I.carteRemplir.essai(null, true); R.carte = I.carteRemplir.remplie; R.sansFiche = O.vert();
+    F.ouvre(); coche('ap', 1); R.apArret = valeur('ap', 1); O.ecrit(B, '[data-c=nom]', 'Essai automatique'); O.ecrit(B, '[data-c=foreuse]', 'STM-1500'); O.clic(B, '[data-quart=JOUR]');
+    for (let n = 1, m = signe('av'); n <= m; n++) coche('av', n);
+    const rouge = F.SECTIONS[0].L.find((x) => x.r).n; coche('av', rouge); R.x = valeur('av', rouge); R.rouge = O.vert(); coche('av', rouge); coche('av', rouge); R.remis = valeur('av', rouge);
+    O.clic(B, '[data-a=signe]'); R.tropTot = !!F.signee; O.clic(B, '.f-tard'); R.demarre = O.vert();
+    F.ouvre(); for (let n = 1, m = signe('ap'); n <= m; n++) coche('ap', n); return R; });
+  await p.waitForTimeout(1000);   // le message de la carte signée (0,9 s après) passe avant celui de la fiche
+  Object.assign(f, await p.evaluate(() => { const O = window.__essaiOutils, B = '#fiche199', a = O.atteint(B, '[data-a=signe]'); O.clic(B, '[data-a=signe]'); return { atteint: a, signee: !!window.__ficheInspection.signee }; }));
+  juge(!f.sansCarte && f.carte && !f.sansFiche && !f.rouge && f.demarre, 'groupe : refusé sans carte signée, sans vérifications et avec un item rouge à X, puis démarré', JSON.stringify(f));
+  juge(f.apArret === '' && f.x === 'x' && f.remis === 'c' && !f.tropTot && f.signee && !f.atteint, "fiche d'inspection : remplie et signée avec ses boutons", JSON.stringify(f));
+  const fermee = await p.waitForFunction(() => document.getElementById('fiche199').hidden && document.getElementById('carte192').hidden && /^Fiche d.inspection signée à/.test(window.__essaiOutils.texte('#inter-aide')), null, { timeout: 15000, polling: 200 }).then(() => true, () => false);
+  juge(fermee, "fiche d'inspection : se ferme et annonce l'heure de la signature");
+
+  // b) fiche SSE : les 46 items, un item rouge à Non, une action écrite ; tout suit d'une vue à l'autre (liste, page imprimée)
+  await p.evaluate(() => { const S = window.__inspection252; S.ouvre(); });
+  await p.waitForFunction(() => { const S = window.__inspection252; return !!(S.img[1] && S.img[2]); }, null, { timeout: 30000, polling: 200 });
+  const s = await p.evaluate(() => { const O = window.__essaiOutils, S = window.__inspection252, B = '#insp252', R = {}, oui = () => document.querySelectorAll(B + ' [data-q][data-v=o]:not(.s-volet *)');
+    const coches = () => [...oui()].filter((b) => b.getAttribute('aria-pressed') === 'true').length;
+    R.items = oui().length; [...oui()].forEach((b) => b.click()); R.coches = coches(); R.pied = O.texte(B + ' .s-reste');
+    O.clic(B, '[data-q=q3][data-v=n]'); R.rouge = O.texte(B + ' .s-reste'); O.clic(B, '[data-q=q3][data-v=o]'); R.rendu = O.texte(B + ' .s-reste');
+    O.clic(B, '[data-l=e7]'); O.ecrit(B + ' .s-volet', '[data-a=e7]', 'Remettre le couvercle'); O.clic(B, '[data-b=vferme]');
+    O.clic(B, '[data-b=vue]'); R.autreVue = coches(); O.clic(B, '[data-b=vue]'); R.atteint = O.atteint(B, '.s-pied [data-b=jeu]'); return R; });
+  juge(s.items === 46 && s.coches === 46 && s.autreVue === 46 && /46 items sur 46/.test(s.pied) && !/arrêt/.test(s.pied + s.rendu) && /arrêt des travaux immédiat/.test(s.rouge) && !s.atteint, 'fiche SSE : 46 items répondus, item rouge signalé, mêmes réponses dans les deux vues', JSON.stringify(s));
+
+  // c) jeu « Trouve les erreurs », lancé par le bouton de la fiche ; 1er endroit atteint en marchant (distance), les autres comme si on touchait le repère
+  const d = await p.evaluate(() => { const O = window.__essaiOutils, J = window.__inspection252.jeu, s = window.__essai.scene; O.clic('#insp252', '[data-b=jeu]');
+    const E = J.etat(), cache = new Set(); window.__inspection252.ERREURS.filter((e) => E.erreurs.includes(e.id)).forEach((e) => e.cache.forEach((n) => { const o = s.getObjectByName(n); if (o && !o.visible) cache.add(n); }));
+    // on se place à 2 m du 1er repère, du côté du point de départ
+    O.caches = [...cache]; const v = J.pts[0].getWorldPosition(new J.pts[0].position.constructor()), a = window.__essai.etat, k = Math.min(1, 2 / (Math.hypot(a.x - v.x, a.z - v.z) || 1));
+    window.__essai.libre(); Object.assign(a, { x: v.x + (a.x - v.x) * k, z: v.z + (a.z - v.z) * k, haut: false });
+    return { on: E.on, n: E.n, erreurs: E.erreurs, max: E.max, caches: cache.size, ouvert: window.__inspection252.ouvert }; });
+  juge(d.on && !d.ouvert && d.n >= 10 && d.erreurs.length === 3 && d.caches >= 3, `jeu : ${d.n} endroits, 3 erreurs placées dans la scène (${d.erreurs.join(', ')})`, JSON.stringify(d));
+  const arrive = await p.waitForFunction(() => !!document.querySelector('#jeu253 .j-rep'), null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
+  juge(arrive, 'jeu : les boutons Conforme / Non conforme paraissent en arrivant près du repère');
+  const g = await p.evaluate(() => { const O = window.__essaiOutils, J = window.__inspection252.jeu, B = '#jeu253', L = J.etapes, R = { faux: [], attendu: 0, attendusMax: 0, atteint: [] };
+    const rouge = (id) => window.__inspection252.ITEMS.some((x) => x.id === id && x.r), bon1 = L.findIndex((e) => !e.err), err1 = L.reduce((m, e, i) => (e.err ? i : m), -1);
+    // une fausse alerte (1er endroit conforme) et une erreur manquée (la dernière) ; tout le reste est juste. Barème écrit au bilan du jeu.
+    L.forEach((e, i) => { const r = rouge(e.id), juste = i !== bon1 && i !== err1, pts = e.err ? (juste ? (r ? 30 : 20) : (r ? -20 : -10)) : (juste ? 5 : -5), v = !!e.err === juste ? 'n' : 'o';
+      R.attendu += pts; R.attendusMax += e.err ? (r ? 30 : 20) : 5; if (J.i !== i) R.faux.push('rang ' + J.i + ' au lieu de ' + i); if (!document.querySelector(B + ' .j-rep')) J.arrive();
+      if (i < 2) R.atteint.push(O.atteint(B, '[data-j=o]'), O.atteint(B, '[data-j=n]')); O.clic(B, '[data-j=' + v + ']');
+      const ret = document.querySelector(B + ' .j-ret'); if (!ret || ret.classList.contains('ok') !== juste || J.points !== R.attendu) R.faux.push(e.id + ' : ' + O.texte(B + ' .j-ret') + ' (' + J.points + ' pts)');
+      if (i < 2) R.atteint.push(O.atteint(B, '[data-j=suivant]')); O.clic(B, '[data-j=suivant]'); });
+    R.atteint = R.atteint.filter(Boolean); R.titre = O.texte(B + ' h3'); R.bilan = O.texte(B + ' .j-fin h3 + p'); R.lignes = document.querySelectorAll(B + ' .j-fin li').length; R.n = L.length;
+    R.remis = O.caches.filter((n) => { const o = window.__essai.scene.getObjectByName(n); return !o || !o.visible; });
+    O.clic(B, '[data-j=fiche]'); const oui = () => document.querySelectorAll('#insp252 [data-q][aria-pressed=true]').length; R.ficheJeu = oui(); O.clic('#insp252', '[data-b=reprend]'); R.maFiche = oui(); R.action = window.__inspection252.act.e7;
+    O.clic('#insp252', '.s-pied [data-b=ferme]'); return R; });
+  juge(!g.faux.length && g.titre === `${g.attendu} points sur ${g.attendusMax}` && g.bilan.includes('2 erreurs trouvées sur 3') && g.bilan.includes(`${g.n - 2} bonnes réponses sur ${g.n}`) && g.lignes === g.n && !g.atteint.length,
+    `jeu : joué jusqu'au bilan (${g.titre}, ${g.bilan})`, JSON.stringify(g));
+  juge(!g.remis.length, 'jeu : les objets retirés sont revenus dans la place de travail', g.remis.join(', '));
+  juge(g.ficheJeu === g.n && g.maFiche === 46 && g.action === 'Remettre le couvercle', 'jeu : « Reprendre ma fiche » rend les 46 réponses du joueur', JSON.stringify(g));
+  rapport.secondesFormulaires = Math.round((Date.now() - t0) / 1000);
+  console.log(`    (formulaires et jeu : ${rapport.secondesFormulaires} s)`);
+}
+
 async function essaie(nomProfil) {
   console.log(`\n== ${nomProfil}`);
   const t0 = Date.now(), rapport = { profil: nomProfil };
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
     const ctx = await b.newContext(Object.assign({}, PROFILS[nomProfil], { serviceWorkers: 'block', locale: 'fr-CA', timezoneId: 'America/Toronto' }));
-    await ctx.addInitScript(HASARD_FIXE);
+    await ctx.addInitScript(HASARD_FIXE + LONGUE_ATTENTE);
+    aCouper = new Set(COUPES);
     const p = await ctx.newPage(), outil = await ctx.newPage();
     const erreurs = [];
     p.on('pageerror', (e) => erreurs.push('erreur JS : ' + e.message.slice(0, 200)));
-    p.on('console', (m) => { if (m.type() === 'error') erreurs.push('console : ' + m.text().slice(0, 200)); });
+    p.on('console', (m) => { if (m.type() === 'error' && !COUPES.some((c) => (m.location().url || '').endsWith(c))) erreurs.push('console : ' + m.text().slice(0, 200)); });
     p.on('response', (r) => { if (r.status() >= 400 && new URL(r.url()).host === 'visite.test') erreurs.push(`fichier manquant (${r.status()}) : ${new URL(r.url()).pathname}`); });
     await p.route('**/*', sert);
 
@@ -226,7 +319,10 @@ async function essaie(nomProfil) {
         ['appelsDessin', 'triangles', 'textures'].forEach((k) => { if (info[k] > ref[k] * (1 + BUDGET_MARGE)) alerte(nomProfil, `budget : ${k} ${info[k]} contre ${ref[k]} à la référence (+${Math.round((info[k] / ref[k] - 1) * 100)} %)`); }); }
     }
 
-    // 4. Erreurs relevées pendant tout l'essai
+    // 4. Formulaires et jeu
+    try { await joueFormulaires(p, nomProfil, rapport); } catch (e) { echec(nomProfil, 'formulaires et jeu interrompus : ' + e.message.split('\n')[0]); }
+
+    // 5. Erreurs relevées pendant tout l'essai
     rapport.erreurs = erreurs;
     if (!erreurs.length) ok('aucune erreur JavaScript ni fichier manquant');
     [...new Set(erreurs)].forEach((e) => echec(nomProfil, e));
