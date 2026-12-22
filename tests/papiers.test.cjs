@@ -121,9 +121,17 @@ function carte(type) { const M = monde(type); M.joue('inter_fiche_inspection_v19
 
 for (const type of ['stm', 'dr']) test(`carte de travail : « x » ne répond pas, et « Oui » à la question 16 demande une fiche finie (${type})`, () => {
   const K = carte(type); K.C.ouvre(); K.remplit(); K.ficheFaite(); assert.deepEqual(K.manque(), []);
-  for (const v of ['x', 'XX', '...', ' ']) { K.C.txt[18] = v; assert.deepEqual(K.manque(), ['q18'], `refuge « ${v} »`); assert.equal(K.signe(), false); } K.C.txt[18] = 'Refuge 3'; K.C.nom = 'x'; assert.deepEqual(K.manque(), ['sig']); assert.equal(K.signe(), false); K.C.nom = 'Essai Un';
+  for (const v of ['x', 'XX', '...', ' ']) { K.C.txt[19] = v; assert.deepEqual(K.manque(), ['q19'], `extincteur « ${v} »`); assert.equal(K.signe(), false); } K.C.txt[19] = 'Poste de secours'; K.C.nom = 'x'; assert.deepEqual(K.manque(), ['sig']); assert.equal(K.signe(), false); K.C.nom = 'Essai Un';
   K.F.coche('av', 7); K.F.coche('av', 7); K.F.t.av7 = undefined; assert.deepEqual(K.manque(), ['q16']); assert.match(K.C.manque()[0].mot, /fiche d’inspection n’est pas finie/); assert.equal(K.signe(), false);
   K.F.t.av7 = 'x'; assert.deepEqual(K.manque(), [], 'un défaut noté est une inspection faite'); assert.equal(K.signe(), true); });
+
+test('refuge, plans de forage et deuxième extincteur : pas montrés ici, on le dit et on n’oblige à rien inventer', () => {
+  for (const type of ['stm', 'dr']) { const K = carte(type); K.C.ouvre(); K.remplit(); K.ficheFaite(); K.C.txt[18] = ''; delete K.C.rep[21]; assert.deepEqual(K.manque(), []); K.C.vueListe = true; K.C.tourne('int'); const L = K.el.innerHTML;
+    for (const n of [18, 21]) assert.match(L, new RegExp(`id="c192-q${n}"><p>.*?Pas montré ici : tu peux laisser la case vide\\. Sur le terrain, réponds toujours\\.</small></p>`), `question ${n} : rien ne le dit`); assert.equal(L.match(/Pas montré ici/g).length, 2);
+    K.C.rep[21] = 'n'; assert.deepEqual(K.manque(), [], '« Non » aux plans : un moyen de contrôle à inventer'); K.C.tourne('int'); assert.match(K.el.innerHTML, /id="c192-p21">.*?pas montré ici : tu peux laisser vide/); assert.equal(K.signe(), true);
+    const F = K.F, f = K.M.crees.find((e) => e.id === 'fiche199'); F.ouvre(); assert.match(f.innerHTML, /id="f199-av11">.*?Un seul est montré ici\. Sur le terrain, il en faut deux\./); assert.equal(f.innerHTML.match(/Un seul est montré ici/g).length, 1); }
+  const M = monde('stm'); poseRonde(M, 'stm'); M.joue('inter_fiche_inspection_v199.js'); M.joue('inter_ronde_entretien_v218.js'); M.choisit(); M.window.__ronde.demarre();
+  const z = M.zones.filter((x) => /^ronde /.test(x.marque || '') && /il en faut deux/.test(x.fiche())); assert.equal(z.length, 1, 'l’arrêt Extincteur ne le dit pas'); z[0].agit(); assert.match(M.crees.find((e) => e.id === 'ronde-q').innerHTML, /item rouge 11<.*?Un seul est montré ici/); });
 
 test('carte de travail : le risque et le moyen se choisissent dans les listes de la carte ; « Autres » s’écrit', () => {
   const K = carte('stm'); K.C.ouvre(); K.remplit({ 4: 'o' }); K.ficheFaite(); assert.deepEqual(K.manque(), ['p4']); assert.deepEqual([K.C.LISTES.type.length, K.C.LISTES.ctrl.length], [21, 17]);
@@ -172,7 +180,7 @@ test('items impossibles à voir dans la scène : marqués dans les deux formulai
     F.ouvre(); const lignes = [...el.innerHTML.matchAll(/id="f199-av(\d+)">(.*?)<\/div>/g)]; assert.equal(lignes.length, 25); assert.deepEqual(lignes.filter((l) => /pas vérifiable ici/.test(l[2])).map((l) => +l[1]), sans, type);
     const arrets = R.ARRETS.flatMap((a) => a.items); for (const n of sans) assert.ok(!arrets.includes(n), `item ${n} : « pas vérifiable ici », mais la ronde a un arrêt`); for (let n = 2; n <= 25; n++) assert.ok(arrets.includes(n) || sans.includes(n), `item ${n} : ni arrêt, ni marque`);
     for (let n = 1; n <= 25; n++) if (!sans.includes(n)) { assert.equal(F.bloque(), 'avant'); F.coche('av', n); } assert.equal(F.bloque(), '', 'le groupe attend encore un item impossible à voir'); assert.equal(F.t['av' + sans[0]], undefined); }
-  const { S } = sse('stm'), absents = S.ITEMS.filter((x) => x.abs).map((x) => x.id); assert.deepEqual(absents.sort(), ['e2', 'e5', 'p5', 'q8', 'q9', 'u1', 'u2', 'u6', 'u7', 'u8']); assert.ok(!S.jeu.PARCOURS.some((id) => absents.includes(id)));
+  const { S } = sse('stm'), absents = S.ITEMS.filter((x) => x.abs).map((x) => x.id); assert.deepEqual(absents.sort(), ['e2', 'e5', 'p5', 'q8', 'q9', 'u1', 'u2', 'u4', 'u6', 'u7', 'u8']); assert.ok(!S.jeu.PARCOURS.some((id) => absents.includes(id)));
   S.demarreSit('vierge', ['pullcord']); S.ITEMS.forEach((x) => S.repond(x.id, x.abs ? (x.inv ? 'o' : 'n') : x.inv ? 'n' : 'o')); assert.equal(S.verifie().autres, 0); });
 
 test('écran « Angle » : avec la DR1500-U, aucun curseur demandé, ni bouton, ni invite sur la foreuse', () => {

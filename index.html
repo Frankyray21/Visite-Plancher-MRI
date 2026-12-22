@@ -17107,11 +17107,15 @@
       { n: 15, q: "Est-ce que la ventilation est conforme?", s: "(débit suffisant, conduite de ventilation en bon état, absence de gaz, poussières.)", a: "n" },
       { n: 16, q: "Est-ce que j’ai fait l’inspection de mon équipement mobile et de la foreuse et complété la carte d’inspection avant utilisation?", a: "n" },
       { n: 17, q: "Suis-je formé pour la tâche et je connais bien la ou les procédures?", a: "n" },
-      { n: 18, q: "Quel est l’endroit du refuge le plus près?", t: true },
+      { n: 18, q: "Quel est l’endroit du refuge le plus près?", t: true, abs: true },
       { n: 19, q: "Quel est l’endrois de l’extincteur le plus près?", t: true },
       { n: 20, q: "Est-ce qu’il y a d’autres risques?", a: "o" },
-      { n: 21, q: "Est-ce que j’ai les plans et devis de forage en main?", a: "n" }];
+      { n: 21, q: "Est-ce que j’ai les plans et devis de forage en main?", a: "n", abs: true }];
     K.QUESTIONS = Q;
+    // ronde 4 : ni refuge, ni plans et devis dans la scene (abs). La signature exigeait un endroit de refuge invente, et un moyen de controle invente si on
+    // repondait « Non » aux plans. Ces deux cases restent a remplir si on veut ; elles ne bloquent plus. Meme regle que la fiche (« Pas verifiable ici »)
+    var ABSENT = "Pas montré ici : tu peux laisser la case vide. Sur le terrain, réponds toujours.";
+    function vides() { return Q.filter(function (x) { return x.abs && !(x.t ? bon(K.txt[x.n]) : K.rep[x.n]); }).map(function (x) { return x.n; }); }
     // ronde 3 : au dos de la carte (page 1 du meme PDF), listes « Types de risques » et « Moyens de controle », mot pour mot : le risque et le moyen s'y
     // choisissent. « Autres » ouvre une ligne a ecrire. Avant, « x » partout se signait, et la 10e case ombree n'etait jamais demandee
     var LISTES = { type: ["Chute de hauteur", "Chute d’objet", "Chute de roches", "Visibilité réduite", "Glissade", "Coupure", "Effondrement d’échaffaudage", "Écrasé par", "Frappé par", "Contrainte thermique", "Choc électrique", "Heurté contre",
@@ -17129,9 +17133,9 @@
       CO = [827, 909], CN = [909, 991], CT = [827, 1156], YP = [337, 378, 419, 460, 502, 543, 584, 625, 667, 708];
     function signalees() { return Q.filter(function (x) { return !x.t && K.rep[x.n] && K.rep[x.n] === x.a; }); }
     function manque() { var m = [];
-      Q.forEach(function (x) { var v = (x.t ? K.txt : K.rep)[x.n]; if (x.t ? !bon(v) : !v) m.push({ id: "q" + x.n, mot: "question " + x.n + (v ? " : écris l’endroit" : "") });
+      Q.forEach(function (x) { if (x.abs) return; var v = (x.t ? K.txt : K.rep)[x.n]; if (x.t ? !bon(v) : !v) m.push({ id: "q" + x.n, mot: "question " + x.n + (v ? " : écris l’endroit" : "") });
         else if (x.n === 16 && v === "o" && !ficheFaite()) m.push({ id: "q16", mot: "question 16 : ta fiche d’inspection n’est pas finie. Finis-la d’abord, ou réponds « Non »" }); });
-      signalees().forEach(function (x) { var p = K.plan[x.n] || {}; if (!bon(p.type) || !bon(p.ctrl)) m.push({ id: "p" + x.n, mot: "planification #R " + x.n }); });
+      signalees().forEach(function (x) { var p = K.plan[x.n] || {}; if (!x.abs && (!bon(p.type) || !bon(p.ctrl))) m.push({ id: "p" + x.n, mot: "planification #R " + x.n }); });
       if (!bon(K.nom)) m.push({ id: "sig", mot: "signature" + (K.nom.trim() ? " : écris ton nom" : "") }); return m; }
     K.manque = manque; K.bloque = function () { return !K.remplie; };
     try { K.nom = localStorage.getItem("visite-carte-nom") || ""; } catch (e) {}   // nom du travailleur retenu sur cet appareil (commodite)
@@ -17203,7 +17207,7 @@
         // v220 : la question pointe un element de la place de travail : repere dans la marge (inter_carte_guide_v220.js)
         if (Gd && Gd.cible(x.n)) { var m = (y0 + y1) / 2, r = 22, vu = Gd.vus[x.n];
           h += '<button type="button" class="z c-ou' + (vu ? " vu" : "") + '" style="' + boite(28 - r, m - r, 28 + r, m + r) + '" data-a="guide" data-g="' + x.n + '" aria-label="' + esc("Question " + x.n + " : voir " + Gd.cible(x.n).nom + " dans la place de travail") + '" title="' + esc("Voir : " + Gd.cible(x.n).nom) + '">' + PIN + "</button>"; }
-        if (x.t) { h += champ(CT[0] + 2, y0 + 2, CT[1] - 2, y1 - 2, 'data-t="' + x.n + '"', K.txt[x.n], "Question " + x.n + " : " + x.q, 40); return; }
+        if (x.t) { h += champ(CT[0] + 2, y0 + 2, CT[1] - 2, y1 - 2, 'data-t="' + x.n + '"' + (x.abs ? ' placeholder="pas montré ici"' : ""), K.txt[x.n], "Question " + x.n + " : " + x.q + (x.abs ? " " + ABSENT : ""), 40); return; }
         ["o", "n"].forEach(function (v) { var c = v === "o" ? CO : CN;
           h += '<button type="button" class="z c-on" style="' + boite(c[0] + 2, y0 + 2, c[1] - 2, y1 - 2) + '" data-q="' + x.n + '" data-v="' + v + '" aria-pressed="' + (K.rep[x.n] === v) + '" aria-label="Question ' + x.n + ', travailleur : ' + (v === "o" ? "oui" : "non") + '"></button>'; });
         // v220 : colonne Superviseur (Oui 991-1073, Non 1073-1156), facultative pour signer
@@ -17283,10 +17287,10 @@
     // Superviseur et les lignes facultatives restent sur la page imprimee (« Vue formulaire »).
     function planListe() { var S = signalees();
       return S.length ? '<p class="l-note">Choisis dans les listes au dos de la carte.</p>' + S.map(function (x) { var p = K.plan[x.n] || {};
-        return '<div class="l-ch" id="c192-p' + x.n + '"><b>#R ' + x.n + "</b> " + esc(x.q) + '<label>Type de risques' + choix(x.n, "type", p.type) + "</label><label>Moyen de contrôle" + choix(x.n, "ctrl", p.ctrl) + "</label></div>"; }).join("")
+        return '<div class="l-ch" id="c192-p' + x.n + '"><b>#R ' + x.n + "</b> " + esc(x.q) + (x.abs ? " (pas montré ici : tu peux laisser vide)" : "") + '<label>Type de risques' + choix(x.n, "type", p.type) + "</label><label>Moyen de contrôle" + choix(x.n, "ctrl", p.ctrl) + "</label></div>"; }).join("")
         : '<p class="l-note">Aucune réponse dans une case ombrée pour le moment.</p>'; }
     function listeCarte() { var Gd = K.guideur, h = '<div class="c-liste"><div class="l-sec"><h3>INSPECTION : analyse de risque sur le terrain (travailleur)</h3><div class="l-ch"><label>Tâche analysée par le travailleur<input type="text" maxlength="60" data-c="tache" value="' + esc(K.tache) + '"></label></div>';
-      Q.forEach(function (x) { h += '<div class="l-q" id="c192-q' + x.n + '"><p><b>' + x.n + ".</b> " + esc(x.q) + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</p>";
+      Q.forEach(function (x) { h += '<div class="l-q" id="c192-q' + x.n + '"><p><b>' + x.n + ".</b> " + esc(x.q) + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + (x.abs ? "<small>" + ABSENT + "</small>" : "") + "</p>";
         if (Gd && Gd.cible(x.n)) h += '<button type="button" class="c-ou' + (Gd.vus[x.n] ? " vu" : "") + '" data-a="guide" data-g="' + x.n + '" aria-label="' + esc("Question " + x.n + " : voir " + Gd.cible(x.n).nom + " dans la place de travail") + '">' + PIN + "</button>";
         if (x.t) h += '<input type="text" maxlength="40" data-t="' + x.n + '" aria-label="' + esc("Question " + x.n + " : " + x.q) + '" value="' + esc(K.txt[x.n] || "") + '">';
         else ["o", "n"].forEach(function (v) { h += '<button type="button" class="l-on' + (x.a === v ? " omb" : "") + '" data-q="' + x.n + '" data-v="' + v + '" aria-pressed="' + (K.rep[x.n] === v) + '" aria-label="Question ' + x.n + ", travailleur : " + (v === "o" ? "oui" : "non") + '">' + (v === "o" ? "Oui" : "Non") + "</button>"; });
@@ -17317,6 +17321,7 @@
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'); if (!r || !b) return; var m = manque(), t = el.querySelector(".c-tard");
       if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + ".</span>" + esc(suite()); b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
       r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie dans la section «\u00a0Planification\u00a0»." : "Tout est rempli : signe la carte.";
+      var V = enListe() ? [] : vides(); if (V.length) r.textContent += " Question" + (V.length > 1 ? "s " : " ") + V.join(" et ") + " : pas montré ici, tu peux laisser vide.";   // vue liste : ecrit sous la question
       b.textContent = "Signer la carte"; b.classList.toggle("ok", !m.length); if (t) t.hidden = false; }
     // ce qui vient apres la signature, selon ce que le bouton vert accepte vraiment : il refuse aussi tant que les verifications avant demarrage de la fiche
     // d'inspection (v199) ne sont pas faites (v211) ; le groupe de la DR1500-U n'a pas de bouton vert dans le jeu (v255). Dit au message et au pied de la carte
@@ -17426,6 +17431,8 @@
     function horsJeu(sid, n) { return sid === "av" && (SANS.indexOf(n) >= 0 || (sansBouton() && SANS_DR.indexOf(n) >= 0)); }
     function restants(sid) { return parId[sid].L.filter(function (x) { return !K.t[cle(sid, x.n)] && !horsJeu(sid, x.n); }); }
     K.restants = restants; K.horsJeu = horsJeu;
+    // ronde 4 : item rouge 11, « extincteur (2) » (formulaire SSE : « 2 par foreuse »). Un seul est dans la scene : dit ici et a l'arret « Extincteur » de la ronde
+    K.ICI = { av11: "Un seul est montré ici. Sur le terrain, il en faut deux." };
     // ronde 3 : mots du formulaire jamais expliques. Sens repris de la page (poignee d'homme mort, interverrouillage, pull corde, swivel) et du formulaire lui-meme
     var MOTS = [["Power pack", "groupe hydraulique ; il envoie l’huile sous pression à la foreuse"], ["Foot clamp", "serre-tiges, au pied du mât"], ["Jaws", "mâchoires qui serrent les tiges"], ["Swivel", "tête d’injection d’eau, vissée au bout de la tige"],
       ["Câble carottier", "câble qui remonte le tube carottier"], ["Flotte", "flotteur du réservoir d’eau"], ["Pop valve", "régulateur de pression de la pompe à eau"], ["Interlock", "interverrouillage ; porte ouverte, la rotation est coupée"],
@@ -17496,7 +17503,7 @@
       "@media (max-width:480px){#fiche199 .f-feuille{padding:12px 10px 0}#fiche199 .f-tete,#fiche199 .f-l{grid-template-columns:26px 1fr 44px 30px}#fiche199 .f-ent{grid-template-columns:1fr}#fiche199 .f-pied{margin:12px -10px 0;padding:8px 10px 10px}#fiche199 .f-reste{flex-basis:100%}#fiche199 .f-signe{flex:1 1 auto}}@media (max-width:699px){#fiche199 .f-pied{background:#fbfaf5;border-top:1px solid #d9d6cb;z-index:1}#fiche199 .f-l{min-height:44px}#fiche199 .f-choix button{min-height:44px;min-width:64px}}",
       "#fiche199 .f-ronde{flex:none;border:0;background:transparent;color:#1f6fd0;font-weight:700;font-size:15px;padding:12px 8px;cursor:pointer;text-decoration:underline}",
       "#fiche199 .f-avise{flex:none;border:0;border-radius:999px;background:#d4202a;color:#fff;font-weight:700;font-size:15px;min-height:44px;padding:12px 18px;cursor:pointer}#fiche199 .f-avise[hidden]{display:none}@media (max-height:500px){html.fiche199 body #inter-aide{top:8px!important}}",   // téléphone couché : le message d'un item rouge passait sur « Superviseur appelé », le seul geste à faire
-      "#fiche199 .f-vu{font-style:normal;font-size:11px;font-weight:600;color:#1f6fd0;white-space:nowrap}#fiche199 .f-nv{font-size:12px;color:#8a5a00}#fiche199 .f-mots{margin:0 0 10px;font-size:13px}#fiche199 .f-mots summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:#1f6fd0;cursor:pointer;text-decoration:underline}#fiche199 .f-mots ul{margin:0;padding:0 0 0 18px}#fiche199 .f-mots li{margin:0 0 4px}",   // v218 : item vu pendant la ronde d'entretien
+      "#fiche199 .f-vu{font-style:normal;font-size:11px;font-weight:600;color:#1f6fd0;white-space:nowrap}#fiche199 .f-nv{font-size:12px;color:#8a5a00}#fiche199 .f-ici{display:block;white-space:normal}#fiche199 .f-mots{margin:0 0 10px;font-size:13px}#fiche199 .f-mots summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:#1f6fd0;cursor:pointer;text-decoration:underline}#fiche199 .f-mots ul{margin:0;padding:0 0 0 18px}#fiche199 .f-mots li{margin:0 0 4px}",   // v218 : item vu pendant la ronde d'entretien
       "@media (pointer:coarse){#fiche199 .f-l{min-height:42px}#fiche199 .f-l p{display:flex;align-items:center;flex-wrap:wrap;gap:0 4px}}",   // v255
       "html.fiche199 #hud88,html.fiche199 #hud88 *{visibility:hidden!important}"].join("\n");   /* v249 : idem */ document.head.appendChild(st);
 
@@ -17508,7 +17515,7 @@
         (off ? '<p class="f-off">' + (rougesX().length ? ROUGE : sansBouton() ? "Termine d’abord les vérifications avant démarrage." : "Démarre le groupe (bouton vert) pour faire ces vérifications.") + "</p>"
           : s.id === "ap" && sansBouton() ? '<p class="f-off">Dans le jeu, le groupe de la DR1500-U n’a pas de bouton de démarrage : fais ces vérifications comme s’il tournait.</p>' : "") +
         s.L.map(function (x) { var v = K.t[cle(s.id, x.n)] || "";
-          return '<div class="f-l' + (x.r ? " r" : "") + '" id="f199-' + s.id + x.n + '"><span>' + x.n + "-</span><p>" + esc(x.q) + (I.ronde && I.ronde.actif && I.ronde.vu(s.id, x.n) ? ' <em class="f-vu">vu en ronde</em>' : "") + (horsJeu(s.id, x.n) ? ' <em class="f-vu f-nv">pas vérifiable ici</em>' : "") + '</p><button type="button" class="f-t" data-k="' + s.id + '" data-n="' + x.n + '" data-v="' + v + '" aria-label="' + esc(s.titre) + " " + x.n + ", colonne T (Travailleur) : " + (v === "c" ? "conforme" : v === "x" ? "non conforme" : "vide") + '">' + marque(v) + '</button><span class="f-s" aria-hidden="true"></span></div>'; }).join("") + "</div>"; }
+          return '<div class="f-l' + (x.r ? " r" : "") + '" id="f199-' + s.id + x.n + '"><span>' + x.n + "-</span><p>" + esc(x.q) + (I.ronde && I.ronde.actif && I.ronde.vu(s.id, x.n) ? ' <em class="f-vu">vu en ronde</em>' : "") + (horsJeu(s.id, x.n) ? ' <em class="f-vu f-nv">pas vérifiable ici</em>' : "") + (K.ICI[cle(s.id, x.n)] ? ' <em class="f-vu f-nv f-ici">' + esc(K.ICI[cle(s.id, x.n)]) + "</em>" : "") + '</p><button type="button" class="f-t" data-k="' + s.id + '" data-n="' + x.n + '" data-v="' + v + '" aria-label="' + esc(s.titre) + " " + x.n + ", colonne T (Travailleur) : " + (v === "c" ? "conforme" : v === "x" ? "non conforme" : "vide") + '">' + marque(v) + '</button><span class="f-s" aria-hidden="true"></span></div>'; }).join("") + "</div>"; }
     function dessine() { var f = el.querySelector(".f-feuille"), haut = f ? f.scrollTop : 0, fa = document.activeElement, foc = "";   // v255 : la case cochee garde le focus (clavier)
       if (fa && el.contains(fa)) ["data-k", "data-n", "data-quart", "data-conj"].forEach(function (a) { if (fa.hasAttribute(a)) foc += "[" + a + '="' + fa.getAttribute(a) + '"]'; });
       el.innerHTML = '<div class="f-feuille" tabindex="-1"><button type="button" class="f-x" data-a="ferme" aria-label="Fermer la fiche">×</button>' +
@@ -17785,7 +17792,7 @@
         { id: "u1", p: 1, y: [2295, 2357], abs: "Pas de détecteur de gaz dans cette place de travail virtuelle.", q: "Détecteur de gaz positionné selon exigences (au trou, entre mât et contrôles)", ref: [R78 + ", question 15 : ventilation conforme (« absence de gaz »)", R78 + ", couverture : « Numéro du détecteur de gaz »"] },
         { id: "u2", p: 1, y: [2357, 2418], abs: "Un seul extincteur est montré dans cette place de travail virtuelle.", q: "Extincteurs accéssibles et bien dégagés (2 par foreuse )", v: ["Poste_secours_15"], ref: [R56 + ", avant démarrage 11 (item rouge) : « Vérifier extincteur (2) (goupille, scellé, indicateur, fiche d'inspection) 1 en bon état »", R78 + ", question 19 : « Quel est l’endrois de l’extincteur le plus près? »"] },
         { id: "u3", p: 1, y: [2418, 2480], q: "Bon état des extincteurs et dates", v: ["Poste_secours_15"], ref: [R56 + ", avant démarrage 11 (item rouge) : goupille, scellé, indicateur, fiche d'inspection"] },
-        { id: "u4", p: 1, y: [2480, 2542], q: "Connaissance de la proximité d'un refuge, tente de survie ou autosauveteur", ref: [R78 + ", question 18 : « Quel est l’endroit du refuge le plus près? »"] },
+        { id: "u4", p: 1, y: [2480, 2542], abs: "Pas de refuge, de tente de survie ni d’autosauveteur dans cette place de travail virtuelle.", q: "Connaissance de la proximité d'un refuge, tente de survie ou autosauveteur", ref: [R78 + ", question 18 : « Quel est l’endroit du refuge le plus près? »"] },
         { id: "u5", p: 2, y: [17, 79], q: "Accès facile au matériel d'urgence (trousse premier soins) et eye wash (2X)", v: ["Poste_secours_4"], ref: [R56 + ", avant démarrage 13 : « Trousse de premiers soins et bouteille lave-yeux »"] },
         { id: "u6", p: 2, y: [79, 141], abs: "Pas de trousse d’urgence avec sceau dans cette place de travail virtuelle.", q: "Trousse d'urgence avec sceau", ref: [] },
         { id: "u7", p: 2, y: [141, 202], abs: "Pas de boîte de cadenassage dans cette place de travail virtuelle.", q: "Boîte de cadenassage complète (procédures, cadenas série, sceau, étiquettes, status)", ref: [R56 + ", avant démarrage 25 : « Boîte de cadenassage »"] },
@@ -19033,7 +19040,8 @@
     var VOIR = K.VOIR = { 3: ["Toutes les parties en rotation sont protégées par des gardes.", "q7"], 4: ["Câble bien accroché, il ne touche à rien qui pourrait l'endommager.", "q11"], 6: ["Tuyaux en bonne condition, gaines bien positionnées.", "q13"],
       7: ["Un signe de fuite : le rapporter au Dép. Environ.", "l2"], 11: ["Accessible et bien dégagé, bon état, dates.", "u2 u3"], 12: ["Kit présent et complet, contenants de lubrifiants dans le bac.", "l1 l3"], 13: ["Accès facile au matériel d'urgence.", "u5"],
       14: ["Clôtures et porte : 6 pieds minimum.", "q16"], 23: ["Au bout de la boîte, côté poignée : deux bouchons sous la plaque « Oil level ».", "STM-1500, page 2.1"], 24: ["Tiges en quinconce, chaîne de retenue dans les 2 crochets fermés.", "r9 r11"] };
-    function ficheHtml(a) { return '<div class="r213-l">' + a.items.map(function (k) { var x = item(k); return '<div class="' + (x.r ? "r" : "") + '"><i>' + k + "</i><span>" + esc(x.q) + (VOIR[k] ? "<em>" + esc(VOIR[k][0]) + "</em>" : "") + "</span></div>"; }).join("") + "</div>" +
+    function ici(k) { return F.ICI && F.ICI["av" + k] || ""; }   // ce que la scene ne montre pas (fiche, item 11)
+    function ficheHtml(a) { return '<div class="r213-l">' + a.items.map(function (k) { var x = item(k); return '<div class="' + (x.r ? "r" : "") + '"><i>' + k + "</i><span>" + esc(x.q) + (VOIR[k] ? "<em>" + esc(VOIR[k][0]) + "</em>" : "") + (ici(k) ? "<em>" + esc(ici(k)) + "</em>" : "") + "</span></div>"; }).join("") + "</div>" +
       '<div class="fl-plus">' + (doigt ? "Touche" : "Clique") + " : vu, coché sur la fiche</div>"; }
     var vS = new V3();
     function chaineVue(o) { while (o) { if (!o.visible) return false; if (o === scene) return true; o = o.parent; } return false; }
@@ -19069,7 +19077,7 @@
         ["pointerdown", "pointerup", "touchstart", "touchend", "wheel", "click", "dblclick", "contextmenu"].forEach(function (t) { qz.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "click" && t !== "contextmenu" }); });
         qz.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-v]") : null; if (!t || !file.length || (e.isTrusted && performance.now() - tQ < 400)) return; var n = rougeVide(file[0]), v = t.getAttribute("data-v"); if (v === "s" || v === "p") { if (v === "s") F.appelle(); demande(); dessine(); return; }
           for (var g = 0; n && F.t["av" + n] !== v && g < 3; g++) F.coche("av", n); if (v === "x" && F.appelle && !F.avise) { appel(file[0]); return; } demande(); dessine(); }); }
-      qz.innerHTML = '<p class="q-n">' + esc(b.nom) + " · item rouge " + k + '</p><p class="q-t">' + esc(item(k).q) + "</p>" + (VOIR[k] ? '<p class="q-v">' + esc(VOIR[k][0]) + "</p>" : "") + '<div><button type="button" data-v="c">Conforme</button><button type="button" class="n" data-v="x">Non conforme</button></div>'; qz.hidden = false; tQ = performance.now(); }
+      qz.innerHTML = '<p class="q-n">' + esc(b.nom) + " · item rouge " + k + '</p><p class="q-t">' + esc(item(k).q) + "</p>" + (VOIR[k] ? '<p class="q-v">' + esc(VOIR[k][0]) + "</p>" : "") + (ici(k) ? '<p class="q-v">' + esc(ici(k)) + "</p>" : "") + '<div><button type="button" data-v="c">Conforme</button><button type="button" class="n" data-v="x">Non conforme</button></div>'; qz.hidden = false; tQ = performance.now(); }
     // (ronde 3, VI-C11) X rouge : le geste qui suit est l'appel au superviseur, ici ou plus tard au bas de la fiche
     function appel(b) { qz.innerHTML = '<p class="q-n">' + esc(b.nom) + ' · item rouge non conforme</p><p class="q-t">Arrêt des travaux : appelle ton superviseur.</p><div><button type="button" data-v="s">Superviseur appelé</button><button type="button" class="p" data-v="p">Plus tard</button></div>'; tQ = performance.now(); dessine(); }
     function fini(a) { var n = cocheFiche(a); if (a.items.some(function (k) { return item(k).r && F.t["av" + k] === "x"; })) return;   // le message d'arret des travaux reste
