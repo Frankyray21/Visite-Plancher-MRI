@@ -254,10 +254,12 @@ async function joueFormulaires(p, profil, rapport) {
     window.__garde.garde(); const e = JSON.parse(sessionStorage.getItem('visite-partie-stm') || '{}').e || {}; R.garde = [!!(e.carte && e.carte.remplie), !!(e.fiche && e.fiche.signee), e.sse ? Object.keys(e.sse.rep).length : 0];
     // ronde : un arrêt vu avec un item rouge vide pose la question ; « Non conforme » met un X, pas un ✔
     const K = window.__ronde, F = window.__ficheInspection, a = K.ARRETS.find((x) => x.items.includes(4)), t4 = F.t.av4; delete F.t.av4; a.rep.forEach((r, i) => { K.vus[a.id + i] = true; }); K.demarre();
-    R.question = window.__essaiOutils.texte('#ronde-q:not([hidden]) .q-t'); if (R.question) window.__essaiOutils.clic('#ronde-q', '[data-v=x]'); R.rouge = F.t.av4; R.rangee = document.getElementById('ronde-q').hidden; F.t.av4 = t4; K.arrete(); return R; });
+    R.question = window.__essaiOutils.texte('#ronde-q:not([hidden]) .q-t'); if (R.question) window.__essaiOutils.clic('#ronde-q', '[data-v=x]'); R.rouge = F.t.av4;
+    // puis la question laisse place à l'appel au superviseur, et se range une fois l'appel dit
+    R.appel = window.__essaiOutils.texte('#ronde-q:not([hidden]) .q-t'); if (/superviseur/.test(R.appel)) window.__essaiOutils.clic('#ronde-q', '[data-v=s]'); R.avise = F.avise; R.rangee = document.getElementById('ronde-q').hidden; F.t.av4 = t4; F.avise = ''; K.arrete(); return R; });
   juge(h.manquees.length === 1 && h.manquees[0] === 1 && h.points < 100, "bilan sécurité : l'erreur manquée au jeu est comptée", JSON.stringify(h));
   juge(h.reste === 'ronde graisse etapes', 'bilan sécurité : ce qui reste à faire est nommé', JSON.stringify(h));
-  juge(/600/.test(h.question) && h.rouge === 'x' && h.rangee, "ronde : un item rouge demande « Conforme » ou « Non conforme »", JSON.stringify(h));
+  juge(/600/.test(h.question) && h.rouge === 'x' && /superviseur/.test(h.appel) && h.avise && h.rangee, "ronde : un item rouge demande « Conforme » ou « Non conforme », puis l'appel au superviseur", JSON.stringify(h));
   juge(h.fuite === 'n' && h.autres === 0, 'fiche SSE à corriger : « Signe de fuite? Non » est une réponse conforme', JSON.stringify(h));
   juge(h.rendue === 46 && h.garde[0] && h.garde[1] && h.garde[2] === 46, 'carte, fiche et formulaire SSE gardés en cas de rechargement', JSON.stringify(h));
   rapport.secondesFormulaires = Math.round((Date.now() - t0) / 1000);
@@ -296,6 +298,11 @@ async function essaie(nomProfil) {
     rapport.secondesAvantJeu = Math.round((Date.now() - t0) / 1000);
     ok(`jeu chargé en ${rapport.secondesAvantJeu} s (prise en main affichée)`);
     await p.evaluate(() => document.getElementById('pm-passer').click());
+    // La liste des tâches s'ouvre à l'entrée dans la place prête : elle nomme les tâches, et « Explorer librement » la ferme
+    await p.waitForSelector('#bilan214 .bl-taches', { state: 'visible', timeout: 60000 }).then(async () => {
+      const L = await p.evaluate(() => [...document.querySelectorAll('#bilan214 .bl-va')].map((b) => b.getAttribute('data-va')).join(' '));
+      if (L === 'carte fiche ronde graisse jeu etapes') ok('liste des tâches à l\u2019entrée : ' + L); else echec(nomProfil, 'liste des tâches à l\u2019entrée incomplète : ' + L);
+      await p.evaluate(() => document.querySelector('#bilan214 .bl-cont').click()); }, () => echec(nomProfil, 'la liste des tâches ne s\u2019ouvre pas à l\u2019entrée dans la place prête'));
     await p.waitForTimeout(3000);
     await fermePlaque(p);
     // Caméra figée au point de départ (la « vue guidée » bouge sinon la caméra et l'image change d'un essai à l'autre)

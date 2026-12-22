@@ -4,8 +4,8 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const RACINE = path.join(__dirname, '..'), HTML = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');
 const THREE = require(path.join(RACINE, 'vendor', 'three-0.128.0', 'build', 'three.min.js'));
 
-// texte d'un module de la page, de son titre au titre du suivant
-function leModule(nom) { const i = HTML.indexOf('// ---- ' + nom), j = HTML.indexOf('\n  // ---- ', i + 10); assert.ok(i > 0 && j > i, nom + ' introuvable'); return HTML.slice(i, j); }
+// texte d'un module de la page, de son titre au titre du suivant (ou le texte lui-même)
+function leModule(nom) { if (nom.startsWith('// ---- ')) return nom; const i = HTML.indexOf('// ---- ' + nom), j = HTML.indexOf('\n  // ---- ', i + 10); assert.ok(i > 0 && j > i, nom + ' introuvable'); return HTML.slice(i, j); }
 // élément simulé : garde ses écouteurs, ne dessine rien
 function element() { const e = { ecouteurs: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: { setProperty() {} }, hidden: false, innerHTML: '', textContent: '',
   setAttribute() {}, appendChild() {}, querySelector: () => null, querySelectorAll: () => [], contains: () => false, getBoundingClientRect: () => ({ bottom: 0, height: 0 }), addEventListener(t, f) { (e.ecouteurs[t] = e.ecouteurs[t] || []).push(f); } }; return e; }
@@ -50,6 +50,104 @@ for (const type of ['stm', 'dr']) {
     repond('x'); assert.equal(t.av4, 'x'); let n = 1; while (!question().hidden && n < 9) { repond('c'); n++; }
     assert.equal(n, type === 'stm' ? 4 : 2); assert.equal(t.av11, 'c'); });
 }
+
+// erreurs du jeu d'inspection, lues dans la page
+const ERREURS = new Function(/\n    (var ERREURS = \[[\s\S]*?\];)\n/.exec(HTML)[1] + ' return ERREURS;')();
+test('jeu d’inspection : l’affiche de la porte est expliquée par ses deux règles, et « item rouge » n’est dit que d’un item rouge du formulaire', () => {
+  const a = ERREURS.find((e) => e.id === 'interverrou'); for (const mot of ['interverrouillage', 'défectueux', 'inactif', 'mis hors service', '1,5 m', 'handling']) assert.ok(a.pq.includes(mot), `« ${mot} » : écrit sur l’affiche, absent du « Pourquoi »`);
+  const rouges = [...HTML.matchAll(/\{ id: "([a-z]\d+)", p: [12],[^\n]*?(?:, r: 1)[,\s]/g)].map((m) => m[1]); assert.ok(rouges.includes('q3') && !rouges.includes('u3'));
+  for (const e of ERREURS) if (/item rouge/i.test(e.dit + e.pq + e.faire)) assert.ok(rouges.includes(e.item), `${e.id} : annoncé « item rouge », compté comme une erreur ordinaire`); });
+
+test('affiche de la porte : se touche, s’ouvre avec ses deux règles et se ferme ; « À retenir » les reprend', () => {
+  const M = monde('stm'), prets = []; M.I.prepare = (f) => prets.push(f); globalThis.AFFICHE_V169 = { LISTE: [{ nom: 'Affiche_Important_Interverrouillage', L: 0.216, H: 0.299, COULEUR: 'data:,' }] }; M.joue('inter_affiche_porte.js'); const K = M.window.__affichePorte, el = M.crees.find((e) => e.id === 'affiche-porte');
+  assert.equal(prets[0](), false, 'l’affiche n’est pas encore posée'); const g = new THREE.Group(); g.name = K.NOM; M.scene.add(g); assert.equal(prets[0](), true);
+  const z = M.zones[0]; assert.ok(z.actif()); assert.match(z.texte()[1], /^Touche pour voir en grand/); z.agit(); assert.equal(el.hidden, false); assert.equal(z.actif(), false);
+  for (const mot of ['interverrouillage', '1,5 m', 'handling', 'congédiement', '<img']) assert.ok(el.innerHTML.includes(mot), mot + ' absent');
+  envoie(el, 'click', cible({ 'data-a': 'ferme' })); assert.equal(el.hidden, true);
+  const retenir = /titre: "À retenir", etiquette[\s\S]*?\]\.map\(insec\)/.exec(HTML)[0]; assert.ok(/interverrouillage/i.test(retenir) && retenir.includes('1,5 m') && retenir.includes('handling')); });
+
+// la carte de travail, avec la vraie fiche ; remplit(o) : tout répondu sans case ombrée, sauf o
+function carte(type) { const M = monde(type); M.joue('inter_fiche_inspection_v199.js'); M.joue('inter_carte_remplir_v193.js'); M.choisit(); const C = M.I.carteRemplir, F = M.window.__ficheInspection, el = M.crees.find((e) => e.id === 'carte192');
+  const remplit = (o = {}) => { C.QUESTIONS.forEach((q) => { if (q.t) C.txt[q.n] = q.n === 18 ? 'Refuge du niveau' : 'Poste de secours'; else C.rep[q.n] = o[q.n] || (q.a === 'o' ? 'n' : 'o'); }); C.nom = 'Essai Un'; };
+  const ficheFaite = () => { for (let k = 1; k <= 25; k++) F.coche('av', k); }, choisit = (n, k, v, tagName = 'SELECT') => envoie(el, tagName === 'SELECT' ? 'change' : 'input', Object.assign(cible({ 'data-p': String(n), 'data-k': k }), { tagName, value: v }));
+  return { M, C, F, el, remplit, ficheFaite, choisit, signe: () => { envoie(el, 'click', cible({ 'data-a': 'signe' })); return C.remplie; }, manque: () => C.manque().map((m) => m.id) }; }
+
+for (const type of ['stm', 'dr']) test(`carte de travail : « x » ne répond pas, et « Oui » à la question 16 demande une fiche finie (${type})`, () => {
+  const K = carte(type); K.C.ouvre(); K.remplit(); K.ficheFaite(); assert.deepEqual(K.manque(), []);
+  for (const v of ['x', 'XX', '...', ' ']) { K.C.txt[18] = v; assert.deepEqual(K.manque(), ['q18'], `refuge « ${v} »`); assert.equal(K.signe(), false); } K.C.txt[18] = 'Refuge 3'; K.C.nom = 'x'; assert.deepEqual(K.manque(), ['sig']); assert.equal(K.signe(), false); K.C.nom = 'Essai Un';
+  K.F.coche('av', 7); K.F.coche('av', 7); K.F.t.av7 = undefined; assert.deepEqual(K.manque(), ['q16']); assert.match(K.C.manque()[0].mot, /fiche d’inspection n’est pas finie/); assert.equal(K.signe(), false);
+  K.F.t.av7 = 'x'; assert.deepEqual(K.manque(), [], 'un défaut noté est une inspection faite'); assert.equal(K.signe(), true); });
+
+test('carte de travail : le risque et le moyen se choisissent dans les listes de la carte ; « Autres » s’écrit', () => {
+  const K = carte('stm'); K.C.ouvre(); K.remplit({ 4: 'o' }); K.ficheFaite(); assert.deepEqual(K.manque(), ['p4']); assert.deepEqual([K.C.LISTES.type.length, K.C.LISTES.ctrl.length], [21, 17]);
+  K.choisit(4, 'type', 'Chute de hauteur'); assert.deepEqual(K.manque(), ['p4']); K.choisit(4, 'ctrl', 'Autres : '); assert.deepEqual(K.manque(), ['p4'], '« Autres » sans rien écrire'); K.choisit(4, 'ctrl', 'x', 'INPUT'); assert.deepEqual(K.manque(), ['p4']);
+  K.choisit(4, 'ctrl', 'garde-corps posé', 'INPUT'); assert.deepEqual(K.C.plan[4], { type: 'Chute de hauteur', ctrl: 'Autres : garde-corps posé' }); assert.equal(K.signe(), true); K.choisit(4, 'type', ''); assert.equal(K.C.remplie, false, 'risque effacé : à resigner'); });
+
+test('carte de travail : la 10e case ombrée est demandée comme les autres, dans la vue liste', () => {
+  const K = carte('stm'), oui = {}; K.C.ouvre(); K.C.QUESTIONS.filter((q) => q.a).slice(0, 10).forEach((q) => { oui[q.n] = q.a; }); K.remplit(oui); K.ficheFaite(); const L = K.manque(); assert.equal(L.length, 10);
+  L.slice(0, 9).forEach((id) => { K.C.plan[+id.slice(1)] = { type: 'Coincé', ctrl: 'Travail d’équipe' }; }); assert.deepEqual(K.manque(), L.slice(9)); assert.equal(K.C.vueListe, false); assert.equal(K.signe(), false); assert.equal(K.C.vueListe, true); assert.ok(K.el.innerHTML.includes('id="c192-' + L[9] + '"'));
+  K.C.plan[+L[9].slice(1)] = { type: 'ancien texte', ctrl: 'écrit à la main' }; assert.equal(K.signe(), true, 'un texte écrit avant les listes reste bon'); });
+
+// bilan de fin de partie : le vrai script, sans sa fenêtre ; I = les modules simulés que la partie a remplis
+function pointage(I, sse) { const debut = HTML.indexOf('// ---- inter_pointage_v216.js'), crees = [], el = () => { const e = element(); e.querySelector = () => element(); crees.push(e); return e; };
+  const document = { createElement: el, head: element(), body: element(), documentElement: element(), getElementById: () => null, querySelector: () => null }, window = { __inter71: I, __inspection252: sse, __graissage: { ACTIF: false } };
+  new Function('window', 'document', 'setTimeout', 'setInterval', HTML.slice(debut, HTML.indexOf('\n</script>', debut)))(window, document, () => 0, () => 0); return Object.assign(window.__pointage, { fenetre: () => crees.find((e) => e.id === 'bilan214') }); }
+
+test('première page : dit ce qu’on va apprendre et l’ordre conseillé ; « Tes tâches » les nomme dès l’entrée', () => {
+  const but = /<p class="acc-but">([\s\S]*?)<\/p>/.exec(HTML)[1].replace(/&nbsp;/g, ' '); assert.match(but, /apprendre/); assert.match(but, /1\. Regarde la vidéo.*2\. Construis le plancher.*3\. Entre dans la place/);
+  const P = pointage({ ACTIF: true, zones: [], carteRemplir: { ACTIF: true, remplie: false }, ficheInspection: { ACTIF: true, signee: false }, ronde: { ACTIF: true, ARRETS: [{ id: 'a' }], compte: () => 0, fait: () => false } }, null);
+  P.taches(); const h = P.fenetre().innerHTML; assert.equal(P.fenetre().hidden, false); for (const mot of ['Carte de travail', 'Fiche d&#39;inspection|Fiche d\'inspection', 'Ronde d', 'Étapes du plancher', 'Explorer librement']) assert.match(h, new RegExp(mot)); });
+
+// le vrai formulaire SSE (jeu et situation fictive), avec ses éléments posés dans la scène ; le bilan le lit
+function sse(type) { const M = monde(type), pose = (nom) => { if (M.scene.getObjectByName(nom)) return; const o = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial()); o.name = nom; M.scene.add(o); }; ERREURS.forEach((e) => e.cache.forEach(pose));
+  const d = HTML.indexOf('// ---- inter_inspection_sse_v252.js'), code = HTML.slice(d, HTML.indexOf('\n  // ---- inter_inspection_etapes_v255.js', d)); M.FOREUSE.type = type; const cree = M.document.createElement; M.document.createElement = () => { const e = cree(); e.querySelector = () => element(); return e; };
+  globalThis.requestAnimationFrame = () => 0; M.joue(code); const S = M.window.__inspection252; S.ITEMS.forEach((x) => (x.v || []).forEach(pose)); M.I.inspectionSSE = S; return { M, S, P: pointage({ ACTIF: true, zones: [], inspectionSSE: S }, S) }; }
+
+test('situation fictive ratée : le bilan nomme les erreurs manquées et ne dit plus « Aucune erreur », sans changer la note', () => {
+  const { S, P } = sse('stm'), note = () => P.bilan().points; S.demarreSit('vierge', ['pullcord', 'lampes', 'poubelle']); S.ITEMS.forEach((x) => S.repond(x.id, x.inv ? 'n' : 'o')); const avant = note(); S.verifie(); const b = P.bilan();
+  assert.equal(b.points, avant); assert.equal(b.erreurs, 0); assert.equal(b.infos.length, 1); assert.match(b.infos[0].titre, /3 erreurs manquées sur 3/); for (const mot of ['pull corde', 'lumières clignotantes', 'poubelle']) assert.ok(b.infos[0].detail.includes(mot), mot);
+  P.ouvre(); const h = P.fenetre().innerHTML; assert.doesNotMatch(h, /Aucune erreur|Partie sans erreur/); assert.match(h, /3 erreurs manquées sur 3/); S.finSit(true);
+  S.demarreSit('vierge', ['pullcord']); S.ITEMS.forEach((x) => S.repond(x.id, x.id === ERREURS.find((e) => e.id === 'pullcord').item ? (x.inv ? 'o' : 'n') : x.inv ? 'n' : 'o')); S.verifie(); assert.deepEqual(P.bilan().infos, []); assert.ok(P.bilan().bien.some((t) => /Situation fictive : 1 erreur trouvée sur 1/.test(t))); });
+
+test('items impossibles à voir dans la scène : marqués dans les deux formulaires, sortis du compte, jamais une fausse alerte', () => {
+  for (const [type, sans] of [['stm', [2, 15, 17, 18, 19, 20, 25]], ['dr', [2, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25]]]) { const M = monde(type); M.joue('inter_fiche_inspection_v199.js'); M.I.ronde = null; M.joue('inter_ronde_entretien_v218.js'); M.choisit(); const F = M.window.__ficheInspection, el = M.crees.find((e) => e.id === 'fiche199'), R = M.window.__ronde;
+    F.ouvre(); const lignes = [...el.innerHTML.matchAll(/id="f199-av(\d+)">(.*?)<\/div>/g)]; assert.equal(lignes.length, 25); assert.deepEqual(lignes.filter((l) => /pas vérifiable ici/.test(l[2])).map((l) => +l[1]), sans, type);
+    const arrets = R.ARRETS.flatMap((a) => a.items); for (const n of sans) assert.ok(!arrets.includes(n), `item ${n} : « pas vérifiable ici », mais la ronde a un arrêt`); for (let n = 2; n <= 25; n++) assert.ok(arrets.includes(n) || sans.includes(n), `item ${n} : ni arrêt, ni marque`);
+    for (let n = 1; n <= 25; n++) if (!sans.includes(n)) { assert.equal(F.bloque(), 'avant'); F.coche('av', n); } assert.equal(F.bloque(), '', 'le groupe attend encore un item impossible à voir'); assert.equal(F.t['av' + sans[0]], undefined); }
+  const { S } = sse('stm'), absents = S.ITEMS.filter((x) => x.abs).map((x) => x.id); assert.deepEqual(absents.sort(), ['e2', 'e5', 'p5', 'q8', 'q9', 'u1', 'u2', 'u6', 'u7', 'u8']); assert.ok(!S.jeu.PARCOURS.some((id) => absents.includes(id)));
+  S.demarreSit('vierge', ['pullcord']); S.ITEMS.forEach((x) => S.repond(x.id, x.abs ? (x.inv ? 'o' : 'n') : x.inv ? 'n' : 'o')); assert.equal(S.verifie().autres, 0); });
+
+test('écran « Angle » : avec la DR1500-U, aucun curseur demandé, ni bouton, ni invite sur la foreuse', () => {
+  for (const type of ['stm', 'dr']) { const M = monde(type), rond = element(); Object.assign(globalThis, { maillesPlancher: [], montre() {}, telecharge: () => new Promise(() => {}) }); M.window.__foreuse = { type }; M.document.body.classList.contains = (c) => c === 'acc-mode-pret';
+    rond.insertBefore = () => {}; M.document.getElementById = (id) => (id === 'haut-droit' ? rond : null); const anim = []; M.I.anime = (f) => anim.push(f); M.joue('inter_angle_stm_v147.js'); M.choisit(); const s = M.window.__ecransV19.liste.find((x) => x.id === 'angle147'), K = M.I.angleStm;
+    anim.forEach((f) => f()); const b = M.crees.find((e) => e.id === 'btn-angle'); assert.equal(b.hidden, type === 'dr'); assert.equal(/Glisse le curseur/.test(s.texte.join(' ')), type === 'stm'); if (type === 'dr') { s.ouvre(); assert.equal(K.ouvert, true); assert.ok(!M.crees.some((e) => e.id === 'angle147'), 'panneau sans curseur'); assert.match(s.texte.join(' '), /à moins de 3 po/); s.ferme(); }
+    assert.equal(K.erreurs, 0, K.erreur); } });
+
+test('jeu d’inspection : « Non » partout, le bilan compte les fausses alertes et ne félicite pas', () => {
+  const joue = (v) => { const { S, P } = sse('stm'), J = S.jeu; J.demarre(['pullcord', 'lampes', 'poubelle']); for (let k = 0; k < 60 && J.on; k++) { J.arrive(); J.repond(v(J.etapes[J.i])); J.suivant(); } assert.ok(J.dernier); return { d: J.dernier, b: P.bilan(), P }; };
+  const non = joue(() => 'n'); assert.equal(non.d.trouvees, 3); assert.equal(non.d.fausses, non.d.n - 3); assert.ok(non.d.fausses > 3); assert.ok(!non.b.bien.some((t) => /Jeu d'inspection/.test(t)), JSON.stringify(non.b.bien)); assert.ok(non.b.infos.some((x) => x.titre.includes(non.d.fausses + ' fausses alertes')));
+  non.P.ouvre(); assert.doesNotMatch(non.P.fenetre().innerHTML, /Aucune erreur|Partie sans erreur/);
+  const juste = joue((E) => (E.err ? 'n' : 'o')); assert.equal(juste.d.fausses, 0); assert.deepEqual(juste.b.infos, []); assert.ok(juste.b.bien.some((t) => /3 erreurs trouvées sur 3$/.test(t))); });
+
+test('bilan : un graissage oublié n’enlève des points qu’une fois', () => {
+  const ARRETS = [{ id: 'a' }, { id: 'b' }, { id: 'gr', auto: true }], zone = { marque: 'graissage A fixe', o: { userData: {} } }, ronde = { ACTIF: true, actif: true, ARRETS, compte: () => 2, fait: (id) => id !== 'gr' };
+  const P = pointage({ ACTIF: true, zones: [zone], ronde }, null), cles = () => P.bilan().reste.map((r) => r[0]); assert.deepEqual(cles(), ['graisse', 'etapes']); assert.ok(P.bilan().bien.includes("Ronde d'entretien : 2 arrêts sur 2 vus"));
+  zone.o.userData.fait = true; assert.deepEqual(cles(), ['etapes']); ronde.fait = (id) => id === 'a'; assert.deepEqual(P.bilan().reste.map((r) => r[2])[0], '1 arrêt vu sur 2'); });
+
+for (const type of ['stm', 'dr']) test(`item rouge à X : superviseur appelé, fiche signée avec son X, et le bilan l’écrit (${type})`, () => {
+  const M = monde(type); M.joue('inter_fiche_inspection_v199.js'); M.choisit(); const F = M.window.__ficheInspection, el = M.crees.find((e) => e.id === 'fiche199'), clic = (a) => envoie(el, 'click', cible(a)), P = pointage(M.I, null);
+  F.ouvre(); for (let k = 1; k <= 25; k++) clic({ 'data-k': 'av', 'data-n': String(k) }); F.nom = 'Essai'; F.foreuse = 'F-1'; F.quart = 'JOUR'; clic({ 'data-k': 'av', 'data-n': '11' }); assert.equal(F.t.av11, 'x');
+  clic({ 'data-a': 'signe' }); assert.equal(F.signee, false, 'signée sans avoir appelé le superviseur'); assert.match(P.reste().find((r) => r[0] === 'fiche')[2], /appelle ton superviseur/);
+  clic({ 'data-a': 'avise' }); assert.match(F.avise, /^\d\d h \d\d$/); assert.match(M.messages.at(-1), /^Superviseur appelé à .* Les travaux restent arrêtés/); assert.deepEqual(F.manque(), []);
+  clic({ 'data-a': 'signe' }); assert.equal(F.signee, true); assert.equal(F.t.av11, 'x'); assert.equal(F.bloque(), 'rouge', 'le groupe redémarrerait avec un item rouge non conforme');
+  const b = P.bilan(); assert.ok(b.bien.some((t) => /^Défaut signalé, travaux arrêtés, superviseur appelé à .*extincteur/.test(t)), JSON.stringify(b.bien)); assert.ok(!b.reste.some((r) => r[0] === 'fiche')); assert.equal(b.erreurs, 0);
+  clic({ 'data-k': 'av', 'data-n': '4' }); assert.equal(F.t.av4, 'x'); assert.equal(F.avise, '', 'un deuxième item rouge : l’appel est à refaire'); assert.equal(F.signee, false); });
+
+test('ronde : « Non conforme » à un item rouge propose « Superviseur appelé » sur place', () => {
+  const M = monde('stm'); ['Coupleur_600V', 'Poste_secours_15'].forEach((nom, k) => { const o = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial()); o.name = nom; o.position.x = k; M.scene.add(o); });
+  M.joue('inter_fiche_inspection_v199.js'); M.joue('inter_ronde_entretien_v218.js'); M.choisit(); const F = M.window.__ficheInspection, K = M.window.__ronde, q = () => M.crees.find((e) => e.id === 'ronde-q'), repond = (v) => envoie(q(), 'click', cible({ 'data-v': v }));
+  K.demarre(); M.zones.filter((z) => /^ronde /.test(z.marque) && z.actif()).forEach((z) => z.agit()); assert.match(q().innerHTML, /item rouge 4/); repond('x'); assert.equal(F.t.av4, 'x'); assert.match(q().innerHTML, /Superviseur appelé/); assert.equal(F.avise, '');
+  repond('s'); assert.notEqual(F.avise, ''); assert.match(q().innerHTML, /item rouge 11/); repond('x'); assert.equal(F.avise, ''); repond('p'); assert.equal(F.avise, '', '« Plus tard » n’appelle personne'); assert.ok(q().hidden); });
 
 test('ronde : « quoi regarder » reprend les mots de sa source', () => {
   const M = monde('stm'); M.I.ficheInspection = { ACTIF: true, t: {}, SECTIONS: [{ id: 'av', L: [] }] }; M.joue('inter_ronde_entretien_v218.js'); const V = M.window.__ronde.VOIR;

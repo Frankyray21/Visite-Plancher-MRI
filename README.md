@@ -212,6 +212,23 @@ fabrication, sinon elles disparaîtront (`git log` donne le scénario de chacune
   `inter_rack_installation.js`, `inter_video_v206.js`, `patch_accueil_v123.js`, `patch_prise_en_main_v176.js`, `patch_socle_v46.js` et le module
   hors ligne : textes et petites corrections.
 
+Ajouts de la ronde 3, textes, formulaires et bilan (même jour) :
+
+- `inter_affiche_porte.js`, nouveau : l'affiche rouge de la porte de la cage s'ouvre en grand, avec ses deux règles en mots simples ;
+  6e point de « À retenir » (`inter_textes_nav_v19.js`) ;
+- `inter_fiche_inspection_v199.js` : item rouge à X : `K.appelle` et le bouton « Superviseur appelé » (`.f-avise`), puis la fiche se signe avec son X ;
+  `SANS` et `SANS_DR`, items pas vérifiables dans la place, plus exigés ; `MOTS`, les mots de métier de la fiche ;
+- `inter_ronde_entretien_v218.js` (`appel`) : le même appel au superviseur pendant la ronde ;
+- `inter_carte_remplir_v193.js` : `LISTES`, types de risques et moyens de contrôle recopiés du dos de la carte MA4657078 ; `bon` refuse « x » ;
+  `ficheFaite`, la question 16 n'accepte « Oui » que si la fiche est faite ; la 10e case ombrée est demandée aussi ;
+- `inter_inspection_sse_v252.js` : règles de l'affiche et de l'extincteur ; `abs` sur e2, e5, p5, u6, u8, q8 ; erreurs manquées et fausses alertes
+  gardées pour le bilan (`dernier.manquees`, `dernier.fausses`) ;
+- `inter_pointage_v216.js` : `arrets` (mêmes arrêts comptés partout), `alertes` (erreurs manquées et fausses alertes, sans points), `K.taches`
+  (« Tes tâches », aussi au Menu ☰) ; `inter_garde_partie.js` garde l'heure de l'appel (`FICHE.push("avise")`) et la situation fictive ;
+- `inter_angle_stm_v147.js` (`estDR`) : avec la DR1500-U, ni curseur d'angle ni bouton qui ne mène à rien ;
+- `inter_materiel_v19.js`, écrans et textes des étapes : phrases de 20 mots au plus, mots de métier expliqués sur place ; première page : `.acc-but` ;
+- `inter_video_v206.js` (`REGLES`) : la correction de la place du bois paraît dès 0 min 20, où la voix commence à le dire.
+
 Ajouts de la ronde 2 (même jour) :
 
 - `inter_pratique.js`, nouveau, dans son propre `<script>` juste avant `inter_garde_partie.js` : avant 10 étapes clés, « Suivante » demande la
