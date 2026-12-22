@@ -30406,8 +30406,9 @@ REAL.zone("perf", function (Z) {
   (function groupe() { var i = I(); if (!i || !i.anime || !i.partage) { setTimeout(groupe, 500); return; } var avant = null;
     i.anime(function () { var m = !!i.partage.groupeMarche; if (avant === false && m) K.demarre = true; avant = m;
       // etapes du plancher vues (« Construire le plancher », ou en reculant depuis la place prete)
-      if (tic++ % 30) return; var A = window.__accueil, n = numEtape(); if (n !== null && A && !A.ouvert && A.entrees && (n < 18 || Object.keys(K.vues).length > 1)) K.vues[n] = 1; }); })();
-  var tic = 0; function numEtape() { var e = document.getElementById("etape-num"), m = e && /(\d+) sur 18/.exec(e.textContent || ""); return m ? +m[1] : null; }
+      // ronde 4 : releve au temps et non aux 30 images : sur un appareil lent (5 images par seconde), une etape lue en moins de 6 s n'etait pas comptee
+      var t = performance.now(); if (t - tVu < 300) return; tVu = t; var A = window.__accueil, n = numEtape(); if (n !== null && A && !A.ouvert && A.entrees && (n < 18 || Object.keys(K.vues).length > 1)) K.vues[n] = 1; }); })();
+  var tVu = 0; function numEtape() { var e = document.getElementById("etape-num"), m = e && /(\d+) sur 18/.exec(e.textContent || ""); return m ? +m[1] : null; }
 
   // ---- ce qui reste a faire : [cle, titre, detail, bouton]
   // arrets de la ronde vus, sur combien. L'arret « Graisseurs de la foreuse » se coche au graissage : il est deja compte a la tache « Graissage » (ronde 3, VI-C17 : -10 deux fois)
