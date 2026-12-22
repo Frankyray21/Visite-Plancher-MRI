@@ -79,13 +79,30 @@ function lance(maj) { if (enCours) return enCours; const essai = { maj: maj === 
 
 self.addEventListener("install", (e) => { e.waitUntil(lance(true)); });
 
+// Ronde 4 : deux onglets ouverts, « Nouvelle version : recharger » touché dans l'un. L'autre montre encore l'ancienne page : son cache était effacé sous lui, et ses
+// demandes suivantes recevaient les fichiers de la nouvelle version (ou rien, sans réseau, pour un fichier retiré). Il garde maintenant l'ancien cache, effacé quand
+// plus aucune page ne s'en sert. ANCIENS = { id de la page : nom de son cache }, écrit dans le cache : le service worker est arrêté entre deux demandes.
+const ANCIENS = "__anciens"; let gardees = null;
+async function lisAnciens(nom) { const r = await (await caches.open(nom)).match(adresse(ANCIENS)); return r ? r.json() : null; }
+async function ecritAnciens(m) { gardees = m; await (await caches.open(CACHE)).put(adresse(ANCIENS), new Response(JSON.stringify(m), { headers: { "Content-Type": "application/json" } })); }
+async function menage() {
+  const m = gardees || (gardees = (await lisAnciens(CACHE)) || {}); if (!Object.keys(m).length) return;
+  const la = (await self.clients.matchAll({ type: "window" })).map((c) => c.id), r = {}; for (const id in m) if (la.includes(id)) r[id] = m[id];
+  if (Object.keys(r).length === Object.keys(m).length) return;
+  await ecritAnciens(r); for (const n of new Set(Object.values(m))) if (!Object.values(r).includes(n)) await caches.delete(n);
+}
+
 self.addEventListener("activate", (e) => { e.waitUntil((async () => {
-  for (const n of await caches.keys()) if (n.startsWith(PREFIXE) && n !== CACHE) await caches.delete(n);
+  const noms = (await caches.keys()).filter((n) => n.startsWith(PREFIXE) && n !== CACHE), m = {}; let avant = null, dit = null;
+  // la version d'avant : la dernière à avoir servi (elle porte ANCIENS), sinon la dernière complète ; les pages suivies à cet instant viennent d'elle, ou d'une plus ancienne encore
+  for (const n of noms) { if (!(await (await caches.open(n)).match(adresse(INDEX)))) continue; const a = await lisAnciens(n); if (a || !dit) { avant = n; dit = a; } }
+  if (avant) for (const c of await self.clients.matchAll({ type: "window" })) m[c.id] = dit && noms.includes(dit[c.id]) ? dit[c.id] : avant;
+  await ecritAnciens(m); for (const n of noms) if (!Object.values(m).includes(n)) await caches.delete(n);
   await self.clients.claim();
 })()); });
 
 self.addEventListener("message", (e) => { const d = e.data || {};
-  if (d.pwa === "etat?") e.waitUntil(etat().then((r) => { if (e.source) e.source.postMessage(r); }));
+  if (d.pwa === "etat?") e.waitUntil(menage().catch(() => {}).then(etat).then((r) => { if (e.source) e.source.postMessage(r); }));
   if (d.pwa === "repare") e.waitUntil(lance().catch(() => {}));   // v255 : version déjà active dont le cache a perdu des fichiers : elle ne se réinstalle pas toute seule
   if (d.pwa === "active") self.skipWaiting();
 });
@@ -96,8 +113,9 @@ self.addEventListener("fetch", (e) => {
   if (u.origin !== self.location.origin || !u.pathname.startsWith(racine)) return;
   if (u.pathname.startsWith(racine + "video/") && u.pathname.endsWith(".mp4")) return;   // v206 : la vidéo de l'accueil n'est pas en cache (sa vignette l'est, v255), le lecteur la lit en continu (requêtes partielles)
   e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const cle = q.mode === "navigate" ? adresse("index.html") : q.url;
-    return (await cache.match(cle, { ignoreVary: true, ignoreSearch: true })) || fetch(q);
+    const cache = await caches.open(CACHE), page = q.mode === "navigate", sans = { ignoreVary: true, ignoreSearch: true };
+    if (!gardees) gardees = (await lisAnciens(CACHE)) || {};
+    const vieux = !page && gardees[e.clientId], r = vieux && await (await caches.open(vieux)).match(q.url, sans);   // page restée ouverte pendant la mise à jour
+    return r || (await cache.match(page ? adresse("index.html") : q.url, sans)) || fetch(q);
   })());
 });

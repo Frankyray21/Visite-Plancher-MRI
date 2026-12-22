@@ -29512,7 +29512,7 @@ REAL.zone("perf", function (Z) {
     // 3. nouvelle version prete
     var maj = document.createElement("p"); maj.className = "plaque"; maj.id = "pwa-maj"; maj.hidden = true; maj.innerHTML = '<button type="button">Nouvelle version : recharger</button>'; if (hg) hg.appendChild(maj);
     maj.addEventListener("click", function () { var r = PWA.reg; if (r && r.waiting) { PWA.recharge = true; try { r.waiting.postMessage({ pwa: "active" }); } catch (e) {} setTimeout(function () { location.reload(); }, 4000); } else location.reload(); });
-    function attente(reg) { var oui = !!(reg && reg.waiting && navigator.serviceWorker.controller); if (maj.hidden === !oui) return; maj.hidden = !oui; if (oui) PWA.avis++; retaille(); }
+    function attente(reg) { var oui = !!PWA.depassee || !!(reg && reg.waiting && navigator.serviceWorker.controller); if (maj.hidden === !oui) return; maj.hidden = !oui; if (oui) PWA.avis++; retaille(); }
 
     // ---- (v157) l ecran d accueil (« Par ou veux-tu commencer ? ») couvre toute la page : tant qu il est la, la pastille « Installer » et les
     // plaques (telechargement hors ligne, nouvelle version) passent dans une couche a elles, au-dessus de l accueil : pastille en haut a droite,
@@ -29544,7 +29544,8 @@ REAL.zone("perf", function (Z) {
       else if (d.pwa === "etat") { PWA.verif = d; if (d.complet) { PWA.etat = "pret"; PWA.total = d.total; PWA.fait = d.total; affiche();
           try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(function (p) { PWA.persistant = p; }, function () {}); } catch (e) {} }
         else if (PWA.etat !== "charge") { PWA.etat = "echec"; PWA.fait = d.fait; PWA.total = d.total; affiche(); } } });
-    SW.addEventListener("controllerchange", function () { if (PWA.recharge) location.reload(); else demande(); });
+    // ronde 4 : « recharger » touche dans un autre onglet : cette page-ci est restee a l'ancienne version (sw.js lui garde ses fichiers) ; elle offre aussi de recharger
+    var suivie = !!SW.controller; SW.addEventListener("controllerchange", function () { if (PWA.recharge) { location.reload(); return; } if (suivie) { PWA.depassee = true; attente(PWA.reg); } suivie = true; demande(); });
     function suit(reg) { var w = reg.installing; attente(reg); if (!w) return; if (!SW.controller) { PWA.etat = "charge"; affiche(); }
       w.addEventListener("statechange", function () { attente(reg); if (w.state === "activated" || w.state === "installed") demande(); if (w.state === "redundant" && PWA.etat !== "pret" && !SW.controller) { PWA.etat = "echec"; affiche(); } }); }
     var ecoute = false;
