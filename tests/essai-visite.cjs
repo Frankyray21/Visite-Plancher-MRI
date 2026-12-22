@@ -186,6 +186,8 @@ async function joueFormulaires(p, profil, rapport) {
   const t0 = Date.now(), juge = (bon, quoi, detail) => (bon ? ok(quoi) : echec(profil, quoi + (detail ? ' : ' + detail : '')));
   await p.waitForFunction(() => { const S = window.__inspection252, F = window.__ficheInspection, C = window.__carteTravail, E = window.__inter71 && window.__inter71.etat;
     return !!(S && S.pose && F && F.pose && C && C.pose && E.groupe === 'pret' && E.inspectionSSE === 'pret'); }, null, { timeout: 60000, polling: 500 });
+  // toutes les pièces en place (elles arrivent une à une après l'entrée) : sans elles, le jeu se joue avec moins d'endroits
+  await p.waitForFunction(() => window.__inspection252.ERREURS.filter((e) => !e.horsTirage).every((e) => e.cache.some((n) => window.__essai.scene.getObjectByName(n))), null, { timeout: 60000, polling: 500 }).catch(() => {});
   await outilsPage(p);
 
   // a) fiche d'inspection : le groupe refuse de partir sans la carte signée, puis sans les vérifications avant démarrage ; signature à la fin
@@ -234,6 +236,7 @@ async function joueFormulaires(p, profil, rapport) {
       if (i < 2) R.atteint.push(O.atteint(B, '[data-j=o]'), O.atteint(B, '[data-j=n]')); if (!i) document.querySelector(B + ' [data-j=' + v + ']').focus(); O.clic(B, '[data-j=' + v + ']');
       if (!i && document.activeElement !== document.querySelector(B + ' .j-suiv')) R.faux.push('au clavier, la suite n\'est pas sélectionnée après la réponse');
       const ret = document.querySelector(B + ' .j-ret'); if (!ret || ret.classList.contains('ok') !== juste || J.points !== R.attendu) R.faux.push(e.id + ' : ' + O.texte(B + ' .j-ret') + ' (' + J.points + ' pts)');
+      if (e.err && !/Pourquoi : .+Quoi faire : /.test(O.texte(B + ' .j-ret'))) R.faux.push(e.id + ' : ni pourquoi ni quoi faire');
       if (i < 2) R.atteint.push(O.atteint(B, '[data-j=suivant]')); O.clic(B, '[data-j=suivant]'); });
     R.atteint = R.atteint.filter(Boolean); R.titre = O.texte(B + ' h3'); R.bilan = O.texte(B + ' .j-fin h3 + p'); R.lignes = document.querySelectorAll(B + ' .j-fin li').length; R.n = L.length;
     R.remis = O.caches.filter((n) => { const o = window.__essai.scene.getObjectByName(n); return !o || !o.visible; });
@@ -246,10 +249,15 @@ async function joueFormulaires(p, profil, rapport) {
 
   // d) après le jeu : l'erreur manquée compte au bilan sécurité ; la fiche d'un inspecteur fictif arrive toute conforme (« Signe de fuite? » : Non) ;
   //    les papiers sont gardés si la page se recharge (sans recharger ici : le chargement prend plusieurs minutes sans carte graphique)
-  const h = await p.evaluate(() => { const S = window.__inspection252, b = window.__pointage.bilan(), m = b.groupes.filter((x) => /^jeu/.test(x.type)), R = { manquees: m.map((x) => x.n), points: b.points };
+  const h = await p.evaluate(() => { const S = window.__inspection252, b = window.__pointage.bilan(), m = b.groupes.filter((x) => /^jeu/.test(x.type)), R = { manquees: m.map((x) => x.n), points: b.points, reste: b.reste.map((x) => x[0]).join(' ') };
     S.ouvre(); S.demarreSit('corrige'); R.fuite = S.rep.l2; R.autres = S.verifie().autres; S.finSit(true); S.ferme(); R.rendue = Object.keys(S.rep).length;
-    window.__garde.garde(); const e = JSON.parse(sessionStorage.getItem('visite-partie-stm') || '{}').e || {}; R.garde = [!!(e.carte && e.carte.remplie), !!(e.fiche && e.fiche.signee), e.sse ? Object.keys(e.sse.rep).length : 0]; return R; });
+    window.__garde.garde(); const e = JSON.parse(sessionStorage.getItem('visite-partie-stm') || '{}').e || {}; R.garde = [!!(e.carte && e.carte.remplie), !!(e.fiche && e.fiche.signee), e.sse ? Object.keys(e.sse.rep).length : 0];
+    // ronde : un arrêt vu avec un item rouge vide pose la question ; « Non conforme » met un X, pas un ✔
+    const K = window.__ronde, F = window.__ficheInspection, a = K.ARRETS.find((x) => x.items.includes(4)), t4 = F.t.av4; delete F.t.av4; a.rep.forEach((r, i) => { K.vus[a.id + i] = true; }); K.demarre();
+    R.question = window.__essaiOutils.texte('#ronde-q:not([hidden]) .q-t'); if (R.question) window.__essaiOutils.clic('#ronde-q', '[data-v=x]'); R.rouge = F.t.av4; R.rangee = document.getElementById('ronde-q').hidden; F.t.av4 = t4; K.arrete(); return R; });
   juge(h.manquees.length === 1 && h.manquees[0] === 1 && h.points < 100, "bilan sécurité : l'erreur manquée au jeu est comptée", JSON.stringify(h));
+  juge(h.reste === 'ronde graisse etapes', 'bilan sécurité : ce qui reste à faire est nommé', JSON.stringify(h));
+  juge(/600/.test(h.question) && h.rouge === 'x' && h.rangee, "ronde : un item rouge demande « Conforme » ou « Non conforme »", JSON.stringify(h));
   juge(h.fuite === 'n' && h.autres === 0, 'fiche SSE à corriger : « Signe de fuite? Non » est une réponse conforme', JSON.stringify(h));
   juge(h.rendue === 46 && h.garde[0] && h.garde[1] && h.garde[2] === 46, 'carte, fiche et formulaire SSE gardés en cas de rechargement', JSON.stringify(h));
   rapport.secondesFormulaires = Math.round((Date.now() - t0) / 1000);
