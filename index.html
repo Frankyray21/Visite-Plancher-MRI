@@ -659,9 +659,11 @@
     // ce qui est derriere la premiere page ne prend plus la selection au clavier (Tab passait d'abord par six boutons du jeu, caches)
     function derriere(oui) { ["scene", "haut-gauche", "haut-droit", "bas", "ronde213", "jeu253"].forEach(function (id) { var d = $(id); if (d) d.inert = oui; }); }
     function ferme() { ACC.ouvert = false; el.hidden = true; derriere(false); if (minut) { clearInterval(minut); minut = null; } try { canvas.focus(); } catch (e) {} }
-    function entre(mode) { ACC.mode = mode; ACC.choix = null; ACC.entrees++; ACC.avance = null; tFor = tCalme = 0; ferme();
+    // etape de la construction en cours (0 : aucune) ; ACC.vers = etape ou entrer, au lieu de la premiere (partie reprise, inter_garde_partie.js)
+    ACC.lieu = function () { return ACC.entrees && ACC.mode === "construire" ? (ACC.avance !== null ? ACC.avance : etape) : 0; };
+    function entre(mode) { var v = mode === "construire" && ACC.vers || 0; ACC.vers = 0; ACC.mode = mode; ACC.choix = null; ACC.entrees++; ACC.avance = null; tFor = tCalme = 0; ferme();
       try { if (mode === "pret") { if (etape !== 18) montre(18, false); depart(); if (ACC.PRET) place(ACC.PRET); ficheVue(false); }
-        else { if (ACC.entrees > 1 || etape !== 0) { depart(); montre(0, false); } ficheVue(true); } } catch (e) { ACC.erreur = String(e && e.stack || e).slice(0, 400); }
+        else { if (ACC.entrees > 1 || etape !== v) { depart(); montre(v, false); } ficheVue(true); } } catch (e) { ACC.erreur = String(e && e.stack || e).slice(0, 400); }
       try { document.body.classList.toggle("acc-mode-pret", mode === "pret"); } catch (e) {} }
     function maj() { if (!ACC.ouvert) return; var e = $("erreur"), c = ACC.choix, t = performance.now(), txt, k;
       // l'ecran de chargement de la page est-il retire ? (deux lectures de suite : deux modules le remettent un instant apres le dernier fichier)
@@ -18553,12 +18555,15 @@
         zones.push(I.zone({ o: o, prio: 2, niveau: "graisse", icone: ICONE, fiche: FI, rayonEcran: K.RAYON_ECRAN, decalEcran: K.DECAL_ECRAN, marque: "graissage " + d[0] + " " + groupe, b: new THREE.Box3(new V3(-b, -b, -b), new V3(b, b, b)),
           actif: function () { if (!enMainPermis() || K.branche || o.userData.cache || !chaineVue(o)) return false; var s = o.getWorldScale(vS); return s.x > 0.5; },
           texte: function () { return o.userData.fait ? TXD : TX; }, agit: function () { K.brancher(o, d); } }));
-        o.userData.zone = zones[zones.length - 1]; var j = jumeau(o); if (j && j.o.userData.fait) marque(o.userData.zone, j.o.userData.fait); }); }
+        o.userData.zone = zones[zones.length - 1]; if (K.faits[point(o)]) marque(o.userData.zone, K.faits[point(o)]); }); }
     var vS = new V3();
     // v255 : la foreuse fixe et la STM de l ecran Angle sont la meme machine : un graisseur fait sur l une est fait sur l autre
     // (avant : tout graisser a un autre angle, puis quitter l angle, remettait la ronde a 0 et les reperes en ambre)
     function jumeau(o) { var n = /_fixe$/.test(o.name) ? o.name.replace(/_fixe$/, "_articulee") : o.name.replace(/_articulee$/, "_fixe"); return zones.filter(function (z) { return z.o.name === n; })[0] || null; }
-    function marque(z, f) { if (!z) return; z.o.userData.fait = f; z.icone = f === "ok" ? ICONE_OK : ICONE_TROP; z.niveau = f === "ok" ? "secours" : "avertissement"; }
+    K.faits = {};   // point -> "ok" ou "trop" : garde avec la partie (inter_garde_partie.js), que les reperes soient deja poses ou non
+    function point(o) { return o.name.replace(/_(fixe|articulee)$/, ""); }
+    K.remet = function (m) { K.faits = m; zones.forEach(function (z) { var f = m[point(z.o)]; if (f) marque(z, f); }); };
+    function marque(z, f) { if (!z) return; K.faits[point(z.o)] = z.o.userData.fait = f; z.icone = f === "ok" ? ICONE_OK : ICONE_TROP; z.niveau = f === "ok" ? "secours" : "avertissement"; }
     // graisseur cache par la foreuse fixe (de l'autre cote du mat, sous le traineau) : pas de repere ; un graisseur verifie toutes les 6 images (environ 9 ms par rayon sous SwiftShader), pistolet en main
     // seulement (rayon de l'oeil au graisseur contre les mailles de la foreuse). La STM articulee n'est pas testee (rayons sur la pose de repos des os).
     var caches = [], kCache = 0, kImg = 0, rcC = new THREE.Raycaster(), vC1 = new V3(), vC2 = new V3();
@@ -24190,7 +24195,7 @@
     var br = G.brancher, de = G.debrancher, porteFermee = false;   // porte notee seulement si on a vraiment pompe
     G.brancher = function (o, d) { var r = br.apply(this, arguments); try { var i = I(); if (r !== false) porteFermee = !!(i && i.cage && i.cage.veut === false); } catch (e) { K.erreur = String(e); } return r; };
     G.debrancher = function () { var B = G.branche, r = de.apply(this, arguments);
-      try { var D = G.dernier; if (r !== false && B && D) { var f = D.resultat; if (porteFermee && D.coups > 0) K.note("porte", noms[D.id]); porteFermee = false; if (f === "peu") K.note("peu", noms[D.id]); else if (f === "trop") K.note("trop", noms[D.id]); if (f) K.graisse[B.o.uuid] = f; } } catch (e) { K.erreur = String(e); }
+      try { var D = G.dernier; if (r !== false && B && D) { var f = D.resultat; if (porteFermee && D.coups > 0) K.note("porte", noms[D.id]); porteFermee = false; if (f === "peu") K.note("peu", noms[D.id]); else if (f === "trop") K.note("trop", noms[D.id]); if (f) K.graisse[B.o.name.replace(/_(fixe|articulee)$/, "")] = f; } } catch (e) { K.erreur = String(e); }
       return r; }; })();
 
   // groupe : un demarrage reel (arret -> marche) pendant la partie
@@ -24261,8 +24266,8 @@
     "#bilan214 .bl-bt{display:flex;gap:10px;padding:14px 20px 18px;flex-wrap:wrap}#bilan214 .bl-bt button{flex:1 1 150px;min-height:44px;border-radius:999px;font:700 15px/1 var(--f-texte,sans-serif);cursor:pointer;padding:10px 16px}" +
     "#bilan214 .bl-cont{background:var(--signal,#f2b705);color:var(--signal-encre,#1a1500);border:0}#bilan214 .bl-neuf{background:none;color:var(--texte,#e9edf0);border:1px solid rgba(255,255,255,.25)}" +
     "#accueil .acc-fin214{flex:none;display:flex;justify-content:center;padding:14px 20px 0}#accueil .acc-fin214[hidden],#accueil #acc-choix-depart[hidden]~.acc-fin214{display:none}" +
-    "#acc-fin214{min-height:44px;margin:0;padding:10px 20px;border-radius:999px;background:rgba(242,183,5,.12);border:1px solid var(--signal,#f2b705);color:var(--texte,#e9edf0);font:600 15px/1.2 var(--f-texte,sans-serif);cursor:pointer;display:inline-flex;align-items:center;gap:8px}" +
-    "#acc-fin214:hover,#acc-fin214:focus-visible{background:rgba(242,183,5,.22)}#acc-fin214 svg{width:18px;height:18px;flex:none}" +
+    "#acc-fin214,#acc-reprend{min-height:44px;margin:0;padding:10px 20px;border-radius:999px;background:rgba(242,183,5,.12);border:1px solid var(--signal,#f2b705);color:var(--texte,#e9edf0);font:600 15px/1.2 var(--f-texte,sans-serif);cursor:pointer;display:inline-flex;align-items:center;gap:8px}" +
+    "#acc-fin214:hover,#acc-fin214:focus-visible,#acc-reprend:hover,#acc-reprend:focus-visible{background:rgba(242,183,5,.22)}#acc-fin214 svg{width:18px;height:18px;flex:none}" +
     "@media (max-width:560px){#bilan214{padding:10px}#bilan214 .bl-tete{padding:14px 14px 10px;gap:12px}#bilan214 .bl-score{width:76px;height:76px;border-width:4px}#bilan214 .bl-score b{font-size:30px}#bilan214 h2{font-size:22px}#bilan214 .bl-corps{padding:4px 14px}#bilan214 .bl-bar{padding:10px 14px 0}#bilan214 .bl-bt{padding:12px 14px 14px}}";
   document.head.appendChild(st);
   var IC = { dg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d8342b"/><path d="M12 6.5v7M12 16.6v.9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
@@ -24409,42 +24414,51 @@
 // ---- inter_garde_partie.js : ce que la personne a rempli survit a un rechargement de la page (actualiser, onglet ferme par le telephone, « Nouvelle
 // version : recharger », affichage 3D arrete, aller-retour entre les deux foreuses). Avant, carte, fiche, formulaire SSE, ronde, pointage et pratique repartaient
 // a zero sans avertir. Garde dans sessionStorage, une partie par foreuse : fermer l'onglet ou « Nouvelle partie » efface tout, et rien n'est repris
-// apres K.HEURES heures (tablette partagee : les papiers d'une personne ne s'ouvrent pas chez la suivante). Le groupe repart arrete et les graisseurs
-// sont a refaire (etat de la scene, pas des papiers). window.__garde = K. K.ACTIF = false : rien n'est garde.
+// apres K.HEURES heures (tablette partagee : les papiers d'une personne ne s'ouvrent pas chez la suivante). Les points graisses sont gardes ; le groupe
+// repart arrete et le message le dit. En construction, la premiere page offre de reprendre a l'etape ou la personne etait. window.__garde = K. K.ACTIF = false : rien n'est garde.
 (function () { "use strict";
   var K = { ACTIF: true, CLE: "visite-partie-", HEURES: 4, repris: false, fini: false, erreur: null };
   try { window.__garde = K; } catch (e) {}
   if (!K.ACTIF) return;
   var CARTE = ["remplie", "heure", "rep", "txt", "plan", "nom", "tache", "endroit", "initiales", "heureP", "ch", "cb"],
-    FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false;
+    FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false, marchait = false, ecran = null;
   // app Android : la page tuee faute de memoire perd son sessionStorage avec elle ; l'app garde la partie en memoire (MainActivity.java, Partie)
   var A0 = window.VisitePartie, S0 = A0 && A0.lit && A0.garde ? { getItem: function (c) { return A0.lit(c) || null; }, setItem: function (c, v) { A0.garde(c, v); }, removeItem: function (c) { A0.garde(c, null); } } : null;
   function stock() { return S0 || sessionStorage; }
   function prend(o, L) { var r = {}; L.forEach(function (c) { r[c] = o[c]; }); return r; }
   function rend(o, L, v) { if (o && o.ACTIF && v) L.forEach(function (c) { if (v[c] !== undefined && v[c] !== null && typeof v[c] === typeof o[c]) o[c] = v[c]; }); }
-  function etat() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, C = I.carteRemplir, F = I.ficheInspection, S = I.inspectionSSE, R = I.ronde, o = {};
+  function lit(t) { var g = null; try { g = JSON.parse(stock().getItem(K.CLE + t) || "null"); } catch (e) {} return g && g.e && Date.now() - g.q < K.HEURES * 3600000 ? g.e : null; }
+  function etat() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, G = window.__graissage, A = window.__accueil, n = A && A.lieu ? A.lieu() : 0, C = I.carteRemplir, F = I.ficheInspection, S = I.inspectionSSE, R = I.ronde, o = {};
     if (C && C.ACTIF) o.carte = prend(C, CARTE);
     if (F && F.ACTIF) o.fiche = prend(F, FICHE);
     if (S && S.ACTIF) { o.sse = S.fictif ? S.vraie : prend(S, SSE); o.jeu = S.jeu && S.jeu.dernier || null; }   // pendant une partie, la fiche de la personne est mise de cote (S.vraie)
     if (R && R.ACTIF) o.ronde = { vus: R.vus, actif: R.actif };
-    if (P && P.ACTIF) o.points = { liste: P.liste, demarre: P.demarre, vues: P.vues };
+    if (P && P.ACTIF) o.points = { liste: P.liste, demarre: P.demarre, vues: P.vues, graisse: P.graisse };
+    if (G && G.faits) o.graisse = G.faits; if (I.partage && I.partage.groupeMarche) o.marche = true;
+    if (n) o.lieu = { n: n, ecran: window.__ecransV19 && window.__ecransV19.actif || null };
     if (Q && Q.ACTIF) o.pratique = Q.rep;
     return o; }
   function plein(o) { return !!o && Object.keys(o).some(function (k) { return !!o[k]; }); }
-  function reprend() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, S = I.inspectionSSE, R = I.ronde, g = null, L = []; dernier = JSON.stringify(etat());
-    try { g = JSON.parse(stock().getItem(K.CLE + T0) || "null"); } catch (e) {}
-    if (!g || !g.e || !(Date.now() - g.q < K.HEURES * 3600000)) return L; var e = g.e;
+  function reprend() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, G = window.__graissage, S = I.inspectionSSE, R = I.ronde, L = [], e = lit(T0); dernier = JSON.stringify(etat());
+    if (!e) return L;
     rend(I.carteRemplir, CARTE, e.carte); rend(I.ficheInspection, FICHE, e.fiche); rend(S, SSE, e.sse); if (S && S.jeu && e.jeu) S.jeu.dernier = e.jeu;
     if (R && R.ACTIF && e.ronde) { R.vus = e.ronde.vus || {}; reprendRonde = !!e.ronde.actif; }
-    if (P && P.ACTIF && e.points) { P.liste = e.points.liste || []; P.demarre = !!e.points.demarre; P.vues = e.points.vues || {}; }
+    if (P && P.ACTIF && e.points) { P.liste = e.points.liste || []; P.demarre = !!e.points.demarre; P.vues = e.points.vues || {}; P.graisse = e.points.graisse || {}; }
+    if (G && G.remet && e.graisse) G.remet(e.graisse); marchait = !!e.marche;
     if (Q && Q.ACTIF && e.pratique) Q.rep = e.pratique;
     dernier = JSON.stringify(etat()); K.repris = true;
     if (e.carte && (plein(e.carte.rep) || plein(e.carte.txt))) L.push("carte de travail"); if (e.fiche && plein(e.fiche.t)) L.push("fiche d'inspection");
-    if (e.sse && plein(e.sse.rep)) L.push("formulaire SSE"); if (e.ronde && plein(e.ronde.vus)) L.push("ronde"); if (plein(e.pratique)) L.push("pratique"); return L; }
+    if (e.sse && plein(e.sse.rep)) L.push("formulaire SSE"); if (e.ronde && plein(e.ronde.vus)) L.push("ronde"); if (plein(e.graisse)) L.push("graissage"); if (plein(e.pratique)) L.push("pratique"); return L; }
   // une fois entre dans la visite : la ronde reprend et la personne sait que ses papiers sont la, et comment les effacer
   function annonce(L) { var A = window.__accueil, I = window.__inter71; if (!A || A.ouvert || !A.entrees) { setTimeout(function () { annonce(L); }, 500); return; }
     if (reprendRonde && I.ronde && !I.ronde.actif) try { I.ronde.demarre(); } catch (e) { K.erreur = String(e); }
-    if (L.length) I.message("Repris où tu étais : " + L.join(", ") + ". Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie ».", 9000); }
+    if (ecran) setTimeout(function () { try { window.__textesNavV19.ouvre(ecran); } catch (e) { K.erreur = String(e); } }, 400);   // apres l'entree : filet() (inter_textes_nav_v19.js) ferme l'ecran ouvert a l'image de l'entree
+    if (L.length) I.message("Repris où tu étais : " + L.join(", ") + "." + (marchait ? " Le groupe est arrêté : redémarre-le au bouton vert." : "") + " Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie ».", 11000); }
+  // construction : apres un rechargement, tout repartait de l'etape 0 sans un mot. La premiere page offre d'y revenir ; « Commencer » repart du debut
+  try { (function () { var F = window.__foreuse, A = window.__accueil, e = lit(F && (F.type || F.memo) || "stm"), p = e && e.lieu; if (!p || !A || !A.ouvert) return;
+    var c = document.getElementById("acc-choix-depart"), d = document.createElement("div"), b = document.createElement("button"); d.className = "acc-fin214"; b.type = "button"; b.id = "acc-reprend"; b.textContent = "Reprendre la construction : étape " + p.n + " sur 18"; d.appendChild(b); c.parentNode.insertBefore(d, c.nextSibling);
+    b.addEventListener("click", function () { A.vers = p.n; ecran = p.ecran; if (window.__ouvertureV19) window.__ouvertureV19.vu = true; /* carton d'ouverture : deja lu */ A.choisit("construire"); });
+    var m = setInterval(function () { if (A.entrees) { clearInterval(m); d.remove(); } }, 300); })(); } catch (e) { K.erreur = String(e); }
   K.garde = function () { if (!T0 || K.fini) return; try { var e = etat(), s = JSON.stringify(e); if (s === dernier) return; stock().setItem(K.CLE + T0, JSON.stringify({ q: Date.now(), e: e })); dernier = s; } catch (x) { K.erreur = String(x && x.message || x); } };
   K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { stock().removeItem(K.CLE + t); }); } catch (e) {} try { localStorage.removeItem("visite-carte-nom"); } catch (e) {} };   // le nom aussi : la personne suivante signait sous celui d'avant
   (function attend() { var F = window.__foreuse, I = window.__inter71; if (!F || !F.type || !I || !I.carteRemplir) { setTimeout(attend, 300); return; }   // la foreuse est fixee au choix de la premiere page
