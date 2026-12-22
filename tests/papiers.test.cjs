@@ -76,6 +76,17 @@ test('barricade : les deux feux battent, rouge vif puis éteint, une fois par se
   assert.ok(ensemble > 200 && ensemble < 1000, 'les deux feux battent au même rythme');
   const e = ERREURS.find((x) => x.id === 'lampes'); assert.deepEqual(e.cache, L.map((o) => o.parent.name), 'l’erreur « lampes » n’enlève plus les deux feux'); });
 
+test('câble 600 V : à 3 cm ou plus de tous les bois du garde-corps, passé entre les deux lisses, où que soit le groupe', () => {
+  const bloc = (scene, nom, [x0, y0, z0], [x1, y1, z1], matiere = 'woodPlaned') => { const o = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), new THREE.MeshBasicMaterial({ name: matiere })); o.name = nom; o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); scene.add(o); return o; };
+  for (const [type, dx, dz] of [['stm', 0, 0], ['stm', -0.6, 0], ['stm', 0, 0.35], ['dr', 0, 0], ['dr', -0.6, 0], ['dr', 0, 0.35]]) {
+    const M = monde(type), S = M.scene, bois = []; M.FOREUSE.type = type; bloc(S, 'Galerie_Roc_1', [7, -1, -2.6], [21, 5, -2.5], 'Roc');
+    for (const z of [-2.483, -1.308, -0.133]) bois.push(bloc(S, 'P16_s15_00' + bois.length, [9.754, 0.23, z], [9.792, 1.299, z + 0.089])); for (const [y0, y1] of [[0.229, 0.33], [0.719, 0.808], [1.21, 1.299]]) bois.push(bloc(S, 'P16_s15_00' + bois.length, [9.715, y0, -2.483], [9.754, y1, 1.2]));   // mesurés dans plancher.txt
+    const G = new THREE.Group(); G.position.set(dx, 0, dz); S.add(G); if (type === 'stm') { bloc(G, 'armoire', [7.629, 0.4, -1.6], [9.422, 1.657, -1.18], 'grey'); bloc(G, 'chassis', [7.629, 0.23, -2.185], [9.72, 0.4, -1.14], 'red'); } else { bloc(G, 'bout', [7.221, 0.23, -2.273], [9.693, 1.642, -0.967], 'red'); bloc(G, 'dessus', [9.6, 1.6, -2.27], [9.74, 1.642, -0.97], 'red'); }
+    S.updateMatrixWorld(true); M.joue('inter_cable_600v_v172.js', { mobiles: { groupe: { o: G } }, chantier: [], ETAPE_EQ: 18, setTimeout: (f) => f(), telecharge: () => ({ then: (f) => { f({ scene: new THREE.Group() }); return { catch() {} }; } }) });
+    const K = M.window.__v172, c = S.getObjectByName('Cable_600V_bas').geometry.parameters.path, ou = `${type}, groupe déplacé de ${dx} / ${dz}`; assert.equal(K.etat, 'pret'); const passe = [];
+    for (let i = 0; i <= 600; i++) { const p = c.getPointAt(i / 600); if (Math.abs(p.x - 9.735) < 0.02) passe.push(p.y); for (const o of bois) { const d = new THREE.Box3().setFromObject(o).distanceToPoint(p) - K.R; assert.ok(d >= 0.03, `${ou} : le câble est à ${(d * 100).toFixed(1)} cm de ${o.name}`); } }
+    assert.ok(passe.length && passe.every((y) => y > 0.808 && y < 1.21), ou + ' : ne passe pas entre les deux lisses'); assert.ok(c.getPointAt(1).x - K.bilan.entree[0] < 0.02, ou + ' : n’arrive pas au groupe'); } });
+
 test('affiche de la porte : se touche, s’ouvre avec ses deux règles et se ferme ; « À retenir » les reprend', () => {
   const M = monde('stm'), prets = []; M.I.prepare = (f) => prets.push(f); globalThis.AFFICHE_V169 = { LISTE: [{ nom: 'Affiche_Important_Interverrouillage', L: 0.216, H: 0.299, COULEUR: 'data:,' }] }; M.joue('inter_affiche_porte.js'); const K = M.window.__affichePorte, el = M.crees.find((e) => e.id === 'affiche-porte');
   assert.equal(prets[0](), false, 'l’affiche n’est pas encore posée'); const g = new THREE.Group(); g.name = K.NOM; M.scene.add(g); assert.equal(prets[0](), true);

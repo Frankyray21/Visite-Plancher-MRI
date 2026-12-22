@@ -16971,19 +16971,26 @@
       pts.push(new THREE.Vector3(pF.x, pF.y + 0.12, pF.z), pF.clone());
       att.push(new THREE.Vector3(K.X, Y - 0.55, zCable(K.X, Y - 0.55)));
       var m = tube(pts, "Cable_600V_haut"); att.forEach(function (p, i) { m.add(attache(p, i < att.length - 1 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0))); }); return m; }
-    // bas : de la fiche male, le long de la paroi jusqu'au bout du groupe cote bac, puis le long de ce bout jusqu'a l'armoire electrique (cote allee),
-    // ou il entre par la face du bout (presse-etoupe). Armoire trouvee par rayons vers -x (tole grise) ; sinon le milieu du bout du groupe.
+    // VI-A16 : le garde-corps du bout du plancher (bois P16_s15_*) est entre le bac et le groupe. x : sa face la plus au large ; P : ses poteaux.
+    function gardeCorps() { var L = [], x = -Infinity; scene.traverse(function (o) { if (o.isMesh && /^P16_s15_/.test(o.name)) L.push(new THREE.Box3().setFromObject(o)); });
+      L.forEach(function (b) { x = Math.max(x, b.max.x); }); return { x: x, P: L.filter(function (b) { return b.max.x > x - 0.02 && b.max.y - b.min.y > 0.6; }) }; }
+    // bas : de la fiche male, le long de la paroi jusqu'au bout du plancher cote bac, puis le long de ce bout, au large du garde-corps, jusque devant l'armoire electrique
+    // (cote allee) ; la, il passe entre les deux lisses, loin des poteaux, et entre par la face du bout (presse-etoupe) : il ne touche a aucun bois (il s'appuyait sur la lisse
+    // et entrait dans un poteau). Armoire trouvee par rayons vers -x (tole grise) ; sinon le milieu du bout du groupe.
     function bas(pM) { var G = mobiles.groupe, Y = K.Y_LONGE, x, z, bG = new THREE.Box3().setFromObject(G.o), H = bG.max.y - bG.min.y, ye = bG.min.y + 0.45 * H, run = [], xe = null, ze;
       for (z = bG.max.z - 0.02; z > bG.max.z - 0.6; z -= 0.02) { rc.set(new THREE.Vector3(bG.max.x + 0.4, ye, z), new THREE.Vector3(-1, 0, 0)); rc.far = 1.2; var h = rc.intersectObject(G.o, true)[0];
         if (h && h.object.material && h.object.material.name === "grey") { run.push(z); xe = xe === null ? h.point.x : Math.max(xe, h.point.x); } else if (run.length) break; }
       if (run.length) ze = (run[0] + run[run.length - 1]) / 2; else { ze = (bG.min.z + bG.max.z) / 2; xe = bG.max.x; } if (typeof FOREUSE !== "undefined" && FOREUSE.type === "dr") xe -= 0.042;   // v261 : jusqu'a la tole du groupe DR1500
-      var xb = bG.max.x + 0.07, zw = function (x, y) { return zCable(x, y); };
-      var pts = [pM.clone(), new THREE.Vector3(pM.x, pM.y - 0.12, pM.z), new THREE.Vector3(pM.x - 0.04, Math.max(Y + 0.2, pM.y - 0.3), zw(pM.x - 0.04, pM.y - 0.3))];
-      for (x = pM.x - 0.25; x > xb + 0.15; x -= 0.2) pts.push(new THREE.Vector3(x, Y, zw(x, Y)));
-      var zp = zw(xb, Y); pts.push(new THREE.Vector3(xb + 0.03, Y, zp + 0.06));
-      for (z = zp + 0.25; z < ze - 0.2; z += 0.25) pts.push(new THREE.Vector3(xb, Y - 0.04 * Math.sin(Math.PI * (z - zp) / (ze - zp)), z));
-      pts.push(new THREE.Vector3(xb, ye, ze - 0.06), new THREE.Vector3(xe + 0.06, ye, ze), new THREE.Vector3(xe + 0.01, ye, ze));
-      var m = tube(pts, "Cable_600V_bas");
+      var GC = gardeCorps(), xb = Math.max(bG.max.x, GC.x) + 0.07, zw = function (x, y) { return zCable(x, y); }, zp = Math.max(zw(xb, Y), zw(xb + 0.2, Y)), zf = ze, V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
+      GC.P.forEach(function (p) { if (zf > p.min.z - 0.07 && zf - 0.05 < p.max.z + 0.07) zf = p.min.z - 0.07 > zp + 0.4 ? p.min.z - 0.07 : p.max.z + 0.12; });   // passage a cote d'un poteau, jamais dedans
+      var colle = xe > xb - 0.25, tole;   // bout du groupe contre le garde-corps (DR1500-U) : le cable y entre tout droit, a la hauteur du passage
+      if (colle) { ye = Y; ze = zf; rc.set(V(bG.max.x + 0.4, ye, ze), V(-1, 0, 0)); rc.far = 1.2; tole = rc.intersectObject(G.o, true)[0]; if (tole) xe = tole.point.x; }
+      var pts = [pM.clone(), V(pM.x, pM.y - 0.12, pM.z), V(pM.x - 0.04, Math.max(Y + 0.2, pM.y - 0.3), zw(pM.x - 0.04, pM.y - 0.3))], av = V(xb + 0.2, Y, zw(xb + 0.2, Y));
+      for (x = pM.x - 0.25; x > xb + 0.3; x -= 0.2) pts.push(V(x, Y, zw(x, Y)));
+      pts.push(av, V(xb + 0.058, Y, zp + 0.058));
+      for (z = zp + 0.2; z < zf - 0.25; z += 0.25) pts.push(V(xb, Y - 0.03 * Math.sin(Math.PI * (z - zp) / (zf - zp)), z));
+      pts.push(V(xb, Y, zf - 0.17), V(xb - 0.05, Y, zf - 0.05)); if (!colle) pts.push(V(xb - 0.17, Y - 0.01, zf), V(xe + 0.1, ye + 0.012, ze), V(xe + 0.04, ye, ze)); pts.push(V(xe + 0.01, ye, ze));
+      var m = tube(pts, "Cable_600V_bas"); m.add(attache(av, V(1, 0, 0))); if (!colle) m.add(attache(V(xe + 0.1, ye + 0.012, ze), V(1, 0, 0)));   // attache avant (grillage) et apres (groupe) le garde-corps
       var p = new THREE.Mesh(new THREE.CylinderGeometry(K.R + 0.012, K.R + 0.016, 0.045, 6), gris); p.rotation.z = Math.PI / 2; p.position.set(xe + 0.018, ye, ze); p.castShadow = true; m.add(p);
       var e = new THREE.Mesh(new THREE.CylinderGeometry(K.R + 0.006, K.R + 0.012, 0.03, 16), gris); e.rotation.z = Math.PI / 2; e.position.set(xe + 0.055, ye, ze); m.add(e);
       m.add(attache(new THREE.Vector3((pM.x + xb) / 2, Y, zw((pM.x + xb) / 2, Y)), new THREE.Vector3(1, 0, 0)));
