@@ -82,3 +82,18 @@ test('première page : dit ce qu’on va apprendre et l’ordre conseillé ; « 
   const but = /<p class="acc-but">([\s\S]*?)<\/p>/.exec(HTML)[1].replace(/&nbsp;/g, ' '); assert.match(but, /apprendre/); assert.match(but, /1\. Regarde la vidéo.*2\. Construis le plancher.*3\. Entre dans la place/);
   const P = pointage({ ACTIF: true, zones: [], carteRemplir: { ACTIF: true, remplie: false }, ficheInspection: { ACTIF: true, signee: false }, ronde: { ACTIF: true, ARRETS: [{ id: 'a' }], compte: () => 0, fait: () => false } }, null);
   P.taches(); const h = P.fenetre().innerHTML; assert.equal(P.fenetre().hidden, false); for (const mot of ['Carte de travail', 'Fiche d&#39;inspection|Fiche d\'inspection', 'Ronde d', 'Étapes du plancher', 'Explorer librement']) assert.match(h, new RegExp(mot)); });
+
+for (const type of ['stm', 'dr']) test(`item rouge à X : superviseur appelé, fiche signée avec son X, et le bilan l’écrit (${type})`, () => {
+  const M = monde(type); M.joue('inter_fiche_inspection_v199.js'); M.choisit(); const F = M.window.__ficheInspection, el = M.crees.find((e) => e.id === 'fiche199'), clic = (a) => envoie(el, 'click', cible(a)), P = pointage(M.I, null);
+  F.ouvre(); for (let k = 1; k <= 25; k++) clic({ 'data-k': 'av', 'data-n': String(k) }); F.nom = 'Essai'; F.foreuse = 'F-1'; F.quart = 'JOUR'; clic({ 'data-k': 'av', 'data-n': '11' }); assert.equal(F.t.av11, 'x');
+  clic({ 'data-a': 'signe' }); assert.equal(F.signee, false, 'signée sans avoir appelé le superviseur'); assert.match(P.reste().find((r) => r[0] === 'fiche')[2], /appelle ton superviseur/);
+  clic({ 'data-a': 'avise' }); assert.match(F.avise, /^\d\d h \d\d$/); assert.match(M.messages.at(-1), /^Superviseur appelé à .* Les travaux restent arrêtés/); assert.deepEqual(F.manque(), []);
+  clic({ 'data-a': 'signe' }); assert.equal(F.signee, true); assert.equal(F.t.av11, 'x'); assert.equal(F.bloque(), 'rouge', 'le groupe redémarrerait avec un item rouge non conforme');
+  const b = P.bilan(); assert.ok(b.bien.some((t) => /^Défaut signalé, travaux arrêtés, superviseur appelé à .*extincteur/.test(t)), JSON.stringify(b.bien)); assert.ok(!b.reste.some((r) => r[0] === 'fiche')); assert.equal(b.erreurs, 0);
+  clic({ 'data-k': 'av', 'data-n': '4' }); assert.equal(F.t.av4, 'x'); assert.equal(F.avise, '', 'un deuxième item rouge : l’appel est à refaire'); assert.equal(F.signee, false); });
+
+test('ronde : « Non conforme » à un item rouge propose « Superviseur appelé » sur place', () => {
+  const M = monde('stm'); ['Coupleur_600V', 'Poste_secours_15'].forEach((nom, k) => { const o = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial()); o.name = nom; o.position.x = k; M.scene.add(o); });
+  M.joue('inter_fiche_inspection_v199.js'); M.joue('inter_ronde_entretien_v218.js'); M.choisit(); const F = M.window.__ficheInspection, K = M.window.__ronde, q = () => M.crees.find((e) => e.id === 'ronde-q'), repond = (v) => envoie(q(), 'click', cible({ 'data-v': v }));
+  K.demarre(); M.zones.filter((z) => /^ronde /.test(z.marque) && z.actif()).forEach((z) => z.agit()); assert.match(q().innerHTML, /item rouge 4/); repond('x'); assert.equal(F.t.av4, 'x'); assert.match(q().innerHTML, /Superviseur appelé/); assert.equal(F.avise, '');
+  repond('s'); assert.notEqual(F.avise, ''); assert.match(q().innerHTML, /item rouge 11/); repond('x'); assert.equal(F.avise, ''); repond('p'); assert.equal(F.avise, '', '« Plus tard » n’appelle personne'); assert.ok(q().hidden); });

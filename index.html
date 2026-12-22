@@ -17267,7 +17267,7 @@
   // recto de la fiche (page 1 du PDF) en texture : fiche_inspection.txt, JPEG 1024 x 1582 en base 64. K.ACTIF = false : version 198.
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
     var IN = 0.0254, K = { ACTIF: true, FICHIER: "fiche_inspection.txt", N: 304668, CARTE: [5.5 * IN, 8.5 * IN], POCHETTE: [6.25 * IN, 9.5 * IN], Y: 0.86, FZ: 0.41, JEU: 0.004,
-      etat: "attente", ouvert: false, signee: false, heure: "", t: {}, conj: "", quart: "", nom: "", foreuse: "", debut: "", fin: "", com: "", bilan: {} };
+      etat: "attente", ouvert: false, signee: false, heure: "", t: {}, conj: "", quart: "", nom: "", foreuse: "", debut: "", fin: "", com: "", avise: "" /* heure de l'appel au superviseur */, bilan: {} };
     I.ficheInspection = K; try { window.__ficheInspection = K; } catch (e) {} I.etat.ficheInspection = K.ACTIF ? "attente" : "coupe";
     if (!K.ACTIF) { K.bloque = function () { return ""; }; return; }
     // r = item en rouge sur le formulaire
@@ -17297,6 +17297,11 @@
     function cle(s, n) { return s + n; }
     function rougesX(sid) { var out = []; SEC.forEach(function (s) { if (sid && s.id !== sid) return; s.L.forEach(function (x) { if (x.r && K.t[cle(s.id, x.n)] === "x") out.push(x.q); }); }); return out; }
     function restants(sid) { return parId[sid].L.filter(function (x) { return !K.t[cle(sid, x.n)]; }); }
+    K.rouges = function () { return rougesX(); };
+    // (ronde 3, VI-C11) item rouge a X : la suite ecrite sur la fiche est « arret des travaux et appel au superviseur ». Ce geste n'existait pas : la seule sortie
+    // etait de changer le X pour ✔. Une fois l'appel dit, la fiche se signe avec son X ; les verifications apres demarrage tombent (le groupe reste arrete)
+    K.appelle = function () { if (!rougesX().length || K.avise) return false; K.avise = hhmm(); if (K.ouvert) dessine();
+      I.message("Superviseur appelé à " + K.avise + ". Les travaux restent arrêtés. " + (manque().length ? "Finis les vérifications avant démarrage, puis signe la fiche avec son X." : "Signe la fiche avec son X."), 7000); return true; };
     // DR1500-U : son groupe n'a pas de bouton dans le jeu (inter_groupe.js : « sans objet »). Les verifications apres demarrage restaient fermees et la
     // fiche ne pouvait jamais etre signee : elles s'ouvrent quand l'avant-demarrage est rempli, sans X rouge (ce que demande aussi le bouton vert).
     function sansBouton() { return typeof FOREUSE !== "undefined" && FOREUSE.type === "dr"; }
@@ -17305,7 +17310,7 @@
     K.bloque = function () { if (rougesX().length) return "rouge"; if (restants("av").length) return "avant"; return ""; };
     function manque() { var m = [];
       if (!K.nom.trim()) m.push({ id: "nom", mot: "nom" }); if (!K.foreuse.trim()) m.push({ id: "foreuse", mot: "no de la foreuse" }); if (!K.quart) m.push({ id: "quart", mot: "quart de travail" });
-      ["av", "ap"].forEach(function (sid) { restants(sid).forEach(function (x) { m.push({ id: sid + x.n, mot: parId[sid].titre.toLowerCase().replace("vérifications ", "") + " " + x.n }); }); });
+      (K.avise && rougesX().length ? ["av"] : ["av", "ap"]).forEach(function (sid) { restants(sid).forEach(function (x) { m.push({ id: sid + x.n, mot: parId[sid].titre.toLowerCase().replace("vérifications ", "") + " " + x.n }); }); });
       return m; }
     K.manque = manque;
     try { K.nom = localStorage.getItem("visite-carte-nom") || ""; } catch (e) {}
@@ -17356,6 +17361,7 @@
       "#fiche199 .flash{animation:f199f 1.2s ease-out}@keyframes f199f{0%,40%{background:rgba(242,183,5,.55)}100%{background:transparent}}",
       "@media (max-width:480px){#fiche199 .f-feuille{padding:12px 10px 0}#fiche199 .f-tete,#fiche199 .f-l{grid-template-columns:26px 1fr 44px 30px}#fiche199 .f-ent{grid-template-columns:1fr}#fiche199 .f-pied{margin:12px -10px 0;padding:8px 10px 10px}#fiche199 .f-reste{flex-basis:100%}#fiche199 .f-signe{flex:1 1 auto}}@media (max-width:699px){#fiche199 .f-pied{background:#fbfaf5;border-top:1px solid #d9d6cb;z-index:1}#fiche199 .f-l{min-height:44px}#fiche199 .f-choix button{min-height:44px;min-width:64px}}",
       "#fiche199 .f-ronde{flex:none;border:0;background:transparent;color:#1f6fd0;font-weight:700;font-size:15px;padding:12px 8px;cursor:pointer;text-decoration:underline}",
+      "#fiche199 .f-avise{flex:none;border:0;border-radius:999px;background:#d4202a;color:#fff;font-weight:700;font-size:15px;min-height:44px;padding:12px 18px;cursor:pointer}#fiche199 .f-avise[hidden]{display:none}",
       "#fiche199 .f-vu{font-style:normal;font-size:11px;font-weight:600;color:#1f6fd0;white-space:nowrap}",   // v218 : item vu pendant la ronde d'entretien
       "@media (pointer:coarse){#fiche199 .f-l{min-height:42px}#fiche199 .f-l p{display:flex;align-items:center;flex-wrap:wrap;gap:0 4px}}",   // v255
       "html.fiche199 #hud88,html.fiche199 #hud88 *{visibility:hidden!important}"].join("\n");   /* v249 : idem */ document.head.appendChild(st);
@@ -17387,12 +17393,15 @@
         '<label><small><b>Signature du superviseur :</b></small><div class="f-val"></div></label><label><small><b>Heure :</b></small><div class="f-val"></div></label></div>' +
         '<div><small><b>Inspection conjointe :</b> (1 fois par cédule)</small><div class="f-choix">' + ["OUI", "NON"].map(function (q) { return '<button type="button" data-conj="' + q + '" aria-pressed="' + (K.conj === q) + '">' + q + "</button>"; }).join("") + "</div></div>" +
         '<label style="display:block;margin-top:10px"><small><b>COMMENTAIRES :</b></small><textarea data-c="com" maxlength="400">' + esc(K.com) + "</textarea></label>" +
-        '<div class="f-pied"><p class="f-reste" data-r="reste" aria-live="polite"></p><button type="button" class="f-ronde" data-a="ronde">Faire la ronde</button><button type="button" class="f-tard" data-a="ferme">Plus tard</button><button type="button" class="f-signe" data-a="signe">Signer la fiche</button></div></div>';
+        '<div class="f-pied"><p class="f-reste" data-r="reste" aria-live="polite"></p><button type="button" class="f-ronde" data-a="ronde">Faire la ronde</button><button type="button" class="f-avise" data-a="avise" hidden>Superviseur appelé</button><button type="button" class="f-tard" data-a="ferme">Plus tard</button><button type="button" class="f-signe" data-a="signe">Signer la fiche</button></div></div>';
       majPied(); var f2 = el.querySelector(".f-feuille"); if (f2) f2.scrollTop = haut; var fo = foc && el.querySelector(foc); if (fo) try { fo.focus({ preventScroll: true }); } catch (e) {} }
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'), t = el.querySelector(".f-tard"); if (!r || !b) return;
       var rb = el.querySelector(".f-ronde"); if (rb) rb.hidden = K.signee;   // v218
       var R = rougesX(), m = manque(), rg = el.querySelector('[data-r="regle"]'); if (rg) rg.classList.toggle("on", !!R.length);
-      if (K.signee) { r.innerHTML = '<span class="f-sceau">Fiche signée à ' + esc(K.heure) + ".</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
+      var ap = el.querySelector(".f-avise"); if (ap) ap.hidden = !R.length || !!K.avise || K.signee;
+      if (K.signee) { r.innerHTML = '<span class="f-sceau">Fiche signée à ' + esc(K.heure) + "." + (R.length ? " Travaux arrêtés, superviseur appelé à " + esc(K.avise) + ". Une fois réparé : revérifie, puis change le X pour ✔." : "") + "</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
+      if (R.length && K.avise) { if (t) t.hidden = false; b.textContent = "Signer la fiche"; b.classList.toggle("ok", !m.length);
+        r.textContent = "Superviseur appelé à " + K.avise + ". " + (m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + ") avant de signer." : "Signe la fiche avec son X."); return; }
       if (t) t.hidden = false; b.textContent = "Signer la fiche";
       if (R.length) { r.textContent = "Item rouge non conforme : arrêt des travaux et appel au superviseur."; b.classList.remove("ok"); return; }
       var av = restants("av").length;
@@ -17400,14 +17409,15 @@
         (!marche() && restants("ap").length) ? "Vérifications avant démarrage terminées : tu peux démarrer le groupe, puis faire les vérifications après démarrage." :
         m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + ")." : "Tout est rempli : signe la fiche.";
       b.classList.toggle("ok", !m.length); }
-    function signe() { if (K.signee) { ferme(); return; } if (rougesX().length) { var rg = el.querySelector('[data-r="regle"]'); if (rg) { rg.scrollIntoView({ block: "center" }); rg.classList.remove("flash"); void rg.offsetWidth; rg.classList.add("flash"); } return; }
+    function signe() { if (K.signee) { ferme(); return; } if (rougesX().length && !K.avise) { var rg = el.querySelector('[data-r="regle"]'); if (rg) { rg.scrollIntoView({ block: "center" }); rg.classList.remove("flash"); void rg.offsetWidth; rg.classList.add("flash"); } return; }
       var m = manque(); if (m.length) { var c = document.getElementById("f199-" + m[0].id); if (c) { try { c.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); var i = c.querySelector("input"); if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
       K.heure = hhmm(); K.signee = true; K.bilan.signee = K.heure; try { localStorage.setItem("visite-carte-nom", K.nom.trim()); } catch (e) {} dessine();
-      setTimeout(function () { ferme(); I.message("Fiche d'inspection signée à " + K.heure + ".", 4500); }, 700); }
+      setTimeout(function () { ferme(); I.message("Fiche d'inspection signée à " + K.heure + "." + (rougesX().length ? " Les travaux restent arrêtés jusqu'à la réparation." : ""), 4500); }, 700); }
     function annuleSignature() { if (K.signee) { K.signee = false; K.heure = ""; } }
     // case T : vide -> ✔ -> X -> vide
     function coche(sid, n) { var k = cle(sid, n), v = K.t[k] || "", nv = v === "" ? "c" : v === "c" ? "x" : ""; if (nv) K.t[k] = nv; else delete K.t[k]; annuleSignature();
       var x = parId[sid].L[n - 1];
+      if (!rougesX().length || (x.r && nv === "x")) K.avise = "";   // reparé, ou un autre item rouge : l'appel est a refaire
       if (x.r && nv === "x") { K.bilan.arrets = (K.bilan.arrets || 0) + 1;
         if (marche() && I.groupeMarche) I.groupeMarche(false);
         I.message("Item rouge non conforme (" + x.q + ") : arrêt des travaux et appel au superviseur.", 7000); }
@@ -17416,7 +17426,7 @@
     ["pointerdown", "pointerup", "pointermove", "touchstart", "touchmove", "touchend", "wheel", "keydown", "click", "dblclick", "contextmenu"].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "keydown" && t !== "click" && t !== "contextmenu" }); });
     el.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); ferme(); } else if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
     el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-a],[data-k],[data-quart],[data-conj]") : null; if (!t) { if (e.target === el) ferme(); return; }
-      var a = t.getAttribute("data-a"); if (a === "ferme") { ferme(); return; } if (a === "signe") { signe(); return; }
+      var a = t.getAttribute("data-a"); if (a === "ferme") { ferme(); return; } if (a === "signe") { signe(); return; } if (a === "avise") { K.appelle(); return; }
       if (a === "ronde") { ferme(); if (I.ronde && I.ronde.demarre) I.ronde.demarre(); return; }   // v218 : ronde d'entretien (inter_ronde_entretien_v218.js)
       if (t.hasAttribute("data-quart")) { if (K.quart === t.getAttribute("data-quart")) return; /* v256 : le quart déjà choisi : la signature reste */ K.quart = t.getAttribute("data-quart"); annuleSignature(); dessine(); return; }
       if (t.hasAttribute("data-conj")) { K.conj = K.conj === t.getAttribute("data-conj") ? "" : t.getAttribute("data-conj"); dessine(); return; }
@@ -18919,8 +18929,11 @@
       if (!k) { file.shift(); fini(b); demande(); return; }
       if (!qz) { qz = document.createElement("div"); qz.id = "ronde-q"; qz.setAttribute("role", "dialog"); qz.setAttribute("aria-label", "Item rouge : conforme ou non"); document.body.appendChild(qz);
         ["pointerdown", "pointerup", "touchstart", "touchend", "wheel", "click", "dblclick", "contextmenu"].forEach(function (t) { qz.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "click" && t !== "contextmenu" }); });
-        qz.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-v]") : null; if (!t || !file.length || (e.isTrusted && performance.now() - tQ < 400)) return; var n = rougeVide(file[0]), v = t.getAttribute("data-v"); for (var g = 0; n && F.t["av" + n] !== v && g < 3; g++) F.coche("av", n); demande(); dessine(); }); }
+        qz.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-v]") : null; if (!t || !file.length || (e.isTrusted && performance.now() - tQ < 400)) return; var n = rougeVide(file[0]), v = t.getAttribute("data-v"); if (v === "s" || v === "p") { if (v === "s") F.appelle(); demande(); dessine(); return; }
+          for (var g = 0; n && F.t["av" + n] !== v && g < 3; g++) F.coche("av", n); if (v === "x" && F.appelle && !F.avise) { appel(file[0]); return; } demande(); dessine(); }); }
       qz.innerHTML = '<p class="q-n">' + esc(b.nom) + " · item rouge " + k + '</p><p class="q-t">' + esc(item(k).q) + "</p>" + (VOIR[k] ? '<p class="q-v">' + esc(VOIR[k][0]) + "</p>" : "") + '<div><button type="button" data-v="c">Conforme</button><button type="button" class="n" data-v="x">Non conforme</button></div>'; qz.hidden = false; tQ = performance.now(); }
+    // (ronde 3, VI-C11) X rouge : le geste qui suit est l'appel au superviseur, ici ou plus tard au bas de la fiche
+    function appel(b) { qz.innerHTML = '<p class="q-n">' + esc(b.nom) + ' · item rouge non conforme</p><p class="q-t">Arrêt des travaux : appelle ton superviseur.</p><div><button type="button" data-v="s">Superviseur appelé</button><button type="button" class="p" data-v="p">Plus tard</button></div>'; tQ = performance.now(); dessine(); }
     function fini(a) { var n = cocheFiche(a); if (a.items.some(function (k) { return item(k).r && F.t["av" + k] === "x"; })) return;   // le message d'arret des travaux reste
       I.message(a.nom + " vu : " + (a.items.length > 1 ? "items " : "item ") + a.items.join(", ") + (a.items.length > 1 ? (n ? " cochés ✔" : " déjà remplis") : (n ? " coché ✔" : " déjà rempli")) + " sur la fiche.", 4000); }
 
@@ -18948,7 +18961,7 @@
       "html.fiche199 #ronde213,html.carte192 #ronde213{visibility:hidden}",
       "#ronde-q{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;width:min(420px,calc(100% - 20px));box-sizing:border-box;padding:12px 14px;border-radius:14px;background:rgba(14,16,20,.94);border:1px solid rgba(255,255,255,.18);color:#fff;font:400 15px/1.35 var(--f-texte,system-ui),sans-serif}#ronde-q[hidden]{display:none}",
       "#ronde-q .q-n{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ff8f86}#ronde-q .q-t{margin:0 0 10px;font-weight:600}#ronde-q .q-v{margin:-6px 0 10px}#ronde-q div{display:flex;gap:8px}",
-      "#ronde-q button{flex:1;min-height:48px;margin:0;border:0;border-radius:10px;background:#17803b;color:#fff;font:700 15px/1.1 var(--f-texte,system-ui),sans-serif;text-transform:none;letter-spacing:0;cursor:pointer}#ronde-q button.n{background:#d4202a}html.fiche199 #ronde-q,html.carte192 #ronde-q,html.insp252 #ronde-q{visibility:hidden}",
+      "#ronde-q button{flex:1;min-height:48px;margin:0;border:0;border-radius:10px;background:#17803b;color:#fff;font:700 15px/1.1 var(--f-texte,system-ui),sans-serif;text-transform:none;letter-spacing:0;cursor:pointer}#ronde-q button.n{background:#d4202a}#ronde-q button.p{background:rgba(255,255,255,.18)}html.fiche199 #ronde-q,html.carte192 #ronde-q,html.insp252 #ronde-q{visibility:hidden}",
       // v249 (revue complete) : pistolet branche, la fiche de pompage (#graisse194) se posait sur la liste de la ronde (meme coin, a droite) et la liste
       // se lisait au travers : la liste se replie le temps du pompage, il reste la barre du titre (compte des arrets)
       "@media (pointer:coarse){#ronde213 .r-tete{padding:4px 4px 4px 10px}#ronde213 .r-tete .r-x{width:38px;height:38px}}",   // v255
@@ -24241,7 +24254,7 @@
   // ---- ce qui reste a faire : [cle, titre, detail, bouton]
   K.reste = function () { var i = I() || {}, C = i.carteRemplir, F = i.ficheInspection, R = i.ronde, S = i.inspectionSSE, L = [], g = {}, n = 0, t = 0, v = Object.keys(K.vues).length;
     if (C && C.ACTIF && !C.remplie) L.push(["carte", "Carte de travail", "Pas encore signée", "Remplir"]);
-    if (F && F.ACTIF && !F.signee) L.push(["fiche", "Fiche d'inspection", "Pas encore signée", "Remplir"]);
+    if (F && F.ACTIF && !F.signee) L.push(["fiche", "Fiche d'inspection", F.rouges && F.rouges().length ? (F.avise ? "Superviseur appelé : finis-la et signe-la" : "Item rouge non conforme : appelle ton superviseur") : "Pas encore signée", "Remplir"]);
     if (R && R.ACTIF && R.compte && R.compte() < R.ARRETS.length) L.push(["ronde", "Ronde d'entretien", R.compte() + (R.compte() > 1 ? " arrêts vus" : " arrêt vu") + " sur " + R.ARRETS.length, "Faire la ronde"]);
     (i.zones || []).forEach(function (z) { if (/^graissage .* fixe$/.test(z.marque || "")) g[z.marque] = g[z.marque] !== false && !!z.o.userData.fait; }); for (var k in g) { t++; if (g[k]) n++; }
     if (t && n < t) L.push(["graisse", "Graissage", n + (n > 1 ? " points graissés" : " point graissé") + " sur " + t, "Prendre le pistolet"]);
@@ -24268,6 +24281,7 @@
     var bien = [], ok = 0, k; for (k in K.graisse) if (K.graisse[k] === "ok") ok++;
     if (C && C.remplie) bien.push("Carte de travail signée" + (C.heure ? " à " + C.heure : ""));
     if (F && F.signee) bien.push("Fiche d'inspection signée" + (F.heure ? " à " + F.heure : ""));
+    if (F && F.avise && F.rouges && F.rouges().length) bien.push("Défaut signalé, travaux arrêtés, superviseur appelé à " + F.avise + " : " + F.rouges().join(" ; "));   // ronde 3, VI-C11
     if (R && R.ACTIF && R.actif && R.compte) bien.push("Ronde d'entretien : " + R.compte() + " arrêts sur " + R.ARRETS.length + " vus");   // v221
     if (K.demarre) bien.push("Groupe démarré");
     if (ok) bien.push(ok + (ok > 1 ? " graisseurs graissés" : " graisseur graissé") + " juste à la graisse propre");
@@ -24470,7 +24484,7 @@
   try { window.__garde = K; } catch (e) {}
   if (!K.ACTIF) return;
   var CARTE = ["remplie", "heure", "rep", "txt", "plan", "nom", "tache", "endroit", "initiales", "heureP", "ch", "cb"],
-    FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false;
+    FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com", "avise"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false;
   // app Android : la page tuee faute de memoire perd son sessionStorage avec elle ; l'app garde la partie en memoire (MainActivity.java, Partie)
   var A0 = window.VisitePartie, S0 = A0 && A0.lit && A0.garde ? { getItem: function (c) { return A0.lit(c) || null; }, setItem: function (c, v) { A0.garde(c, v); }, removeItem: function (c) { A0.garde(c, null); } } : null;
   function stock() { return S0 || sessionStorage; }
