@@ -3234,6 +3234,9 @@
     var MAT_BOIS_DESSIN = true;       // dessin du bois redessine (fil, noeuds, traits de scie), partage par toutes les pieces
     var MAT_PEINTURE = true;          // acier peint : eclats, eraflures, poussiere de roche en bas
     var MAT_METAL = true;             // acier nu, fonte, chrome : poussiere, rugosite variable, graisse sur la foreuse
+    var MAT_PLASTIQUE = true;         // v258 : chaudieres, bacs, barils, gaines : eraflures, traces de mains, bas sali
+    var MAT_ARETES = true;            // v258 : peinture usee sur les aretes vives des gros equipements (attribut aBord, calcule une fois, une maille par image)
+    var USURE_FAIBLE = /^(white|lightGrey|yellow|green|safety|M_Porte_Cadre|M_Porte_Battant)$/;   // v258 : plaques, armoires et porte : moins d'eclats que les bâtis
     var MAT_GRAISSE = true;           // graisse sur les pieces d'acier de la foreuse
     var MAT_ZINC = true;              // zinc et grillage galvanise : fleurage du zinc, zones ternies
     var MAT_CAOUTCHOUC = true;        // conduits et caoutchouc : leger lustre, poussiere
@@ -3244,8 +3247,9 @@
       { f: "ROC", ok: MAT_ROC, re: /^Roc_Galerie$/ },
       { f: "SOL", ok: MAT_SOL, re: /^Sol_Galerie$/ },
       { f: "BOIS", ok: MAT_BOIS, re: /^wood/ },
-      { f: "PEINT", ok: MAT_PEINTURE, re: /^(red|yellow|white|grey|lightGrey|blue|green|safety|umBlue|attelage_amovible|jambe_de_soutien)$/ },
-      { f: "METAL", ok: MAT_METAL, re: /^(steel|darkSteel|castIron|castAlu|blackCast|blackOxide|black|charcoal|chrome|brass|jambe_tige_filetee|Sangle_Acier|Plaque_Boulon)$/ },
+      { f: "PEINT", ok: MAT_PEINTURE, re: /^(red|yellow|white|grey|lightGrey|blue|green|safety|umBlue|attelage_amovible|jambe_de_soutien|bleuRoi|orange|redRust|M_Support_Rouge|M_Coffre_Rouge|pince-rouge|pince-monseigneur-rouge|M_Porte_Cadre|M_Porte_Battant)$/ },   // v258 : a partir de bleuRoi, pieces ajoutees depuis la v164, restees « neuves » faute d'etre dans la liste
+      { f: "METAL", ok: MAT_METAL, re: /^(steel|darkSteel|castIron|castAlu|blackCast|blackOxide|black|charcoal|chrome|brass|jambe_tige_filetee|Sangle_Acier|Plaque_Boulon|copper|M_Porte_Visserie|M_Porte_Barrure_(Corps|Barre)|cle-tube-(forge|poli)|boulon-ancrage-.*|chaine_galvanisee|graisseur-(fonte|zingue)|pince-tube-acier|pince-monseigneur-acier|pince-forge|trousse-galva.*|coupleur-inox)$/ },
+      { f: "PLAST", ok: MAT_PLASTIQUE, re: /^(chaudiere-pehd|bac-pehd-jaune|bac-caillebotis-noir|trousse-pehd-bleu|plastic|cream|dead-man-jaune|coupleur-(nylon|caoutchouc)|cable600_(caoutchouc|nylon))$/ },
       { f: "ZINC", ok: MAT_ZINC, re: /^(zinc|Treillis_Galvanise)$/ },
       { f: "CAOUT", ok: MAT_CAOUTCHOUC, re: /^(hose|rubber)$/ }];
     var SANS_POUSSIERE = /^(Sangle_Acier|Plaque_Boulon|Treillis_Galvanise)$/;   // soutenement et grillage au plafond et aux parois
@@ -3283,7 +3287,7 @@
       // grandes variations de teinte (aubier plus clair, coeur un peu plus roux), raccordees
       for (i = 0; i < 26; i++) { var bx = alea() * W, by = alea() * Hh, br = 60 + alea() * 160, roux = alea() < 0.5; for (var dx = -W; dx <= W; dx += W) for (var dy = -Hh; dy <= Hh; dy += Hh) { if (bx + dx + br < 0 || bx + dx - br > W || by + dy + br < 0 || by + dy - br > Hh) continue; var gr = g.createRadialGradient(bx + dx, by + dy, 0, bx + dx, by + dy, br); gr.addColorStop(0, roux ? "rgba(176,120,70,0.10)" : "rgba(236,222,190,0.10)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(bx + dx - br, by + dy - br, 2 * br, 2 * br); } }
       // noeuds (le fil les contourne)
-      var N = []; for (k = 0; k < 5; k++) N.push({ x: alea() * W, y: 40 + alea() * (Hh - 80), r: 5 + alea() * 11 });
+      var N = []; for (k = 0; k < 5; k++) N.push({ x: alea() * W, y: 40 + alea() * (Hh - 80), r: k < 2 ? 7 + alea() * 6 : 2.2 + alea() * 2.6 });   // v258 : deux vrais noeuds et trois petits par tour (cinq gros avant : un plancher a pois)
       function devie(x, y0) { var d = 0; N.forEach(function (q) { for (var dx = -W; dx <= W; dx += W) { var ex = (x - q.x - dx) / (q.r * 4.5), ey = y0 - q.y; d += Math.exp(-ex * ex) * Math.sign(ey || 1) * q.r * 2.2 * Math.exp(-Math.abs(ey) / (q.r * 2.5)); } }); return d; }
       // fil : bois d'ete (traits sombres) et bois de printemps, ondulations raccordees (nombre entier d'ondes par tour)
       for (i = 0; i < 230; i++) { var y0 = alea() * Hh, ep = 0.5 + alea() * (alea() < 0.15 ? 3.4 : 1.6), al = 0.05 + alea() * 0.13, f1 = 1 + Math.floor(alea() * 3), f2 = 3 + Math.floor(alea() * 5), a1 = 1 + alea() * 6, a2 = alea() * 1.5, p1 = alea() * 6.28, p2 = alea() * 6.28, clair = alea() < 0.3;
@@ -3292,7 +3296,7 @@
       // pores et petites gerces le long du fil
       for (i = 0; i < 900; i++) { var px = alea() * W, py = alea() * Hh, pl = 4 + alea() * 18; g.fillStyle = "rgba(96,64,36," + (0.05 + alea() * 0.1) + ")"; g.fillRect(px, py, pl, 1); h.fillStyle = "rgba(40,40,40,0.25)"; h.fillRect(px, py, pl, 1); }
       N.forEach(function (q) { for (var dx = -W; dx <= W; dx += W) { var x = q.x + dx, y = q.y, gr = g.createRadialGradient(x, y, 0, x, y, q.r * 1.9);
-        gr.addColorStop(0, "rgba(58,34,16,0.95)"); gr.addColorStop(0.5, "rgba(92,56,26,0.8)"); gr.addColorStop(0.8, "rgba(130,84,40,0.45)"); gr.addColorStop(1, "rgba(130,84,40,0)");
+        gr.addColorStop(0, "rgba(74,44,22,0.85)"); gr.addColorStop(0.5, "rgba(104,66,34,0.62)"); gr.addColorStop(0.8, "rgba(136,92,50,0.3)"); gr.addColorStop(1, "rgba(130,84,40,0)");
         g.save(); g.translate(x, y); g.scale(1.6, 1); g.translate(-x, -y); g.fillStyle = gr; g.beginPath(); g.arc(x, y, q.r * 1.9, 0, 6.2832); g.fill();
         g.strokeStyle = "rgba(50,28,12,0.7)"; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, q.r * 0.95, 0, 6.2832); g.stroke(); g.restore();
         h.fillStyle = "rgba(200,200,200,0.55)"; h.beginPath(); h.ellipse(x, y, q.r * 1.4, q.r * 0.9, 0, 0, 6.2832); h.fill();
@@ -3306,14 +3310,17 @@
       texBois.carte.needsUpdate = true; texBois.relief.needsUpdate = true; MT.octets += 2 * W * Hh * 4 * 4 / 3 - 2 * 512 * 512 * 4 * 4 / 3; MT.msBois = +(performance.now() - t0).toFixed(1); return true; }
 
     // ---- code des nuanceurs
-    var V_PARS = ["varying vec3 vMatW; varying vec3 vMatN; varying vec3 vMatO; varying vec3 vMatNO;", "#ifdef MAT_BOIS", "uniform vec3 uAxe; varying float vMatBout;", "#endif"].join("\n");
+    var V_PARS = ["varying vec3 vMatW; varying vec3 vMatN; varying vec3 vMatO; varying vec3 vMatNO;", "#ifdef MAT_BOIS", "uniform vec3 uAxe; uniform float uGraine; varying float vMatBout;", "#endif", "#ifdef MAT_PEINT", "attribute vec3 aBord; varying vec3 vBord;", "#endif"].join("\n");
     var V_CODE = ["{ vec4 mW4 = vec4(transformed, 1.0); vec3 mNo = objectNormal;",
       "#ifdef USE_INSTANCING", "  mW4 = instanceMatrix * mW4; mNo = mat3(instanceMatrix) * mNo;", "#endif",
       "  vMatO = (mW4.xyz) * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vMatNO = normalize(mNo);",
       "  mW4 = modelMatrix * mW4; vMatW = mW4.xyz; vMatN = normalize(mat3(modelMatrix) * mNo);",
-      "#ifdef MAT_BOIS", "  vMatBout = abs(dot(normalize(objectNormal), uAxe));", "#endif", "}"].join("\n");
-    var F_PARS = ["varying vec3 vMatW; varying vec3 vMatN; varying vec3 vMatO; varying vec3 vMatNO;", "uniform sampler2D mBruit; uniform sampler2D mCell; uniform float uBaseY; uniform float uGraine; uniform float uFixe;",
+      "#ifdef MAT_BOIS", "  vMatBout = abs(dot(normalize(objectNormal), uAxe));", "#endif",
+      "#ifdef MAT_PEINT", "  vBord = aBord * length(modelMatrix[0].xyz);", "#endif", "}"].join("\n");
+    var F_PARS = ["varying vec3 vMatW; varying vec3 vMatN; varying vec3 vMatO; varying vec3 vMatNO;", "uniform sampler2D mBruit; uniform sampler2D mCell; uniform float uBaseY; uniform float uGraine; uniform float uFixe; uniform float uUsure;",
       "#ifdef MAT_BOIS", "uniform vec3 uAxe; varying float vMatBout;", "#endif",
+      "#ifdef MAT_PEINT", "varying vec3 vBord;", "#endif",
+      "float mTraits(vec2 q, float a, float f) { vec2 r = vec2(cos(a) * q.x - sin(a) * q.y, sin(a) * q.x + cos(a) * q.y); return texture2D(mBruit, r * vec2(0.55, 24.0) * f).a; }",   // v258 : eraflures fines, toutes dans un sens
       "float mLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }",
       "vec4 mTri(sampler2D t, vec3 p, vec3 w, float s) {",
       "#ifdef MAT_FIN", "  return texture2D(t, p.zy * s) * w.x + texture2D(t, p.xz * s) * w.y + texture2D(t, p.xy * s) * w.z;",
@@ -3377,7 +3384,7 @@
       "  diffuseColor.rgb *= 1.0 - 0.45 * bas * (0.6 + 0.4 * b.b);",
       "  diffuseColor.rgb *= 0.9 + 0.14 * f.a; }",
       "#endif",
-      "#if defined(MAT_PEINT) || defined(MAT_METAL) || defined(MAT_ZINC) || defined(MAT_CAOUT)",
+      "#if defined(MAT_PEINT) || defined(MAT_METAL) || defined(MAT_ZINC) || defined(MAT_CAOUT) || defined(MAT_PLAST)",
       "{ vec3 nW = normalize(vMatN); vec3 no = normalize(vMatNO); vec3 w = pow(abs(no), vec3(4.0)); w /= dot(w, vec3(1.0)); vec3 o = vMatO + uGraine * 5.17;",
       "  vec4 b = mTri(mBruit, o, w, 1.1); vec4 f = mTri(mBruit, o, w, 5.3); float up = smoothstep(0.6, 0.92, nW.y);",
       "  roughnessFactor = clamp(roughnessFactor * (0.82 + 0.4 * b.b), 0.04, 1.0);",
@@ -3388,10 +3395,36 @@
       "  courb = smoothstep(14.0, 60.0, length(fwidth(nW)) / max(length(fwidth(vMatW)), 1e-5));",  // aretes arrondies (normales lissees) seulement
       "#endif",
       "  float hb0 = vMatW.y - uBaseY, usage = max(courb, (1.0 - smoothstep(0.0, 0.45, hb0)) * step(-0.05, hb0) * step(uBaseY, 0.35));",       // eclats : aretes et bas des pieces (coups de pied, de tige)
-      "  float eclat = smoothstep(0.88, 0.93, mTri(mBruit, o, w, 12.0).a * 0.62 + usage * 0.28 + b.b * 0.2);",
-      "  float rayure = smoothstep(0.05, 0.0, texture2D(mCell, vec2((o.x + o.z) * 1.4, o.y * 22.0)).a) * smoothstep(0.55, 0.8, b.a) * (1.0 - smoothstep(0.6, 1.4, vMatW.y - uBaseY));",
-      "  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.3, 0.28) * mLum(diffuseColor.rgb) + vec3(0.03), rayure * 0.5);",
-      "  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.043, 0.04), eclat * 0.9); metalnessFactor = mix(metalnessFactor, 0.35, eclat); roughnessFactor = mix(roughnessFactor, 0.5, eclat); mH = -eclat * 0.0004;",
+      // v258 : la peinture d'un bati de chantier : eclats plus nets bordes de rouille, aretes frottees jusqu'a l'acier, eraflures, crasse grasse et coulures ;
+      // sur le sol de la galerie, quelques projections de boue mouillee (sombres) au pied. Ni voile ni poussiere claire (demande du 2026-11-13).
+      "  float n12 = mTri(mBruit, o, w, 12.0).a, pas = max(length(fwidth(o)), 1e-5), vue = 1.0 - smoothstep(0.004, 0.02, pas);",
+      "  float crasse = smoothstep(0.42, 0.8, b.b * 0.62 + f.b * 0.38);",
+      "  float coule = smoothstep(0.52, 0.8, texture2D(mBruit, vec2((o.x + o.z) * 2.3, o.y * 0.13)).b) * (1.0 - up) * smoothstep(0.3, 0.65, f.a);",
+      "  diffuseColor.rgb *= (1.0 - 0.3 * crasse * uUsure) * (1.0 - 0.3 * coule * uUsure);",
+      "  roughnessFactor = clamp(roughnessFactor + 0.24 + 0.07 * crasse, 0.04, 1.0);",
+      "  vec2 pl = (w.x > w.y && w.x > w.z) ? o.zy : (w.y > w.z ? o.xz : o.xy);",
+      "  float raie = max(smoothstep(0.86, 0.96, mTraits(pl, 0.4, 0.83)) * smoothstep(0.55, 0.8, f.b), smoothstep(0.87, 0.96, mTraits(pl + 0.37, -1.1, 0.61)) * smoothstep(0.6, 0.8, b.a)) * vue;",
+      "  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.45 + vec3(0.05), raie * 0.6 * uUsure);",
+      "  float score = n12 * 0.62 + usage * 0.22 * uUsure + b.b * 0.2, eclat = smoothstep(0.87, 0.9, score) * uUsure, bord = smoothstep(0.8, 0.87, score) * uUsure;",
+      "  float arete = 0.0; if (vBord.x + vBord.y + vBord.z > 1e-5) { float da = min(min(vBord.x, vBord.y), vBord.z);",
+      "    float lg = 0.001 + 0.0055 * smoothstep(0.4, 0.75, b.b * 0.5 + f.b * 0.5);",
+      "    arete = (1.0 - smoothstep(lg * 0.5, lg + pas, da + (n12 - 0.5) * lg)) * smoothstep(0.34, 0.56, f.a * 0.55 + n12 * 0.45) * clamp(lg / pas, 0.0, 1.0);",
+      "    bord = max(bord, (1.0 - smoothstep(lg, lg * 2.6 + pas, da)) * smoothstep(0.42, 0.62, f.a * 0.55 + n12 * 0.45) * 0.8 * uUsure); }",
+      "  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.35 + vec3(0.045, 0.017, 0.007), bord * 0.75);",
+      "  float nu = max(eclat, arete); vec3 fond = mix(vec3(0.055, 0.05, 0.046), vec3(0.12, 0.05, 0.02), smoothstep(0.5, 0.75, f.b)); fond = mix(fond, vec3(0.2, 0.19, 0.18), arete * smoothstep(0.5, 0.35, f.b));",
+      "  diffuseColor.rgb = mix(diffuseColor.rgb, fond, nu * 0.92); metalnessFactor = mix(metalnessFactor, 0.35, nu); roughnessFactor = mix(roughnessFactor, 0.55, nu); mH = -nu * 0.0005;",
+      "#endif",
+      "#ifdef MAT_PLAST",                                                                      // v258 : plastique moule : traces de mains, eraflures pales, bas sali
+      "  { float crasse = smoothstep(0.45, 0.82, b.b * 0.55 + f.b * 0.45), hb1 = vMatW.y - uBaseY; vec2 pl = (w.x > w.y && w.x > w.z) ? o.zy : (w.y > w.z ? o.xz : o.xy);",
+      "    float raie = smoothstep(0.85, 0.96, mTraits(pl, 0.7, 1.1)) * smoothstep(0.45, 0.7, b.a) * (1.0 - smoothstep(0.004, 0.02, length(fwidth(o))));",
+      "    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.52, 0.48, 0.42), crasse * 0.55); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.7 + vec3(0.06), raie * 0.45);",
+      "    float bas1 = (1.0 - smoothstep(0.0, 0.16, hb1 + (f.b - 0.5) * 0.12)) * step(uBaseY, 0.35); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.039, 0.031), bas1 * 0.5);",
+      "    roughnessFactor = clamp(roughnessFactor + 0.08 + 0.25 * crasse, 0.04, 1.0); }",
+      "#endif",
+      "#if defined(MAT_PEINT)",                                                                  // projections de boue mouillee, seulement sur ce qui pose au sol de la galerie
+      "  if (uBaseY < 0.0 && uBaseY > -1.0) { float hz = vMatW.y - uBaseY;",
+      "    float boue = smoothstep(0.42, 0.7, (1.0 - smoothstep(0.0, 0.4, hz)) + (mTri(mBruit, o, w, 12.0).a - 0.5) * 0.7 + (f.b - 0.5) * 0.7 - 0.12);",
+      "    boue = clamp(boue, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.056, 0.046, 0.033) * (0.75 + 0.5 * f.b), boue * 0.82); roughnessFactor = mix(roughnessFactor, 0.6, boue); metalnessFactor *= 1.0 - boue; }",
       "#endif",
       "#ifdef MAT_ZINC",
       "  vec4 sp = mTri(mCell, o, w, 13.0);",                                                    // fleurage du zinc : cristaux de reflet different
@@ -3401,6 +3434,9 @@
       "#endif",
       "#ifdef MAT_CAOUT",
       "  diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.011)) * (0.9 + 0.2 * f.b); roughnessFactor = mix(0.72, 0.88, b.b); metalnessFactor = 0.0;",   // caoutchouc noir mat (version 112, utilisateur : « les boyaux hydraulique sont noir » ; avant : lustre 0.34 a 0.52, les tubes sortaient gris sous la lampe frontale et les plafonniers)
+      "#endif",
+      "#ifdef MAT_METAL",
+      "  diffuseColor.rgb *= 0.78 + 0.34 * mix(b.b, f.b, 0.5);",                                     // v258 : acier terni par plages
       "#endif",
       "#ifdef MAT_GRAISSE",
       "  float gr = smoothstep(0.6, 0.8, b.b * 0.55 + f.b * 0.45 + (1.0 - smoothstep(0.0, 1.0, vMatW.y - uBaseY)) * 0.12);",
@@ -3429,14 +3465,17 @@
     var F_LUM = ["#if defined(MAT_SOL) && defined(USE_ENVMAP) && defined(RE_IndirectSpecular)", "  radiance *= mFl + mHum * 0.12;", "#endif"].join("\n");
 
     // (corrections) une seule injection par nuanceur, meme si l enveloppe est appelee deux fois dans une chaine (sinon « redefinition »)
-    function injecte(sh, u) { if (sh.vertexShader.indexOf("vMatW") >= 0) return; Object.keys(u).forEach(function (k) { sh.uniforms[k] = u[k]; });
+    function injecte(sh, u) { if (sh.vertexShader.indexOf("vMatW") >= 0) return;
+      // v258 : chaque piece de bois lit un autre endroit du dessin (les memes noeuds revenaient d'une planche a l'autre)
+      sh.vertexShader = sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\n#if defined(MAT_BOIS_DEC) && defined(USE_UV)\n vUv += vec2(uGraine * 7.31, uGraine * 13.77);\n#endif");
+      Object.keys(u).forEach(function (k) { sh.uniforms[k] = u[k]; });
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + V_PARS).replace("#include <fog_vertex>", "#include <fog_vertex>\n" + V_CODE);
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + F_PARS).replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\n" + F_COUL)
         .replace("#include <emissivemap_fragment>", F_NORM + "\n#include <emissivemap_fragment>").replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n" + F_LUM); }
 
     function habille(mat, fam, o, mesh) { var prev = mat.onBeforeCompile, prevCle = mat.customProgramCacheKey, d = MT.faits.get(mat);
-      var u = d ? d.u : { mBruit: { value: TX.bruit }, mCell: { value: TX.cell }, uBaseY: { value: o.base }, uGraine: { value: alea() }, uFixe: { value: o.fixe }, uAxe: { value: o.axe || new THREE.Vector3(1, 0, 0) } };
-      mat.defines = mat.defines || {}; mat.defines["MAT_" + fam] = ""; if (MT.fin) mat.defines.MAT_FIN = ""; if (o.graisse) mat.defines.MAT_GRAISSE = "";
+      var u = d ? d.u : { mBruit: { value: TX.bruit }, mCell: { value: TX.cell }, uBaseY: { value: o.base }, uGraine: { value: alea() }, uFixe: { value: o.fixe }, uUsure: { value: USURE_FAIBLE.test(mat.name || "") ? 0.45 : 1 }, uAxe: { value: o.axe || new THREE.Vector3(1, 0, 0) } };
+      mat.defines = mat.defines || {}; mat.defines["MAT_" + fam] = ""; if (MT.fin) mat.defines.MAT_FIN = ""; if (o.graisse) mat.defines.MAT_GRAISSE = ""; if (fam === "BOIS" && typeof texBois !== "undefined" && texBois && mat.map === texBois.carte) mat.defines.MAT_BOIS_DEC = "";
       var f = function (sh, r) { if (prev) prev.call(this, sh, r); injecte(sh, u); }; f.__marques = Object.assign({}, prev && prev.__marques, { mat: true });
       mat.onBeforeCompile = f; mat.customProgramCacheKey = function () { return (prevCle ? prevCle.call(mat) : "") + "|matieres1"; };
       mat.needsUpdate = true; if (!d) { MT.liste.push(mat); MT.n[fam] = (MT.n[fam] || 0) + 1; } MT.faits.set(mat, { f: f, u: u, fam: fam, rewrap: d ? d.rewrap + 1 : 0, mesh: mesh }); }
@@ -3446,6 +3485,15 @@
       if (MAT_BOIS && typeof texBois !== "undefined" && texBois && m.map === texBois.carte) return "BOIS";
       if (MAT_CAOUTCHOUC && typeof chantier !== "undefined" && chantier && chantier.boyauxDonnees && (m === chantier.boyauxDonnees.cao || m === chantier.boyauxDonnees.eau)) return "CAOUT";
       return null; }
+    // v258 : distance aux aretes vives, pour la peinture usee des gros batis. Meme calcul que la foreuse (inter_foreuse_reel). Liste blanche : aucun module
+    // ne relit l'index de ces mailles ensuite. Une maille par image, apres la mesure de fluidite ; jamais en mode allege.
+    var AR = MT.aretes = { file: [], vus: new WeakSet(), n: 0, tris: 0, ms: 0, MAX_MAILLE: 30000, MAX: 140000 };
+    function aretesListe() { if (!MAT_ARETES || typeof mobiles === "undefined") return; ["coffre", "rackCore", "groupe", "support", "rackOutils"].forEach(function (n) { var m = mobiles[n]; if (!m || !m.o) return;
+        m.o.traverse(function (o) { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || AR.vus.has(o) || !o.material || Array.isArray(o.material)) return; var d = MT.faits.get(o.material); if (!d || d.fam !== "PEINT") return; AR.vus.add(o); AR.file.push(o); }); }); }
+    function aretesSuite() { var F = window.__inter71 && window.__inter71.foreuseReel, o = AR.file.shift(); if (!o || !F || !F.calculeAretes || o.geometry.attributes.aBord) return;
+      var g0 = o.geometry, nt = (g0.index ? g0.index.count : g0.attributes.position.count) / 3; if (nt > AR.MAX_MAILLE || AR.tris + nt > AR.MAX || (g0.groups && g0.groups.length > 1) || Object.keys(g0.morphAttributes || {}).length) return; var t0 = performance.now();
+      try { var g = g0.index ? g0.toNonIndexed() : g0.clone(); g.name = g0.name; g.userData = g0.userData; F.calculeAretes(g); g.setAttribute("aBord", g.attributes.aArete); g.deleteAttribute("aArete"); g.boundingBox = g0.boundingBox; g.boundingSphere = g0.boundingSphere; o.geometry = g; g0.dispose(); AR.n++; AR.tris += nt; } catch (e) { AR.erreur = String(e && e.message || e); }
+      AR.ms = Math.max(AR.ms, performance.now() - t0); }
     var bb = new THREE.Box3();
     function balaye() { var t0 = performance.now(), base = new Map();
       scene.traverse(function (o) { if (!o.isMesh || o.isSkinnedMesh || !o.material || Array.isArray(o.material) || MT.faits.get(o.material) || !o.material.isMeshStandardMaterial || !famille(o.material)) return; o.updateWorldMatrix(true, false); if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); var b0 = base.get(o.material); base.set(o.material, b0 === undefined ? bb.min.y : Math.min(b0, bb.min.y)); });
@@ -3484,7 +3532,8 @@
       if (!TX && k < 30) { requestAnimationFrame(mBoucle); return; }
       if (!TX) { TX = bruits(); note("bruits"); requestAnimationFrame(mBoucle); return; }
       if (!dessin) { dessin = dessineBois() || k > 600; if (dessin) note("bois"); }
-      if (k % (k < 7200 && MT.fin ? 60 : 300) === 2) { var n0 = MT.liste.length; balaye(); if (MT.liste.length !== n0) note("habille " + (MT.liste.length - n0)); }
+      if (k % (k < 7200 && MT.fin ? 60 : 300) === 2) { var n0 = MT.liste.length; balaye(); if (MT.liste.length !== n0) note("habille " + (MT.liste.length - n0)); if (MT.fin && fluidite.fait) aretesListe(); }
+      if (AR.file.length && MT.fin && k % 5 === 0) aretesSuite();
       if (!MT.force && MT.fin && typeof fluidite !== "undefined" && fluidite.allege) allege();
       else if (!MT.force && MT.fin && typeof fluidite !== "undefined" && fluidite.fait) { if (!mes.debut) mes.debut = t; if (t - mes.debut > 1500) { mes.n++; if (brut > 0.045) mes.l = (mes.l || 0) + 1; /* 2026-11-13 : mediane, pas moyenne (les images figees par un chargement coupaient les matieres fines en mode normal) */ if (mes.n >= 120) { if (mes.l > 60) allege(); mes.n = 0; mes.l = 0; } } }
       if (MT.sol && MT.fin && k % 30 === 5) { var e = etatChantier() + (MT.cube ? "" : "x"); if (e !== MT.dernierCube && (!MT.tCube || t - MT.tCube > 4000)) { MT.dernierCube = e; MT.tCube = t; prendCube(); } }
@@ -3552,7 +3601,7 @@
     var METAUX = [[/^chrome/, 1.0, 0.2], [/^steel/, 0.92, null], [/^castAlu/, 0.85, null], [/^(brass|M_Laiton)/, 1.0, 0.38], [/^Treillis_Galvanise/, 0.85, null], [/^Sangle_Acier/, 0.85, null],
       [/^Plaque_Boulon/, 0.75, null], [/^darkSteel/, 0.8, null], [/^blackOxide/, 0.7, null], [/^castIron/, 0.6, null], [/^jambe_tige_filetee/, 0.85, null], [/^tige_de_forage/, 0.6, null], [/^rod/, 0.55, null],
       [/^Treillis_Rouille/, 0.45, null]];
-    var PEINTS = /^(peinture_rouge|red|fluoRed|safety|umBlue|blue|green|white|grey|lightGrey|attelage_amovible|jambe_de_soutien|M_Batterie|M_Lampe_Boitier|lampRed|lampAmber|logoFond)/;
+    var PEINTS = /^(peinture_rouge|bleuRoi|orange|M_Support_Rouge|M_Coffre_Rouge|M_Porte_Cadre|M_Porte_Battant|red|fluoRed|safety|umBlue|blue|green|white|grey|lightGrey|attelage_amovible|jambe_de_soutien|M_Batterie|M_Lampe_Boitier|lampRed|lampAmber|logoFond)/;
     function matiere(o, m) { if (!m || !m.isMeshStandardMaterial || m.userData.lumVu) return; m.userData.lumVu = true; lumiere.mats++;
       var n = m.name || "", hex = m.color.getHex(), sansNom = !n && !o.isSkinnedMesh, madrier = sansNom && m.map && m.map === bois.map, fam = null, recompile = false;
       // grillage de la cloture : texture de canevas sans encodage sRGB (le gris #c4cace sortait presque blanc) ; acier galvanise
@@ -8806,7 +8855,8 @@
       CIEL: 0.3, CIEL_HAUT: 0x80868c, CIEL_BAS: 0x7a6e60,   // v51 : 1,95 ; 0xb9c4d6 / 0x1c1610
       // ---- frontale du visiteur : eclairement constant jusqu'a 5 m (pas de visage ou de piece brule de pres), nul a 10 m (v51 : jusqu'a 25 m, d'ou des
       // parois lointaines aussi claires que les proches et une suite de galerie eclairee sans lampe) ; plus faible : elle aplatissait le relief vu de face
-      FRONTALE_ADAPTE: true, FRONTALE_ADAPTE_REF: 2.5, FRONTALE_ADAPTE_MIN: 0.05, FRONTALE_ADAPTE_EXP: 3.5, FRONTALE_ADAPTE_RAYONS: 0.05 /* v75, utilisateur : « corrige le métal clair ». Comme l'oeil qui s'habitue : sous FRONTALE_ADAPTE_REF metres de ce que la lampe eclaire, son intensite baisse en proportion de la distance (l'eclairement de la tache reste celui qu'on a a REF) ; au-dela rien ne change. MIN = plancher du facteur. */, FRONTALE: true, FRONTALE_AVATAR_ETEINTE: true /* v67, utilisateur : pas de spot venu de la camera en vue avatar (intensite 0, la lampe reste dans la scene) */, FRONTALE_CD: LAMPE_CASQUE_CD, FRONTALE_DECAY: 1, FRONTALE_COULEUR: 0xffffff, FRONTALE_PORTEE: 45, FRONTALE_ANGLE: 0.07, FRONTALE_PENOMBRE: 0.7, FRONTALE_INCLINAISON: 0.22,   // utilisateur 2026-11-13, deux photos : « Faiseurs plus petit voir photo » = faisceau etroit (tache de 30 a 40 cm a 2 m) ;   // inclinaison : la lampe du casque vise 17 deg sous le regard (rad), d'ou la tache au sol devant soi ;   // v59 (utilisateur, foreur : « le spot de lumiere du casque est beaucoup plus puissant ») ; v56 : 1,5 cd constant jusqu'a 5 m, nul a 10 m, cone 0,70 rad ;   // v51 : 2,58 cd, 25,6 m, 0xfff2d6
+      LUEUR: 0.8, LUEUR_M: 1.5,   // v258 : lueur des plafonniers (opacite, diametre en m)
+      FRONTALE_ADAPTE: true, FRONTALE_ADAPTE_REF: 2.5, FRONTALE_ADAPTE_MIN: 0.05, FRONTALE_ADAPTE_EXP: 3.5, FRONTALE_ADAPTE_RAYONS: 0.05 /* v75, utilisateur : « corrige le métal clair ». Comme l'oeil qui s'habitue : sous FRONTALE_ADAPTE_REF metres de ce que la lampe eclaire, son intensite baisse en proportion de la distance (l'eclairement de la tache reste celui qu'on a a REF) ; au-dela rien ne change. MIN = plancher du facteur. */, FRONTALE: true, FRONTALE_AVATAR_ETEINTE: true /* v67, utilisateur : pas de spot venu de la camera en vue avatar (intensite 0, la lampe reste dans la scene) */, FRONTALE_CD: LAMPE_CASQUE_CD, FRONTALE_DECAY: 1, FRONTALE_COULEUR: 0xffffff, FRONTALE_PORTEE: 45, FRONTALE_ANGLE: 0.095, FRONTALE_PENOMBRE: 1.0 /* v258 : meme grosseur de tache (30 a 40 cm a 2 m) mais bord fondu : a 0,07 / 0,7 elle finissait comme un disque decoupe */, FRONTALE_INCLINAISON: 0.22,   // utilisateur 2026-11-13, deux photos : « Faiseurs plus petit voir photo » = faisceau etroit (tache de 30 a 40 cm a 2 m) ;   // inclinaison : la lampe du casque vise 17 deg sous le regard (rad), d'ou la tache au sol devant soi ;   // v59 (utilisateur, foreur : « le spot de lumiere du casque est beaucoup plus puissant ») ; v56 : 1,5 cd constant jusqu'a 5 m, nul a 10 m, cone 0,70 rad ;   // v51 : 2,58 cd, 25,6 m, 0xfff2d6
       // ---- lampes de casque (T1, operateur, avatar) : DEL blanche
       CASQUE: true, CASQUE_COULEUR: 0xffffff, CASQUE_FACTEUR: 1.0, CASQUE_CD: LAMPE_CASQUE_CD, CASQUE_DECAY: 1, CASQUE_PORTEE: 45, CASQUE_ANGLE: 0.07, CASQUE_PENOMBRE: 0.7,   // v59 : meme lampe que le visiteur (CASQUE_CD nul = ancien reglage : 9,67 cd, cone 0,5 rad, 12,8 m) ;
       EXPOSITION: 0.74,            // v51 : 1,15
@@ -8857,7 +8907,7 @@
     function applique() {
       if (L52.PLAFOND) E.plafond.forEach(function (l, i) { l.color.setHex(L52.PLAFOND_COULEUR); l.intensity = L52.PLAFOND_CD * ((L52.PLAFOND_FACTEURS && L52.PLAFOND_FACTEURS[i]) || 1); l.angle = L52.PLAFOND_ANGLE; l.penumbra = L52.PLAFOND_PENOMBRE; l.distance = L52.PLAFOND_PORTEE; l.decay = 2;
         l.shadow.focus = L52.PLAFOND_OMBRE_FOCUS; l.shadow.camera.far = Math.max(l.shadow.camera.far, 11); l.shadow.bias = L52.OMBRES_BIAIS; l.shadow.normalBias = L52.OMBRES_NORMALE; });
-      E.lentilles.forEach(function (o) { o.material.emissive.setHex(L52.LENTILLE_COULEUR); o.material.emissiveIntensity = L52.LENTILLE; });
+      lueurs(); E.lentilles.forEach(function (o) { o.material.emissive.setHex(L52.LENTILLE_COULEUR); o.material.emissiveIntensity = L52.LENTILLE; });
       if (L52.TREPIED && E.trepied) { var t = E.trepied; t.color.setHex(L52.TREPIED_COULEUR); t.intensity = L52.TREPIED_CD; t.decay = 2; t.shadow.bias = L52.OMBRES_BIAIS; t.shadow.normalBias = L52.OMBRES_NORMALE; }
       E.panneaux.forEach(function (o) { o.material.emissive.setHex(L52.TREPIED_COULEUR); o.material.emissiveIntensity = L52.TREPIED_PANNEAU; });
       if (E.entree) { var n = E.entree; n.color.setHex(L52.PLAFOND_COULEUR); n.intensity = L52.ENTREE_CD; n.angle = L52.ENTREE_ANGLE; n.penumbra = L52.ENTREE_PENOMBRE; n.distance = L52.ENTREE_PORTEE; n.decay = 2;
@@ -8878,6 +8928,12 @@
       "void RE_Direct_L52( const in IncidentLight directLight, const in GeometricContext geometry, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {",
       "  l52Reb += directLight.color; RE_Direct_Physical( directLight, geometry, material, reflectedLight ); }", "#undef RE_Direct", "#define RE_Direct RE_Direct_L52"].join("\n");
     E.rebondMats = [];
+    // v258 : lueur autour des plafonniers allumes (eblouissement de l'oeil dans le noir) : une petite image additive par lampe, sans faisceau ni poussiere,
+    // une seule matiere, aucune lampe de plus. Plus faible de pres et vue de cote. LUEUR = 0 : coupe.
+    function lueurs() { if (!L52.LUEUR || E.lueurs) return; E.lueurs = []; var c = document.createElement("canvas"); c.width = c.height = 128; var g = c.getContext("2d"), d = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      [[0, 0.9], [0.08, 0.5], [0.2, 0.2], [0.42, 0.065], [0.7, 0.015], [1, 0]].forEach(function (q) { d.addColorStop(q[0], "rgba(226,236,255," + q[1] + ")"); }); g.fillStyle = d; g.fillRect(0, 0, 128, 128); var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+      var m = new THREE.SpriteMaterial({ name: "lueur257", map: t, color: 0xffffff, transparent: true, opacity: L52.LUEUR, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false });
+      E.lentilles.forEach(function (o) { var s = new THREE.Sprite(m); s.name = "Lueur_plafonnier"; s.userData.lumContact = true; s.raycast = function () {}; o.geometry.computeBoundingBox(); var b = o.geometry.boundingBox; b.getCenter(s.position); s.position.y = b.min.y - 0.05; s.scale.set(L52.LUEUR_M, L52.LUEUR_M, 1); s.renderOrder = 4; o.add(s); E.lueurs.push(s); }); }
     function rebondNuanceur(m) { if (m.userData.l52Reb || !m.isMeshStandardMaterial) return; var avant = m.onBeforeCompile, cle = m.customProgramCacheKey;
       var f = function (sh, r) { if (avant && avant !== THREE.Material.prototype.onBeforeCompile) avant.call(this, sh, r);
         if (sh.fragmentShader.indexOf("l52Reb") >= 0 || sh.fragmentShader.indexOf("#include <lights_physical_pars_fragment>") < 0 || sh.fragmentShader.indexOf("#include <aomap_fragment>") < 0) return;
@@ -14903,6 +14959,7 @@
           .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.96, fr_terne), 0.22, fr_mouille);")
           .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.0, fr_terne);"); };
       m.customProgramCacheKey = function () { return "foreuse_reel_" + (o.aretes ? "a" : "s"); }; m.needsUpdate = true; return m; }
+    K.calculeAretes = aretes;   // v258 : repris par les matieres (peinture usee du coffre, du rack bleu, du power pack)
     // geometrie sans index et attribut aArete : pour chaque coin d'un triangle, la distance (m) aux aretes vives de ce triangle (9 pour les autres cotes)
     function aretes(g) { var P = g.attributes.position, n = P.count / 3, ids = new Int32Array(P.count), cle = new Map(), nb = 0, i, t, j, A = new Float32Array(P.count * 3), N = new Float32Array(n * 3);
       var va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), ab = new THREE.Vector3(), ac = new THREE.Vector3(), nn = new THREE.Vector3();
@@ -16696,12 +16753,17 @@
       for (i = 0; i < ind.length; i += 3) { var t = ind[i + 1]; ind[i + 1] = ind[i + 2]; ind[i + 2] = t; }
       var g2 = new THREE.BufferGeometry(); g2.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); if (nor.length) g2.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); if (uv.length) g2.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
       g2.setIndex(ind); g2.computeBoundingBox(); g2.computeBoundingSphere(); return { g: g2, dims: [+(bb.max.x - bb.min.x).toFixed(3), +(bb.max.z - bb.min.z).toFixed(3), +(bb.max.y - bb.min.y).toFixed(3)] }; }
+    // v258 : boites de plusieurs ages (bois neuf, grisaille, taché) : une teinte par boite, dans la couleur des sommets ; la carte et le relief restent partages
+    var AGES = [[0.9, 0.86, 0.78], [0.5, 0.44, 0.35], [0.72, 0.63, 0.5], [0.34, 0.3, 0.25], [0.46, 0.44, 0.41], [0.82, 0.74, 0.6], [0.6, 0.5, 0.36]], matAges = null;
+    function ages(g, n, base) { var nv = g.attributes.position.count / n, C = new Float32Array(g.attributes.position.count * 3); if (nv !== Math.floor(nv)) return base;
+      for (var k = 0; k < n; k++) { var h = Math.sin(k * 127.1 + 11.7) * 43758.5453; h -= Math.floor(h); var a = AGES[Math.floor(h * AGES.length)], v = 0.92 + 0.16 * (h * 37 % 1); for (var i = k * nv; i < (k + 1) * nv; i++) { C[i * 3] = a[0] * v; C[i * 3 + 1] = a[1] * v; C[i * 3 + 2] = a[2] * v; } }
+      g.setAttribute("color", new THREE.BufferAttribute(C, 3)); if (!matAges) { matAges = base.clone(); matAges.name = base.name; matAges.vertexColors = true; } return matAges; }
     function remplit(nom, plein) { if (BX.fait[nom]) return; var m = mobiles[nom], T = window.__table63; if (!m || !m.o || !T || T.etat !== "pret" || !T.boites || T.boites.length < 2) return;
       var t = mobiles.table && mobiles.table.o, b = t && t.getObjectByName("Table_carottes_boite_v63"); if (!b) return;
       var B = T.boites[plein ? 1 : 0], pris = triangles(b.geometry, B, plein); if (pris.length < 36) { BX.fait[nom] = "boite introuvable"; return; }
       var C = plein ? BX.RACK : BX.PALETTE, places = [], c, e;
       for (c = 0; c < C.colonnes; c++) for (e = 0; e < C.etages; e++) places.push(plein ? [(c - 2) * C.pas, C.tole + e * C.haut, C.decalage[c]] : [(c - 2) * C.pas, C.dessus + e * 0.066, C.decalage[(c + e) % 5]]);
-      var r = copie(b.geometry, pris, places), me = new THREE.Mesh(r.g, b.material); me.name = plein ? "Rack_core_boites_table" : "Palette_boites_table"; me.castShadow = true; me.receiveShadow = true;
+      var r = copie(b.geometry, pris, places), me = new THREE.Mesh(r.g, ages(r.g, places.length, b.material)); me.name = plein ? "Rack_core_boites_table" : "Palette_boites_table"; me.castShadow = true; me.receiveShadow = true;
       m.o.add(me); m.o.updateMatrixWorld(true); if (m.boite && m.boite.b) m.boite.b.setFromObject(m.o);
       try { I.collisions(m.o, false); I.collisions(m.o, true); } catch (x) {}
       BX.fait[nom] = { boites: places.length, triangles: r.g.index.count / 3, boite: r.dims }; }
