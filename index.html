@@ -24098,6 +24098,7 @@
     #inv-bois .inv-etat { min-height: 2.4em; margin: 0 0 1px; }
     #inv-bois .inv-ligne { font-size: 13px; grid-template-columns: 14px 36px 1fr 46px; gap: 4px; margin-top: 2px; white-space: nowrap; } #inv-bois .inv-ico.p38 { width: 14px; height: 6px; } #inv-bois .inv-ico.p66 { width: 9px; height: 9px; }
     #inv-bois .inv-regle { display: none; } }
+  @media (max-height: 500px) and (max-width: 640px) { #inv-bois .inv-pile { display: none; } }   /* petit telephone couche : la bande couvrait la fiche ; il reste le total */
   @media (max-height: 500px) and (min-width: 641px) { #inv-bois { top: calc(102px + env(safe-area-inset-top, 0px)); right: auto; width: calc(100vw - min(360px, 44vw) - 48px); max-width: 380px; box-sizing: border-box; } }
 </style>
 <script>
@@ -24135,7 +24136,7 @@
       total(TOT); return; }
     el.hidden = true; } catch (e) { el.hidden = true; } }
   var vu = null;
-  function cale() { var tel = window.innerWidth <= 560, t = "";
+  function cale() { var tel = window.innerWidth <= (window.innerHeight <= 500 ? 640 : 560), t = "";
     if (tel && !el.hidden) { var hd = document.getElementById("haut-droit"), b = hd && hd.getBoundingClientRect(); if (b && b.height) t = Math.round(b.bottom + 6) + "px"; }
     if (el.style.top !== t) el.style.top = t;
     if (vu !== el.hidden) { vu = el.hidden; var T = window.__texte96; if (T && T.place) setTimeout(T.place, 0); } }
