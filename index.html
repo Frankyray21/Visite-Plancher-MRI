@@ -176,7 +176,7 @@
   #accueil .acc-but { flex: none; margin: 0; padding: 0 max(20px, env(safe-area-inset-right, 0px)) 12px max(20px, env(safe-area-inset-left, 0px)); color: #c5ccd2; font-size: 15px; line-height: 1.35; text-wrap: pretty; }
   #accueil .acc-but b { color: var(--texte); font-weight: 600; }
   #accueil:has(#acc-choix-depart[hidden]) .acc-but { display: none; }
-  @media (max-width: 640px) { #accueil .acc-but { font-size: 14px; } }
+  @media (max-width: 640px) { #accueil .acc-but { font-size: 14px; padding-bottom: 8px; } }   /* 360×640 : quatre lignes au plus, « Commencer » reste entier */
   @media (max-height: 500px) and (min-width: 641px) { #accueil .acc-but { font-size: 13px; line-height: 1.3; padding-bottom: 8px; } #accueil.acc-inst .acc-but { padding-right: 118px; }   /* sous la pastille « Installer » */
     #accueil .acc-img { min-height: 56px; } #accueil .acc-choix { flex: 1 0 auto; } }   /* comme en debout (v238) : les cartes gardent la hauteur de leur texte et la page defile ; la rangee de la video se posait dessus */
   @media (prefers-reduced-motion: reduce) { #accueil .acc-carte { animation: none; } #accueil .acc-img, #accueil .acc-barre i { transition: none; } #accueil .acc-carte:hover .acc-img { transform: none; } }
@@ -376,7 +376,7 @@
     <p class="acc-question">Par où veux-tu commencer?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
   </div>
-  <p class="acc-but">Tu vas apprendre à monter le plancher d’une foreuse, puis à vérifier la place de travail avant de démarrer. <b>Première fois? 1.&nbsp;Regarde&nbsp;la&nbsp;vidéo. 2.&nbsp;Construis&nbsp;le&nbsp;plancher. 3.&nbsp;Entre dans la place de travail prête.</b></p>
+  <p class="acc-but">Tu vas apprendre à monter le plancher d’une foreuse, puis à vérifier la place de travail avant de démarrer. <b>Première fois? 1.&nbsp;Regarde la vidéo. 2.&nbsp;Construis le plancher. 3.&nbsp;Entre dans la place prête.</b></p>
   <div class="acc-choix" id="acc-choix-depart">
     <button type="button" class="acc-carte" id="acc-pret" data-mode="pret" aria-pressed="false">
       <span class="acc-img" aria-hidden="true"></span>
