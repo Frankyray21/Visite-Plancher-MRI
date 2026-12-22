@@ -426,7 +426,7 @@
   (function () { var pl = null, t = null, P = { pertes: 0, reprises: 0 }; try { window.__perte3d = P; } catch (e) {}
     function montrePlaque() { if (!pl) { pl = document.createElement("div"); pl.id = "perte3d"; pl.setAttribute("role", "alert");
         pl.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:90;box-sizing:border-box;width:min(420px,calc(100vw - 32px));padding:18px 20px;border-radius:12px;border:2px solid #f2b705;background:#14171a;color:#e9edf0;font:500 16px/1.4 var(--f-texte,system-ui),sans-serif;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.7)";
-        pl.innerHTML = '<b style="display:block;margin-bottom:6px;font-size:19px">L’affichage 3D s’est arrêté</b>L’appareil a manqué de mémoire ou sort de veille. Recharge la page pour continuer ; la partie en cours recommence.<button type="button" style="display:block;width:100%;min-height:48px;margin:14px 0 0;border:0;border-radius:999px;background:#f2b705;color:#14171a;font:700 16px/1 var(--f-texte,system-ui),sans-serif;cursor:pointer">Recharger</button>';
+        pl.innerHTML = '<b style="display:block;margin-bottom:6px;font-size:19px">L’affichage 3D s’est arrêté</b>L’appareil a manqué de mémoire ou sort de veille. Recharge la page pour continuer : ce que tu as rempli est gardé.<button type="button" style="display:block;width:100%;min-height:48px;margin:14px 0 0;border:0;border-radius:999px;background:#f2b705;color:#14171a;font:700 16px/1 var(--f-texte,system-ui),sans-serif;cursor:pointer">Recharger</button>';
         ["pointerdown", "touchstart", "click"].forEach(function (n) { pl.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: n !== "click" }); });
         pl.querySelector("button").addEventListener("click", function () { try { if (ACC.mode === "pret" && FOREUSE.type) window.sessionStorage.setItem("visite-foreuse", FOREUSE.type + "-pret"); } catch (e) {} window.location.reload(); });
         document.body.appendChild(pl); } pl.hidden = false; pl.style.display = ""; }
@@ -24380,6 +24380,9 @@
   if (!K.ACTIF) return;
   var CARTE = ["remplie", "heure", "rep", "txt", "plan", "nom", "tache", "endroit", "initiales", "heureP", "ch", "cb"],
     FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false;
+  // app Android : la page tuee faute de memoire perd son sessionStorage avec elle ; l'app garde la partie en memoire (MainActivity.java, Partie)
+  var A0 = window.VisitePartie, S0 = A0 && A0.lit && A0.garde ? { getItem: function (c) { return A0.lit(c) || null; }, setItem: function (c, v) { A0.garde(c, v); }, removeItem: function (c) { A0.garde(c, null); } } : null;
+  function stock() { return S0 || sessionStorage; }
   function prend(o, L) { var r = {}; L.forEach(function (c) { r[c] = o[c]; }); return r; }
   function rend(o, L, v) { if (o && o.ACTIF && v) L.forEach(function (c) { if (v[c] !== undefined && v[c] !== null && typeof v[c] === typeof o[c]) o[c] = v[c]; }); }
   function etat() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, C = I.carteRemplir, F = I.ficheInspection, S = I.inspectionSSE, R = I.ronde, o = {};
@@ -24392,7 +24395,7 @@
     return o; }
   function plein(o) { return !!o && Object.keys(o).some(function (k) { return !!o[k]; }); }
   function reprend() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, S = I.inspectionSSE, R = I.ronde, g = null, L = []; dernier = JSON.stringify(etat());
-    try { g = JSON.parse(sessionStorage.getItem(K.CLE + T0) || "null"); } catch (e) {}
+    try { g = JSON.parse(stock().getItem(K.CLE + T0) || "null"); } catch (e) {}
     if (!g || !g.e || !(Date.now() - g.q < K.HEURES * 3600000)) return L; var e = g.e;
     rend(I.carteRemplir, CARTE, e.carte); rend(I.ficheInspection, FICHE, e.fiche); rend(S, SSE, e.sse); if (S && S.jeu && e.jeu) S.jeu.dernier = e.jeu;
     if (R && R.ACTIF && e.ronde) { R.vus = e.ronde.vus || {}; reprendRonde = !!e.ronde.actif; }
@@ -24405,8 +24408,8 @@
   function annonce(L) { var A = window.__accueil, I = window.__inter71; if (!A || A.ouvert || !A.entrees) { setTimeout(function () { annonce(L); }, 500); return; }
     if (reprendRonde && I.ronde && !I.ronde.actif) try { I.ronde.demarre(); } catch (e) { K.erreur = String(e); }
     if (L.length) I.message("Repris où tu étais : " + L.join(", ") + ". Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie ».", 9000); }
-  K.garde = function () { if (!T0 || K.fini) return; try { var e = etat(), s = JSON.stringify(e); if (s === dernier) return; sessionStorage.setItem(K.CLE + T0, JSON.stringify({ q: Date.now(), e: e })); dernier = s; } catch (x) { K.erreur = String(x && x.message || x); } };
-  K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { sessionStorage.removeItem(K.CLE + t); }); } catch (e) {} };
+  K.garde = function () { if (!T0 || K.fini) return; try { var e = etat(), s = JSON.stringify(e); if (s === dernier) return; stock().setItem(K.CLE + T0, JSON.stringify({ q: Date.now(), e: e })); dernier = s; } catch (x) { K.erreur = String(x && x.message || x); } };
+  K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { stock().removeItem(K.CLE + t); }); } catch (e) {} };
   (function attend() { var F = window.__foreuse, I = window.__inter71; if (!F || !F.type || !I || !I.carteRemplir) { setTimeout(attend, 300); return; }   // la foreuse est fixee au choix de la premiere page
     try { T0 = F.type; annonce(reprend()); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
     setInterval(K.garde, 3000); window.addEventListener("pagehide", K.garde); document.addEventListener("visibilitychange", function () { if (document.hidden) K.garde(); }); })();
