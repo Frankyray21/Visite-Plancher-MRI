@@ -14,15 +14,19 @@ const cible = (attributs) => { const t = Object.assign(element(), { getAttribute
 const envoie = (el, type, c) => el.ecouteurs[type].forEach((f) => f(evenement(c)));
 
 function monde(type) {
-  const M = { crees: [], messages: [], attente: [], minuteries: [], zones: [], scene: new THREE.Scene(), FOREUSE: { type: null, TYPES: {}, quand: (f) => M.attente.push(f) } };
+  const M = { crees: [], messages: [], attente: [], minuteries: [], zones: [], images: [], maintenant: 1e6, scene: new THREE.Scene(), FOREUSE: { type: null, TYPES: {}, quand: (f) => M.attente.push(f) } };
   M.document = { createElement: () => { const e = element(); M.crees.push(e); return e; }, head: element(), body: element(), documentElement: element(), activeElement: null, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
-  M.I = { ACTIF: true, etat: {}, partage: { groupeMarche: false }, inspectionSSE: {}, zones: M.zones, zone: (z) => { M.zones.push(z); return z; }, anime() {}, prepare() {}, vu: () => true, message: (t) => M.messages.push(t) };
+  M.I = { ACTIF: true, etat: {}, partage: { groupeMarche: false }, inspectionSSE: {}, zones: M.zones, zone: (z) => { M.zones.push(z); return z; }, anime: (f) => { M.images.push(f); }, prepare() {}, vu: () => true, message: (t) => M.messages.push(t) };
   M.window = { __inter71: M.I, innerWidth: 900, innerHeight: 700, matchMedia: () => ({ matches: false }) };
-  M.joue = (nom) => { const E = { window: M.window, document: M.document, THREE, scene: M.scene, FOREUSE: M.FOREUSE, mobiles: {}, foreuse: null, renderer: null, etat: { x: 0, z: 0 }, cam: new THREE.PerspectiveCamera(), etape: 18, typo: (t) => t,
-      innerWidth: 900, innerHeight: 700, matchMedia: M.window.matchMedia, localStorage: { getItem: () => null, setItem() {} }, setTimeout: (f) => { M.minuteries.push(f); }, setInterval() {}, performance: { now: () => 1e6 }, fetch: () => new Promise(() => {}) };
+  M.joue = (nom, plus) => { const E = { window: M.window, document: M.document, THREE, scene: M.scene, FOREUSE: M.FOREUSE, mobiles: {}, foreuse: null, renderer: null, etat: { x: 0, z: 0 }, cam: new THREE.PerspectiveCamera(), etape: 18, typo: (t) => t,
+      innerWidth: 900, innerHeight: 700, matchMedia: M.window.matchMedia, localStorage: { getItem: () => null, setItem() {} }, setTimeout: (f) => { M.minuteries.push(f); }, setInterval() {}, performance: { now: () => M.maintenant }, fetch: () => new Promise(() => {}), ...plus };
     new Function(...Object.keys(E), leModule(nom))(...Object.values(E)); };
   M.choisit = () => { M.FOREUSE.type = type; M.attente.forEach((f) => f()); };
   return M; }
+
+// pièces que la ronde va voir
+function poseRonde(M, type) { ['Coupleur_600V', 'Piece_tubeEau', 'Poste_secours_15', 'Piece_trousseZenith', 'Piece_bacHuile', 'Poste_secours_4', 'SM_Porte_Battant', 'Rack_tiges'].concat(type === 'stm' ? ['Groupe_hydraulique', 'Graisseur_F_0_fixe', 'Graisseur_C_0_fixe', 'Graisseur_D_0_fixe'] : ['Groupe_DR1500U'])
+  .forEach((nom, k) => { const o = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial()); o.name = nom; o.position.x = k; M.scene.add(o); }); }
 
 for (const type of ['stm', 'dr']) {
   test(`fiche d'inspection : remplie et signée avec ses boutons (${type})`, () => {
@@ -36,9 +40,7 @@ for (const type of ['stm', 'dr']) {
     assert.equal(Object.keys(F.t).length, n('av') + n('ap')); assert.equal(F.signee, true); });
 
   test(`ronde d'entretien : se termine, et demande si un item rouge est conforme (${type})`, () => {
-    const M = monde(type), t = {}, rouges = [4, 11, 21, 22];
-    ['Coupleur_600V', 'Piece_tubeEau', 'Poste_secours_15', 'Piece_trousseZenith', 'Piece_bacHuile', 'Poste_secours_4', 'SM_Porte_Battant', 'Rack_tiges'].concat(type === 'stm' ? ['Groupe_hydraulique', 'Graisseur_F_0_fixe', 'Graisseur_C_0_fixe', 'Graisseur_D_0_fixe'] : ['Groupe_DR1500U'])
-      .forEach((nom, k) => { const o = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial()); o.name = nom; o.position.x = k; M.scene.add(o); });
+    const M = monde(type), t = {}, rouges = [4, 11, 21, 22]; poseRonde(M, type);
     const liste = (nb, r) => Array.from({ length: nb }, (_, k) => ({ n: k + 1, q: 'item ' + (k + 1), r: r.includes(k + 1) ? 1 : 0 }));
     M.I.ficheInspection = { ACTIF: true, ouvert: false, t, SECTIONS: [{ id: 'av', L: liste(25, rouges) }, { id: 'ap', L: liste(10, []) }], ouvre() {}, ferme() {}, coche(s, n) { const v = t[s + n]; if (!v) t[s + n] = 'c'; else if (v === 'c') t[s + n] = 'x'; else delete t[s + n]; } };
     M.joue('inter_ronde_entretien_v218.js'); M.choisit(); const K = M.window.__ronde, question = () => M.crees.find((e) => e.id === 'ronde-q'), repond = (v) => envoie(question(), 'click', cible({ 'data-v': v }));
@@ -64,6 +66,15 @@ test('poste de secours : chaque rangée des cartons d’inspection porte une dat
     stylo(x, 0, 0, 1, n, n, 7 + n); assert.ok(P.every(([u, v]) => u > 0 && u < 1 && v > 0 && v < n), 'écrit hors de la grille');
     for (let i = 0; i < n; i++) [[0, 0.3], [0.3, 0.65], [0.65, 1]].forEach(([a, b], k) => assert.ok(P.some(([u, v]) => u > a && u < b && v > i && v < i + 1), `carton de ${n} rangées : rangée ${i + 1}, colonne ${k + 1} vide`)); }
   assert.match(HTML, /\["jaune", [^\n]*, 12\], \["bleue", [^\n]*, 5\]\]\.forEach[\s\S]{0,1200}? stylo\(x, X \+ w \* G\[0\]/, 'les cartons ne passent plus par stylo()'); });
+
+test('barricade : les deux feux battent, rouge vif puis éteint, une fois par seconde environ, chacun à son rythme', () => {
+  const M = monde('stm'), piece = (nom, pere, mat) => { const o = mat ? new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), mat) : new THREE.Group(); o.name = nom; pere.add(o); return o; }, lentille = new THREE.MeshStandardMaterial({ name: 'lampRed' });
+  const b = piece('Entree_s00_001', M.scene), L = [['Entree_s00_020', 'Entree_s00_023'], ['Entree_s00_026', 'Entree_s00_029']].map(([boitier, feu]) => piece(feu, piece(boitier, b), lentille)); M.joue('inter_ruban_v151.js'); for (let i = 0; i < 60; i++) M.images.forEach((f) => f(0.016));
+  assert.equal(M.I.ruban.feux, 2); assert.notEqual(L[0].material, L[1].material, 'une seule matière : les deux feux battraient ensemble'); let ensemble = 0;
+  const vif = (o) => { o.onBeforeRender(); return o.material.emissive.r * o.material.emissiveIntensity; }, S = [[], []]; for (let ms = 0; ms < 60000; ms += 50) { M.maintenant = 1e6 + ms; const [u, v] = L.map(vif); S[0].push(u); S[1].push(v); ensemble += (u > 0) === (v > 0); }
+  for (const s of S) { assert.ok(Math.min(...s) === 0 && Math.max(...s) > 1, 'jamais éteint, ou pas rouge vif'); const n = s.filter((v, i) => i && v > 0 && !s[i - 1]).length; assert.ok(n >= 40 && n <= 60, `${n} éclats par minute`); }
+  assert.ok(ensemble > 200 && ensemble < 1000, 'les deux feux battent au même rythme');
+  const e = ERREURS.find((x) => x.id === 'lampes'); assert.deepEqual(e.cache, L.map((o) => o.parent.name), 'l’erreur « lampes » n’enlève plus les deux feux'); });
 
 test('affiche de la porte : se touche, s’ouvre avec ses deux règles et se ferme ; « À retenir » les reprend', () => {
   const M = monde('stm'), prets = []; M.I.prepare = (f) => prets.push(f); globalThis.AFFICHE_V169 = { LISTE: [{ nom: 'Affiche_Important_Interverrouillage', L: 0.216, H: 0.299, COULEUR: 'data:,' }] }; M.joue('inter_affiche_porte.js'); const K = M.window.__affichePorte, el = M.crees.find((e) => e.id === 'affiche-porte');

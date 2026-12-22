@@ -20102,7 +20102,13 @@
     var n = 0;
     I.anime(function () { if (K.fait || (++n % 20)) return; try { var o = scene.getObjectByName(K.NOM); if (!o || !o.parent) return;
         o.updateMatrixWorld(true); var w = o.getWorldPosition(new THREE.Vector3()); K.x0 = +w.x.toFixed(3); w.x += K.DX; o.parent.worldToLocal(w); o.position.copy(w); o.updateMatrixWorld(true);
-        K.fait = true; I.etat.ruban = "recule de " + K.DX + " m"; try { affiches(o); } catch (e) { K.erreurAffiches = String(e && e.message || e); } } catch (e) { K.erreur = String(e && e.message || e); I.etat.ruban = "erreur"; K.fait = true; } });
+        K.fait = true; I.etat.ruban = "recule de " + K.DX + " m"; try { affiches(o); } catch (e) { K.erreurAffiches = String(e && e.message || e); } try { feux(o); } catch (e) { K.erreurFeux = String(e && e.message || e); } } catch (e) { K.erreur = String(e && e.message || e); I.etat.ruban = "erreur"; K.fait = true; } });
+    // VI-A15 : les deux feux de la barricade (lentilles « lampRed ») battent : rouge vif, eteint, un peu moins d'une fois par seconde, chacun a son rythme. Fixes, ils donnaient
+    // raison a qui signalait la barricade (« deux lumieres clignotantes », item 2 du formulaire). Calcul au moment du dessin (onBeforeRender) : rien hors du champ, et ces deux
+    // pieces restent hors des lots de la zone « perf ». Une matiere par feu : r128 ne relit une matiere que si elle change d'une piece a l'autre. Aucune lampe ajoutee.
+    K.FEUX = [["Entree_s00_023", 1150], ["Entree_s00_029", 1270]]; K.VIF = 1.6;   // ms par battement ; eclat (rouge franc avec les deux courbes de ton de la page)
+    function feux(racine) { K.feux = 0; K.FEUX.forEach(function (f, i) { var o = racine.getObjectByName(f[0]), m; if (!o || !o.isMesh || !o.material.emissive) return; if (i) { o.material = o.material.clone(); delete o.material.userData.lumVu; }
+        o.onBeforeRender = function () { var vif = performance.now() % f[1] < f[1] / 2; m = o.material; m.emissive.setRGB(vif ? 1 : 0, 0, 0); m.emissiveIntensity = K.VIF; }; K.feux++; }); }
     // v153 (utilisateur, photo de la barricade d'une vraie place de travail : « ajoute ecriture sur le ruban a l'entree place de travail ») : affiches
     // jaunes a lettres noires et bande blanche reflechissante, des deux cotes (lues du chantier et de la sortie) : le grand panneau du milieu
     // (Entree_s00_015, 66 x 92 cm ; v154 : face cote sortie seulement) = « PERSONNE AUTORISEE SEULEMENT » ; le fanion voisin (Entree_s00_013, 56 x 28 cm) = « DEFENSE DE FUMER / NO SMOKING ».
