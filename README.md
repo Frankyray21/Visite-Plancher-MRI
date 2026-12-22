@@ -234,7 +234,8 @@ graine fixe). Il note aussi le budget de rendu (appels de dessin, triangles, tex
 Captures, différences en rouge et `rapport.json` dans `tests/resultats/` (non versionné). Idées reprises de
 [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) (MIT).
 
-Sans navigateur, en quelques secondes : `node --test tests/sw-meme-version.test.cjs tests/hors-ligne.test.cjs` et `node tests/empreintes.mjs`.
+Sans navigateur, en quelques secondes : `node --test tests/sw-meme-version.test.cjs tests/hors-ligne.test.cjs
+tests/papiers.test.cjs` (cache, fichiers servis, fiche et ronde des deux foreuses) et `node tests/empreintes.mjs`.
 
 ## Crédits et licences
 
