@@ -11505,7 +11505,9 @@
       PN.querySelector("#a147l").innerHTML = R.map(function (r) { return '<li style="display:flex;gap:6px;margin:3px 0"><span style="color:' + (r[0] ? "#5bd26a" : "#ff5a4a") + ';font-weight:800">' + (r[0] ? "✓" : "✗") + "</span><span>" + r[1] + "</span></li>"; }).join(""); }
     // place : sous les boutons du haut, au-dessus de la fiche ; liste des regles repliee d abord au telephone
     function place() { if (!PN) return; var h = document.getElementById("haut-droit"), y = 104; try { var b = h && h.getBoundingClientRect(); if (b && b.height && innerWidth < 760) y = Math.round(b.bottom + 8); } catch (e) {}
-      PN.style.top = y + "px"; var f = null; try { f = document.querySelector("#etape, #panneau, .fiche, #fiche"); } catch (e) {} var bas = innerHeight - 12; if (f && f.offsetParent) bas = Math.min(bas, f.getBoundingClientRect().top - 8); PN.style.maxHeight = Math.max(120, bas - y) + "px"; }
+      PN.style.top = y + "px"; var bas = innerHeight - 12, droite = 12 + Math.min(370, innerWidth - 24);   // ce qui est vraiment dessous : la fiche, ou son bouton « Fiche de l'etape » (il se lisait au travers des regles)
+      ["fiche", "pratique", "rack-fiche", "btn-fiche-ouvrir"].forEach(function (id) { var f = document.getElementById(id), q = f && f.getBoundingClientRect(); if (q && q.height && q.left < droite + 4) bas = Math.min(bas, q.top - 8); });
+       PN.style.maxHeight = Math.max(120, bas - y) + "px"; }
     function trancheDe(a) { for (var i = 0; i < K.TRANCHES.length; i++) { var t = K.TRANCHES[i]; if (a >= t.de && (a < t.a || (i === K.TRANCHES.length - 1 && a <= t.a))) return t; } return K.TRANCHES[0]; }
     function regle(a) { a = Math.max(K.MIN, Math.min(K.MAX, Math.round(a))); applique(a); var t = (a > -5 && a < 5) ? K.TRANCHES[1] : trancheDe(a); if (t !== K.tranche) { K.tranche = t; construit(t); } if (G && K.plancher) G.position.x = cibleX(t) - K.plancher.bx0; caleBientot(); majPanneau(); }
     // ------------------------------------------------------------ ecran
@@ -12517,7 +12519,7 @@
     //  etroit), jamais sur la fiche d'etape ni sur les credits ; moins de V.QUAI_MIN px de libre : la liste se cache (la feuille de la porte reste).
     function boiteVue(id) { var el = document.getElementById(id); if (!el || !el.getClientRects().length) return null; var cs = window.getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none") return null; var q = el.getBoundingClientRect(); return q.width > 0 && q.height > 0 ? q : null; }
     function limites(q) { var H = I.hud; if (!H) return; if (!q) { if (V.limites) { V.limites = null; H.LIMITES = null; } return; } V.limites = q; H.LIMITES = q; }
-    function placeQuai() { var W = window.innerWidth, Hh = window.innerHeight, etroit = W < 700, s = tir.style, bas = Hh - 10, cr = boiteVue("credits-mouvement"), fi = boiteVue("fiche"); if (cr) bas = Math.min(bas, Math.round(cr.top - 6));
+    function placeQuai() { var W = window.innerWidth, Hh = window.innerHeight, etroit = W < 700, s = tir.style, bas = Hh - 10, cr = boiteVue("credits-mouvement"), fi = boiteVue("fiche") || boiteVue("pratique") || boiteVue("rack-fiche") || boiteVue("btn-fiche-ouvrir"); if (cr) bas = Math.min(bas, Math.round(cr.top - 6));   // ce qui tient la place de la fiche : le bouton « Fiche de l'etape » se lisait au travers des lignes
       var x0 = etroit ? 8 : W - 12 - 270, x1 = etroit ? W - 8 : W - 12, top = 12;
       ["haut-droit", "haut-gauche"].forEach(function (id) { var q = boiteVue(id); if (q && q.right > x0 && q.left < x1 && q.top < Hh * 0.4) top = Math.max(top, Math.round(q.bottom + 8)); });
       if (fi && fi.right > x0 - 8 && fi.left < x1 + 8 && fi.bottom > top + 40) bas = Math.min(bas, Math.round(fi.top - 8));
@@ -12720,7 +12722,9 @@
       // ecran tenu : la portee de la main se compte depuis le visiteur, reste a sa place ; la lampe du casque baisse un peu plus
       if (f !== focusVu) { focusVu = f; lampe(f); if (f) { V.portee0 = I.PORTEE; I.PORTEE = Math.max(I.PORTEE, V.PORTEE_VUE); } else if (V.portee0) { I.PORTEE = V.portee0; V.portee0 = 0; } }
       // (version 100) liste a quai : coffre ouvert, hors de son ecran ; pas pendant un examen fait ailleurs (la piece du coffre qui retourne a sa place ne compte pas)
-      var exQ = !!(I.examen && I.examen.actif), qu = !!V.QUAI && !!V.ouvert && !V.ecran && !V.pause && !!(V.PANNEAU && K) && V.STYLE === "verre" && (!exQ || !!V.voit); if (qu !== !!V.quai) metQuai(qu);
+      // outil en main ou vol d'oiseau : la liste laisse la place a leurs boutons (Arroser, Ranger, hauteur), puis revient
+      var outil = window.__ranger229, libre = !(outil && outil.tenu && outil.tenu()) && !document.body.classList.contains("vol201");
+      var exQ = !!(I.examen && I.examen.actif), qu = libre && !!V.QUAI && !!V.ouvert && !V.ecran && !V.pause && !!(V.PANNEAU && K) && V.STYLE === "verre" && (!exQ || !!V.voit); if (qu !== !!V.quai) metQuai(qu);
       if (!(V.ecran || V.quai) || !barre || !(V.PANNEAU && K)) return;
       if (n % 6 === 0 && signe() !== V.signature) rend();
       if (V.STYLE === "etiquettes" && n % 3 === 0) placeEtiq();
