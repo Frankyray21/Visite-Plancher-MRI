@@ -17782,6 +17782,7 @@
       "#guide252 .g-x{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(14,16,20,.62);color:#fff;font:600 13px/1 var(--f-texte,system-ui),sans-serif;padding:9px 14px;cursor:pointer;box-shadow:none;text-transform:none;letter-spacing:0}",
       "html.insp252 #guide252,html.carte192 #guide252,html.fiche199 #guide252{visibility:hidden}",
       "html.insp252 #inter-aide,html.carte192 #inter-aide,html.fiche199 #inter-aide{z-index:66!important}",   // les messages se lisent par-dessus le formulaire ouvert (ils partaient derriere)
+      "html:is(.insp252,.carte192,.fiche199) body #inter-aide#inter-aide{background:#14171b!important;color:#fff!important}",   // fond plein : le texte du formulaire se voyait au travers
       "@media (max-width:699px){#guide252 .g-x{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;bottom:max(70px,calc(env(safe-area-inset-bottom) + 56px))}}"].join("\n");
     document.head.appendChild(st);
 
