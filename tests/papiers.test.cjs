@@ -57,3 +57,17 @@ test('ronde : « quoi regarder » reprend les mots de sa source', () => {
   const nu = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // le formulaire écrit « accéssibles »
   const source = (id) => (/^r\d/.test(id) ? support[+id.slice(1)].text : JSON.parse('"' + new RegExp('\\{ id: "' + id + '",[^\\n]*? q: "((?:[^"\\\\]|\\\\.)*)"').exec(HTML)[1] + '"'));
   for (const [k, [phrase, ids]] of Object.entries(V)) { if (/STM-1500/.test(ids)) continue; const textes = nu(ids.split(' ').map(source).join(' ')); for (const mot of nu(phrase).split(/[^a-z0-9]+/).filter((m) => m.length > 3)) assert.ok(textes.includes(mot.slice(0, 5)), `item ${k} : « ${mot} » absent de « ${textes} »`); } });
+
+// pied d'un papier : ce qu'il dit de faire ensuite
+function pied(M) { const R = {}, cree = M.document.createElement; M.document.createElement = () => { const e = cree(); e.querySelector = (s) => (R[s] = R[s] || element()); return e; };
+  return () => { const r = R['[data-r="reste"]']; return (r.innerHTML || r.textContent).replace(/<[^>]+>/g, ''); }; }
+
+test('carte signée : « tu peux démarrer le groupe » seulement si le bouton vert accepte', () => {
+  for (const [type, fiche, marche, attendu] of [['stm', '', false, /Tu peux démarrer le groupe/], ['stm', '', true, /^Carte signée à \d\d h \d\d\.$/], ['stm', 'avant', false, /Fais maintenant les vérifications avant démarrage.*, puis démarre le groupe/],
+    ['stm', 'rouge', false, /non conforme : arrêt des travaux et appel au superviseur/], ['dr', '', false, /^Carte signée à \d\d h \d\d\.$/], ['dr', 'avant', false, /Fais maintenant les vérifications avant démarrage[^,]*$/]]) {
+    const M = monde(type), lit = pied(M); M.I.partage.groupeMarche = marche; M.I.ficheInspection = { ACTIF: true, bloque: () => fiche }; M.joue('inter_carte_remplir_v193.js'); M.choisit(); const C = M.I.carteRemplir;
+    C.ouvre(); C.essai(null, true); assert.equal(C.remplie, true); assert.match(lit(), attendu, type + ' ' + fiche); if (fiche) assert.doesNotMatch(lit(), /tu peux démarrer/i); } });
+
+test('fiche d’inspection : « tu peux démarrer le groupe » seulement si la carte est signée', () => {
+  for (const signee of [false, true]) { const M = monde('stm'), lit = pied(M); M.I.carteRemplir = { ACTIF: true, bloque: () => !signee }; M.joue('inter_fiche_inspection_v199.js'); M.choisit(); const F = M.window.__ficheInspection; F.ouvre();
+    for (let k = 1; k <= 25; k++) F.coche('av', k); assert.match(lit(), signee ? /tu peux démarrer le groupe/ : /signe d'abord la carte de travail/i); if (!signee) assert.doesNotMatch(lit(), /tu peux démarrer/i); } });

@@ -17191,9 +17191,14 @@
         .catch(function (e) { K.chargement = false; K.erreur = String(e && e.message || e); var a = el.querySelector(".c-attente"); if (a) a.textContent = "Carte introuvable (" + K.erreur + ")."; }); }
     K.FICHIER = "carte_p02.txt";
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'); if (!r || !b) return; var m = manque(), t = el.querySelector(".c-tard");
-      if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + (typeof FOREUSE !== "undefined" && FOREUSE.type === "dr" ? "." : " : tu peux démarrer le groupe.") + "</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
+      if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + "." + esc(suite()) + "</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
       r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie dans la section «\u00a0Planification\u00a0»." : "Tout est rempli : signe la carte.";
       b.textContent = "Signer la carte"; b.classList.toggle("ok", !m.length); if (t) t.hidden = false; }
+    // ce qui vient apres la signature, selon ce que le bouton vert accepte vraiment : il refuse aussi tant que les verifications avant demarrage de la fiche
+    // d'inspection (v199) ne sont pas faites (v211) ; le groupe de la DR1500-U n'a pas de bouton vert dans le jeu (v255). Dit au message et au pied de la carte
+    function suite() { var F = I.ficheInspection, rf = F && F.ACTIF && F.bloque ? F.bloque() : "", dr = typeof FOREUSE !== "undefined" && FOREUSE.type === "dr";
+      return rf === "avant" ? " Fais maintenant les vérifications avant démarrage de la fiche d'inspection (2e pochette)" + (dr ? "." : ", puis démarre le groupe (bouton vert).")
+        : rf === "rouge" ? " Un item rouge de la fiche d'inspection est non conforme : arrêt des travaux et appel au superviseur." : dr || I.partage.groupeMarche ? "" : " Tu peux démarrer le groupe hydraulique (bouton vert)."; }
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
     function resigner() { if (!K.remplie) return; K.remplie = false; K.heure = ""; var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = ""; }   // carte modifiee : a resigner
     function signe() { if (K.remplie) { ferme(); return; } var m = manque(); if (m.length && K.face === "ext") tourne("int");   /* v224 */
@@ -17201,11 +17206,7 @@
           var i = enListe() ? c.querySelector("input") : c.nextElementSibling; while (i && !(i.tagName === "INPUT")) { if (i.classList && i.classList.contains("c-rang")) { i = null; break; } i = i.nextElementSibling; } if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
       K.heure = hhmm(); K.remplie = true; K.bilan.signee = K.heure; try { localStorage.setItem("visite-carte-nom", K.nom.trim()); } catch (e) {}
       var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = K.heure; majPied();
-      setTimeout(function () { ferme(); // v211 : depuis la fiche d'inspection (v199), le groupe refuse aussi tant que les verifications avant demarrage ne sont pas faites : le message le dit
-        var F = I.ficheInspection, rf = F && F.ACTIF && F.bloque ? F.bloque() : "";
-        if (typeof FOREUSE !== "undefined" && FOREUSE.type === "dr") { I.message("Carte de travail signée à " + K.heure + "." + (rf === "avant" ? " Fais maintenant les vérifications avant démarrage de la fiche d'inspection (2e pochette)." : rf === "rouge" ? " Un item rouge de la fiche d'inspection est non conforme : arrêt des travaux et appel au superviseur." : ""), 5000); return; }   // v255 : le groupe de la DR1500-U n'a pas de bouton vert dans le jeu
-        I.message("Carte de travail signée à " + K.heure + (rf === "avant" ? ". Fais maintenant les vérifications avant démarrage de la fiche d'inspection (2e pochette), puis démarre le groupe (bouton vert)."
-          : rf === "rouge" ? ". Un item rouge de la fiche d'inspection est non conforme : arrêt des travaux et appel au superviseur." : ". Tu peux démarrer le groupe hydraulique (bouton vert)."), 5000); }, 900); }
+      setTimeout(function () { ferme(); I.message("Carte de travail signée à " + K.heure + "." + suite(), 5000); }, 900); }
     // le clavier, la souris et le toucher restent dans la carte (le visiteur ne marche pas pendant qu'il ecrit)
     ["pointerdown", "pointerup", "pointermove", "touchstart", "touchmove", "touchend", "wheel", "keydown", "click", "dblclick", "contextmenu"].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "keydown" && t !== "click" && t !== "contextmenu" }); });
     el.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); ferme(); } else if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
@@ -17389,7 +17390,7 @@
       if (R.length) { r.textContent = "Item rouge non conforme : arrêt des travaux et appel au superviseur."; b.classList.remove("ok"); return; }
       var av = restants("av").length;
       r.textContent = av ? "Avant démarrage : il reste " + av + (av > 1 ? " vérifications." : " vérification.") :
-        (!marche() && restants("ap").length) ? "Vérifications avant démarrage terminées : tu peux démarrer le groupe, puis faire les vérifications après démarrage." :
+        (!marche() && restants("ap").length) ? "Vérifications avant démarrage terminées" + (I.carteRemplir && I.carteRemplir.ACTIF && I.carteRemplir.bloque() ? ". Remplis et signe d'abord la carte de travail (1re pochette). Ensuite, démarre le groupe et fais les vérifications après démarrage." : " : tu peux démarrer le groupe, puis faire les vérifications après démarrage.") :
         m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + ")." : "Tout est rempli : signe la fiche.";
       b.classList.toggle("ok", !m.length); }
     function signe() { if (K.signee) { ferme(); return; } if (rougesX().length) { var rg = el.querySelector('[data-r="regle"]'); if (rg) { rg.scrollIntoView({ block: "center" }); rg.classList.remove("flash"); void rg.offsetWidth; rg.classList.add("flash"); } return; }
