@@ -243,7 +243,6 @@ Ajouts de la ronde 2 (même jour) :
 
 Ajouts de la ronde 3, écran et reprise (même jour) :
 
-- `I71.message` : un message court s'affiche tout de suite ; la bulle n'était revue qu'une image sur huit, et un appareil lent ne le montrait pas ;
 - dernier `<style>` de la page : téléphone couché (la fiche de l'étape reste sous les boutons du haut, ronde, SSE), place prête (les sept boutons
   sur une rangée dès 641 px), textes d'au moins 12 px, cibles d'au moins 44 px au doigt ; style de `patch_accueil_v123.js` : les deux cartes gardent leur hauteur au téléphone couché ;
 - `inter_plans_etapes_v156.js` (`poseCle`) : la bulle jaune à côté de la fiche (couché) ou sous « Vue guidée » (debout) ; module du téléphone (`range`) : marge comptée une seule fois ;
@@ -252,6 +251,30 @@ Ajouts de la ronde 3, écran et reprise (même jour) :
 - `inter_garde_partie.js`, `patch_accueil_v123.js` (`ACC.lieu`, `ACC.vers`), `inter_graissage_v189.js` (`K.faits`, `K.remet`) : la construction se reprend
   à l'étape où la personne était, les points graissés sont gardés ; `inter_pointage_v216.js` : « Nouvelle partie » en deux touchers, nom effacé ;
 - `sw.js` et le module hors ligne : mise à jour sur un appareil plein, copies en double rendues, et la page le dit.
+
+## Réalisme et détails (version 261, 22 décembre 2026)
+
+Un bloc de 33 modules ajouté juste avant `patch_version.js`, hors de la chaîne de construction : de la ligne `inter_realisme_v261.js` jusqu'à
+`patch_version.js`. À reporter tel quel dans la source avant la prochaine fabrication, sinon il disparaîtra.
+
+- `inter_realisme_v261.js` est le socle (`window.__real`) : matières communes, usure, pose des détails selon la distance, budget par image. Chaque
+  zone s'inscrit par `REAL.zone("nom", …)` : `eclairage`, `personnages`, `boyaux`, `carottes`, `cloture`, `coffre`, `console`, `contenants`,
+  `dr1500`, `eau`, `escalier`, `foreuse_mat`, `foreuse_tete`, `grillage`, `groupe`, `lampes`, `lunch`, `mains_outils`, `objets_photo`, `outils`,
+  `papiers`, `pile_bois`, `plancher`, `pompe`, `roc`, `secondaire`, `services`, `siege`, `sol`, `table`, `tiges`, et `perf` en dernier.
+- Règles suivies : d'après les photos et les manuels ; équipement en service, sale et usé, jamais rouillé ni défectueux (le jeu enseigne
+  l'inspection : un détail ne doit pas passer pour une anomalie) ; aucune poussière, aucun voile dans l'air ; boyaux hydrauliques noirs.
+- `perf` dessine la même image avec moins de travail (tri par nuanceur, pièces regroupées, ombres des objets immobiles gardées).
+  `__perf.actif = false` revient au dessin d'origine ; `__perf.erreurs` doit rester vide.
+- Diagnostic dans la console : `__real.bilan()` (temps et attentes par zone), `__real.erreurs`.
+
+Retouches faites en même temps dans des modules existants, à reporter aussi (chercher « v261 » dans la page) :
+
+- `matières` (listes de familles, `MT.balaye`), `patch_fluidite_v52.js` (`RETOUCHES_FOND` : le nuanceur d'une matière retouchée se prépare en
+  arrière-plan pendant que l'ancien reste affiché ; `sceneJumelle` : les ombres de contact ne changent plus le compte de lampes) ;
+- collisions (les détails `userData.real` n'en font pas partie), surbrillance de Déplacer et du pistolet (jamais sur une matière partagée) ;
+- rack à tiges (une tige est un morceau d'un seul tenant), pattes de la tour (acier terni), prises de la console et du groupe DR1500-U ;
+- messages du jeu (`I.message`) : affichés tout de suite. La bulle n'était relue que toutes les 8 images ; sur un appareil lent, un message de
+  4,5 secondes passait sans être vu.
 
 ## Vérifier
 
@@ -267,7 +290,8 @@ node tests/essai-visite.cjs                    # essai complet
 node tests/essai-visite.cjs --maj-references   # après un changement voulu de l'image
 ```
 
-Il ouvre l'accueil puis le jeu (Visite libre > STM-1500), et échoue si : une erreur JavaScript ou un fichier manque,
+Il ouvre l'accueil puis le jeu (Visite libre > STM-1500), dessin arrêté le temps que tout se charge et que les détails de réalisme soient
+posés, et échoue si : une erreur JavaScript ou un fichier manque, une zone de détails n'est pas posée ou signale une erreur,
 le canevas 3D est noir ou d'une seule couleur, un bouton visible est coupé par le bord de l'écran ou caché par un
 autre élément, si les formulaires ou le jeu « Trouve les erreurs », remplis et joués jusqu'au bilan (environ 15 s), ne répondent pas comme
 prévu, ou si l'image s'écarte de sa référence (`tests/references/`, caméra figée au point de départ, hasard à
