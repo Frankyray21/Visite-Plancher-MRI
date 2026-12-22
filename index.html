@@ -653,7 +653,9 @@
     function ficheVue(oui) { var f = $("fiche"), b = $(oui ? "btn-fiche-ouvrir" : "btn-fiche-masquer"); if (f && b && f.hidden === oui) b.click(); }
     function place(p) { etat.x = p.x; etat.z = p.z; etat.lacet = p.lacet; etat.tangage = -0.05; try { if (typeof capAvatar !== "undefined") capAvatar = p.lacet; } catch (e) {}
       try { if (COLLISIONS && COLLISIONS.pose) { var b = COLLISIONS.pose(p.x, p.z, SOL, "accueil"); if (b && !etat.haut) cam.position.y = b[2] + 1.62; } } catch (e) { ACC.erreur = "pose : " + String(e && e.message || e).slice(0, 200); } }
-    function ferme() { ACC.ouvert = false; el.hidden = true; if (minut) { clearInterval(minut); minut = null; } try { canvas.focus(); } catch (e) {} }
+    // ce qui est derriere la premiere page ne prend plus la selection au clavier (Tab passait d'abord par six boutons du jeu, caches)
+    function derriere(oui) { ["haut-gauche", "haut-droit", "bas", "ronde213", "jeu253"].forEach(function (id) { var d = $(id); if (d) d.inert = oui; }); }
+    function ferme() { ACC.ouvert = false; el.hidden = true; derriere(false); if (minut) { clearInterval(minut); minut = null; } try { canvas.focus(); } catch (e) {} }
     function entre(mode) { ACC.mode = mode; ACC.choix = null; ACC.entrees++; ACC.avance = null; tFor = tCalme = 0; ferme();
       try { if (mode === "pret") { if (etape !== 18) montre(18, false); depart(); if (ACC.PRET) place(ACC.PRET); ficheVue(false); }
         else { if (ACC.entrees > 1 || etape !== 0) { depart(); montre(0, false); } ficheVue(true); } } catch (e) { ACC.erreur = String(e && e.stack || e).slice(0, 400); }
@@ -687,7 +689,7 @@
     function choisit(mode) { if (!cartes[mode] || !ACC.ouvert) return;
       if (mode === "pret" && ACC.ecran !== "foreuse") { ecran("foreuse"); return; }
       if (mode === "construire") FOREUSE.fixe(FOREUSE.memo || "stm"); ACC.choix = mode; foreuseRatee = false; tFor = tCalme = 0; if (mode === "pret" && !foreuse) { try { chargeForeuse(false); } catch (e) {} } maj(); }
-    function ouvre(premier) { ACC.ouvert = true; ACC.choix = null; ACC.avance = null; el.hidden = false; ecran("depart", true); if (bRetour) bRetour.hidden = ACC.entrees < 1; maj(); if (!minut) minut = setInterval(maj, 120); if (premier !== true) { try { cartes[ACC.mode || "pret"].focus({ preventScroll: true }); } catch (e) {} } }
+    function ouvre(premier) { ACC.ouvert = true; ACC.choix = null; ACC.avance = null; el.hidden = false; derriere(true); ecran("depart", true); if (bRetour) bRetour.hidden = ACC.entrees < 1; maj(); if (!minut) minut = setInterval(maj, 120); if (premier !== true) { try { cartes[ACC.mode || "pret"].focus({ preventScroll: true }); } catch (e) {} } }
     ACC.ecranForeuse = function () { ecran("foreuse"); }; ACC.choisitForeuse = choisitForeuse;
     ACC.ouvre = ouvre; ACC.annule = annule; ACC.ferme = ferme; ACC.choisit = choisit; ACC.entre = entre; ACC.maj = maj;
     cartes.pret.addEventListener("click", function () { choisit("pret"); }); cartes.construire.addEventListener("click", function () { choisit("construire"); });
