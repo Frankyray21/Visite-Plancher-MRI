@@ -24249,6 +24249,7 @@
         h += '<div class="bl-l ' + g.niv + '"><i class="bl-ic">' + IC[g.niv] + '</i><div class="bl-tx"><b>' + esc(g.titre) + '</b>' + (g.n > 1 ? '<span class="bl-n">× ' + g.n + '</span>' : "") +
           (g.details.length ? '<small>' + esc(g.details.join(/\.$/.test(g.details[0]) ? " " : ", ")) + '</small>' : "") + '<small>' + esc(g.src) + '</small></div><span class="bl-pts">−' + p + '</span></div>'; });
       if (b.bien.length) { h += '<h3>Bien fait</h3>'; b.bien.forEach(function (t) { h += '<div class="bl-l ok"><i class="bl-ic">' + IC.ok + '</i><div class="bl-tx">' + esc(t) + '</div></div>'; }); } }
+    if (window.__pratique && window.__pratique.html) h += window.__pratique.html(IC);   // questions « prochaine action » (inter_pratique.js) : compte et regles a revoir, sans points
     if (nR) { h += '<h3>Reste à faire</h3>'; b.reste.forEach(function (r) { h += '<div class="bl-l reste"><div class="bl-tx"><b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small></div><button type="button" class="bl-va" data-va="' + r[0] + '" aria-label="' + esc(r[3] + " : " + r[1]) + '">' + esc(r[3]) + '</button></div>'; }); }
     h += '</div><div class="bl-bar">Danger (rouge) : −' + K.DANGER + ' points. Avertissement (orange) : −' + K.AVERT + ' points. Tâche pas faite : −' + K.AVERT + ' points.</div>' +
       '<div class="bl-bt"><button type="button" class="bl-cont">Continuer la partie</button><button type="button" class="bl-neuf">Nouvelle partie</button></div></div>';
@@ -24275,8 +24276,101 @@
 })();
 </script>
 <script>
+// ---- inter_pratique.js : construire, demanteler et installer le support a tiges se faisaient avec le seul bouton « Suivante » : on arrivait a la fin
+// sans avoir rien decide. Avant quelques etapes cles (au moins une par partie du bandeau, deux au support), l'appui sur « Suivante » demande d'abord la
+// prochaine action, parmi trois. Rien de nouveau n'est enseigne : chaque choix est le titre ou une consigne d'un ecran deja dans la visite (son numero est a
+// cote : nombre = etape, nom = ecran ajoute, « r » = etape du support), la bonne reponse suit l'ordre deja affiche, et la regle est celle de cet ecran (et de l'ecran « aussi »)
+// avec la page de la procedure ; tests/pratique.test.cjs le verifie. « Passer » est toujours la. Aucun point n'est enleve : le bilan (inter_pointage_v216.js) donne le
+// compte et ce qui est a revoir ; les reponses survivent a un rechargement (inter_garde_partie.js). Une bonne reponse ne se redemande plus ; les autres
+// reviennent quand on repart du debut. Les appuis que le jeu fait lui-meme (bandeau des parties : b.click()) ne posent rien.
+// window.__pratique = K. K.ACTIF = false : comme avant.
+(function () { "use strict";
+  var K = { ACTIF: true, DOUBLE_MS: 400, rep: {}, ouverte: null, erreur: null }, PL = "PRO-DD-ST-003, p. ", RK = "PRO-DD-ST-008, p. ";
+  try { window.__pratique = K; } catch (e) {}
+  var Q = K.QUESTIONS = [
+    { id: "position", de: "materiel", dit: "Le matériel est prêt.", bon: 1, src: PL + "2",
+      choix: [["Trouver le point le plus haut", 2], ["Marquer la position du plancher", 1], ["Couvrir en 3 × 8", 6]],
+      regle: "Plan de forage en main : plancher placé selon la position de la foreuse." },
+    { id: "niveau", de: 4, dit: "Le cadrage 16 × 16 pi est posé.", bon: 0, src: PL + "4 et 5",
+      choix: [["Mettre de niveau", 5], ["Couvrir en 3 × 8", 6], ["Resserrer les planches", 7]],
+      regle: "Sous chaque 6 × 6 : blocage (3 × 8 ou 6 × 6) et coins, en sens contraire du madrier. Au moins 6 appuis par madrier." },
+    { id: "serrer", de: 6, dit: "La moitié de la section est couverte.", bon: 2, src: PL + "8",
+      choix: [["Enfoncer des coins", 7], ["Visser la planche devant les coins", 7], ["Visser la dernière planche", 7]],
+      regle: "Vers la moitié de la section : visser la dernière planche (tire-fond à chaque bout). Enfoncer des coins : les planches se serrent." },
+    { id: "ras", de: 12, dit: "Les deux sections sont couvertes et vissées.", bon: 1, src: PL + "13",
+      choix: [["Marches", 14], ["Couper au ras", 13], ["Garde-corps et coup de pied", 15]],
+      regle: "Aucun bout de 6 × 6 ou de 3 × 8 ne dépasse. Un bout qui dépasse, c'est une chute." },
+    { id: "garde-corps", de: 14, dit: "Les marches sont posées. Il reste un vide au bord du plancher, à plus de 12 po.", bon: 2, src: PL + "16",
+      choix: [["Plancher secondaire", 18], ["Couper au ras", 13], ["Garde-corps et coup de pied", 15]],
+      regle: "Plus de 12 po avec un vide : garde-corps (RSST, art. 12)." },
+    { id: "angle", de: "avoir18", dit: "L'angle de forage change.", bon: 2, src: PL + "17",
+      choix: [["Garder le plancher secondaire tel quel", "demontage"], ["Couper au ras", 13], ["Ajuster les planches et les garde-corps", "avoir18"]],
+      regle: "À chaque changement d'angle : planches et garde-corps ajustés. Pas de bois plané." },
+    { id: "secondaire", de: "angle147", dit: "Le forage est fini, la foreuse est partie, le plancher est lavé.", bon: 1, src: PL + "18",
+      choix: [["Retirer les planches du plancher principal", "demontage"], ["Retirer le plancher secondaire", "demontage"], ["Retirer les 6 × 6", "demontage"]],
+      regle: "Le plancher secondaire est retiré en premier, gardé tel quel : on le réutilise." },
+    { id: "cloture", de: "demontage", dit: "Le plancher est démonté, le bois est lavé et sorti.", bon: 0, src: PL + "18",
+      choix: [["Clôture orange et carte de ruban rouge", "demontage"], ["Barricade avec ruban jaune", "materiel"], ["Laver les madriers à l'eau", "demontage"]],
+      regle: "Après le démantèlement : clôture orange et carte de ruban rouge (trou non arpenté et non cimenté, date de l'installation, nom du superviseur)." },
+    { id: "support-angle", de: "r4", dit: "Le support est levé, les pattes du haut appuyées au mur.", bon: 1, src: RK + "2",
+      choix: [["Placer les tiges en quinconce", "r9"], ["Vérifier l'angle", "r5"], ["Placer la chaîne de retenue", "r11"]],
+      regle: "S'assurer d'avoir un angle entre 75° et 80°." },
+    { id: "support-chaine", de: "r10", dit: "Les tiges sont dans le support, appuyées au fond.", bon: 0, src: RK + "3", aussi: "r13",
+      choix: [["Placer la chaîne de retenue", "r11"], ["Prendre les tiges", "r14"], ["Passer la chaîne dans les œillets", "r7"]],
+      regle: "Placer une chaîne de retenue de tiges, accrochée solidement dans les 2 crochets fermés de chaque côté du support. La chaîne de retenue doit être utilisée en tout temps, sauf pendant l'ajout et le retrait des tiges en continu." }];
+  if (!K.ACTIF) return;
+  var el = null, bouton = null, tOuvre = -1e9, tFerme = -1e9, veille = 0;
+  function D(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function insec(t) { return String(t).replace(/(\d) × (\d)/g, "$1\u00a0×\u00a0$2").replace(/(\d) (?=(po|pi)(?![A-Za-zÀ-ÿ]))/g, "$1\u00a0"); }
+  // ou est la personne : numero d'etape, nom de l'ecran ouvert, ou « r » + etape du support a tiges
+  function ici(rack) { var I = window.__inter71, R = I && I.rackInstallation, E = window.__ecransV19, n = D("etape-num"), m;
+    if (rack) return R && R.ouvert ? "r" + R.etape : null; if (E && E.actif) return E.actif; m = n && /(\d+)\s*sur\s*\d+/.exec(n.textContent || ""); return m ? +m[1] : null; }
+  function question(ou) { for (var i = 0; i < Q.length; i++) if (Q[i].de === ou) { var r = K.rep[Q[i].id]; return !r || r.encore ? Q[i] : null; } return null; }
+  function arrete(e) { e.preventDefault(); e.stopImmediatePropagation(); }
+  document.addEventListener("click", function (e) { var b = e.target && e.target.closest ? e.target.closest("#btn-suiv,#btn-prec,#rack-fiche [data-a]") : null; if (!b || !e.isTrusted) return;
+    if (performance.now() - tFerme < K.DOUBLE_MS) { arrete(e); return; }   // double appui sur « Continuer » ou « Passer » : « Suivante » revient sous le doigt
+    var rack = b.id !== "btn-suiv", ou, q; if (b.disabled || b.id === "btn-prec" || (rack && b.getAttribute("data-a") !== "suiv") || document.body.classList.contains("mode-video")) return;
+    try { ou = ici(rack); if (ou === 0 || ou === "r0") Q.forEach(function (x) { var r = K.rep[x.id]; if (r && !r.ok && /^r\d/.test(x.de) === rack) r.encore = true; });   // on repart du debut
+      q = question(ou); if (q) { arrete(e); K.ouvre(q, b); } } catch (x) { K.erreur = String(x && x.stack || x).slice(0, 300); } }, true);
+
+  var st = document.createElement("style"); st.textContent = [
+    "html.pratique #fiche,html.pratique #rack-fiche,html.pratique #btn-fiche-ouvrir{display:none!important}",
+    "#bas #pratique{box-sizing:border-box;display:flex;flex-direction:column;width:min(100%,560px);gap:8px;padding:10px 12px 12px;max-height:calc(100vh - 78px);overflow-y:auto;background:rgba(14,16,20,.94);color:#fff;text-shadow:none;font:500 16px/1.3 var(--f-texte,system-ui),sans-serif}#bas #pratique[hidden]{display:none}",
+    "#pratique .pr-h{display:flex;align-items:center;justify-content:space-between;gap:10px;font:700 13px/1.1 var(--f-titre,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:var(--signal,#f2b705)}#pratique.bon .pr-h{color:#7fd89a}#pratique.revoir .pr-h{color:#f0b35a}",
+    "#pratique p{margin:0}#pratique .pr-q{outline:none}#pratique .pr-q b{display:block;font-weight:700}#pratique .pr-c{display:grid;gap:7px}",
+    "#pratique button{min-height:48px;margin:0;padding:8px 14px;border:0;border-radius:12px;background:rgba(244,246,247,.96);color:#14171a;font:600 16px/1.2 var(--f-texte,system-ui),sans-serif;letter-spacing:0;text-transform:none;text-align:left;text-shadow:none;box-shadow:none;cursor:pointer}#pratique button:hover{background:#fff}#pratique button:focus-visible{outline:3px solid var(--signal,#f2b705);outline-offset:2px}",
+    "#pratique .pr-passe{flex:none;min-height:44px;background:none;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;font-size:14px}#pratique .pr-passe:hover{background:rgba(255,255,255,.14)}#pratique .pr-suite{border-radius:999px;background:var(--signal,#f2b705);color:var(--signal-encre,#1a1500);font-weight:700;text-align:center}",
+    "#pratique .pr-src{font-size:14px;color:#c3cbd2}",
+    "@media (max-height:500px){#bas #pratique{gap:6px;padding:6px 10px 8px;max-height:calc(100vh - 66px);font-size:15px;line-height:1.25}#pratique .pr-c{gap:5px}#pratique button{min-height:44px;padding:5px 12px;font-size:15px}}"].join("\n"); document.head.appendChild(st);
+
+  function cree() { el = document.createElement("div"); el.id = "pratique"; el.className = "plaque"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-labelledby", "pr-q"); el.setAttribute("data-obstacle-ecran", "");   // convention de cameras.js : le cadrage et les etiquettes l'evitent, comme la fiche
+    el.addEventListener("click", function (e) { var t = e.target && e.target.closest ? e.target.closest("button") : null; if (!t || !K.ouverte || (e.isTrusted && performance.now() - tOuvre < K.DOUBLE_MS)) return;   // meme toucher que « Suivante » : ne repond pas a sa place
+      var c = t.getAttribute("data-c"); if (c !== null) K.repond(+c); else if (t.className === "pr-passe") K.passe(); else K.suite(); });
+    el.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); K.ferme(); } else if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });   // Echap : retour a la fiche, rien n'est note
+    var bas = D("bas") || document.body; bas.insertBefore(el, bas.firstChild); }
+  function dessine(cls, h) { el.className = "plaque " + cls; el.innerHTML = h; el.scrollTop = 0; tOuvre = performance.now(); }
+  function vise(sel) { try { el.querySelector(sel).focus({ preventScroll: true }); } catch (e) {} }
+  K.ouvre = function (q, b) { if (!el) cree(); K.ouverte = q; bouton = b;
+    dessine("", '<div class="pr-h"><span>Pratique</span><button type="button" class="pr-passe">Passer</button></div><p class="pr-q" id="pr-q" tabindex="-1">' + esc(insec(q.dit)) + "<b>Quelle est la prochaine action ?</b></p>" +
+      '<div class="pr-c">' + q.choix.map(function (c, i) { return '<button type="button" data-c="' + i + '">' + esc(insec(c[0])) + "</button>"; }).join("") + "</div>");
+    el.hidden = false; document.documentElement.classList.add("pratique"); vise(".pr-q"); clearInterval(veille);
+    veille = setInterval(function () { var A = window.__accueil; if (ici(/^r\d/.test(q.de)) !== q.de || (A && A.ouvert) || document.body.classList.contains("mode-video")) K.ferme(); }, 250); };   // partie changee par un autre chemin (bandeau, menu, support ferme)
+  K.repond = function (i) { var q = K.ouverte, ok = !!q && i === q.bon; if (!q || el.querySelector(".pr-suite")) return; K.rep[q.id] = { ok: ok };
+    dessine(ok ? "bon" : "revoir", '<div class="pr-h"><span>' + (ok ? "Bonne réponse" : "À revoir") + '</span></div><p class="pr-q" id="pr-q">La prochaine action :<b>' + esc(insec(q.choix[q.bon][0])) + "</b></p><p>" + esc(insec(q.regle)) + '</p><p class="pr-src">' + esc(q.src) + '</p><button type="button" class="pr-suite">Continuer</button>'); vise(".pr-suite"); };
+  K.passe = function () { var q = K.ouverte; if (!q) return; K.rep[q.id] = { passe: true }; K.suite(); };
+  K.suite = function () { var b = bouton; K.ferme(); if (b) b.click(); };
+  K.ferme = function () { if (!K.ouverte) return; K.ouverte = null; clearInterval(veille); el.hidden = true; document.documentElement.classList.remove("pratique"); tFerme = performance.now(); try { bouton.focus({ preventScroll: true }); } catch (e) {} };
+  // suite au bilan : le compte, puis ce qui est a revoir, avec la regle et la page. Aucun point.
+  K.bilan = function () { var r = { bonnes: 0, repondues: 0, passees: 0, revoir: [] }; Q.forEach(function (q) { var x = K.rep[q.id]; if (!x) return; if (x.passe) { r.passees++; return; } r.repondues++; if (x.ok) r.bonnes++; else r.revoir.push(q); }); return r; };
+  K.html = function (ic) { var b = K.bilan(), h = ""; if (!b.repondues && !b.passees) return "";
+    h = '<h3>Pratique : la prochaine action</h3><div class="bl-l"><i class="bl-ic">' + (b.repondues && !b.revoir.length ? ic.ok : "") + '</i><div class="bl-tx">' + b.bonnes + (b.bonnes > 1 ? " bonnes réponses" : " bonne réponse") + " sur " + b.repondues + (b.passees ? ", " + b.passees + (b.passees > 1 ? " passées" : " passée") : "") + "<small>Les points ne changent pas.</small></div></div>";
+    b.revoir.forEach(function (q) { h += '<div class="bl-l"><i class="bl-ic"></i><div class="bl-tx"><b>À revoir : ' + esc(insec(q.choix[q.bon][0])) + "</b><small>" + esc(insec(q.dit + " " + q.regle)) + "</small><small>" + esc(q.src) + "</small></div></div>"; }); return h; };
+})();
+</script>
+<script>
 // ---- inter_garde_partie.js : ce que la personne a rempli survit a un rechargement de la page (actualiser, onglet ferme par le telephone, « Nouvelle
-// version : recharger », affichage 3D arrete, aller-retour entre les deux foreuses). Avant, carte, fiche, formulaire SSE, ronde et pointage repartaient
+// version : recharger », affichage 3D arrete, aller-retour entre les deux foreuses). Avant, carte, fiche, formulaire SSE, ronde, pointage et pratique repartaient
 // a zero sans avertir. Garde dans sessionStorage, une partie par foreuse : fermer l'onglet ou « Nouvelle partie » efface tout, et rien n'est repris
 // apres K.HEURES heures (tablette partagee : les papiers d'une personne ne s'ouvrent pas chez la suivante). Le groupe repart arrete et les graisseurs
 // sont a refaire (etat de la scene, pas des papiers). window.__garde = K. K.ACTIF = false : rien n'est garde.
@@ -24288,23 +24382,25 @@
     FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false;
   function prend(o, L) { var r = {}; L.forEach(function (c) { r[c] = o[c]; }); return r; }
   function rend(o, L, v) { if (o && o.ACTIF && v) L.forEach(function (c) { if (v[c] !== undefined && v[c] !== null && typeof v[c] === typeof o[c]) o[c] = v[c]; }); }
-  function etat() { var I = window.__inter71, P = window.__pointage, C = I.carteRemplir, F = I.ficheInspection, S = I.inspectionSSE, R = I.ronde, o = {};
+  function etat() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, C = I.carteRemplir, F = I.ficheInspection, S = I.inspectionSSE, R = I.ronde, o = {};
     if (C && C.ACTIF) o.carte = prend(C, CARTE);
     if (F && F.ACTIF) o.fiche = prend(F, FICHE);
     if (S && S.ACTIF) { o.sse = S.fictif ? S.vraie : prend(S, SSE); o.jeu = S.jeu && S.jeu.dernier || null; }   // pendant une partie, la fiche de la personne est mise de cote (S.vraie)
     if (R && R.ACTIF) o.ronde = { vus: R.vus, actif: R.actif };
     if (P && P.ACTIF) o.points = { liste: P.liste, demarre: P.demarre, vues: P.vues };
+    if (Q && Q.ACTIF) o.pratique = Q.rep;
     return o; }
   function plein(o) { return !!o && Object.keys(o).some(function (k) { return !!o[k]; }); }
-  function reprend() { var I = window.__inter71, P = window.__pointage, S = I.inspectionSSE, R = I.ronde, g = null, L = []; dernier = JSON.stringify(etat());
+  function reprend() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, S = I.inspectionSSE, R = I.ronde, g = null, L = []; dernier = JSON.stringify(etat());
     try { g = JSON.parse(sessionStorage.getItem(K.CLE + T0) || "null"); } catch (e) {}
     if (!g || !g.e || !(Date.now() - g.q < K.HEURES * 3600000)) return L; var e = g.e;
     rend(I.carteRemplir, CARTE, e.carte); rend(I.ficheInspection, FICHE, e.fiche); rend(S, SSE, e.sse); if (S && S.jeu && e.jeu) S.jeu.dernier = e.jeu;
     if (R && R.ACTIF && e.ronde) { R.vus = e.ronde.vus || {}; reprendRonde = !!e.ronde.actif; }
     if (P && P.ACTIF && e.points) { P.liste = e.points.liste || []; P.demarre = !!e.points.demarre; P.vues = e.points.vues || {}; }
+    if (Q && Q.ACTIF && e.pratique) Q.rep = e.pratique;
     dernier = JSON.stringify(etat()); K.repris = true;
     if (e.carte && (plein(e.carte.rep) || plein(e.carte.txt))) L.push("carte de travail"); if (e.fiche && plein(e.fiche.t)) L.push("fiche d'inspection");
-    if (e.sse && plein(e.sse.rep)) L.push("formulaire SSE"); if (e.ronde && plein(e.ronde.vus)) L.push("ronde"); return L; }
+    if (e.sse && plein(e.sse.rep)) L.push("formulaire SSE"); if (e.ronde && plein(e.ronde.vus)) L.push("ronde"); if (plein(e.pratique)) L.push("pratique"); return L; }
   // une fois entre dans la visite : la ronde reprend et la personne sait que ses papiers sont la, et comment les effacer
   function annonce(L) { var A = window.__accueil, I = window.__inter71; if (!A || A.ouvert || !A.entrees) { setTimeout(function () { annonce(L); }, 500); return; }
     if (reprendRonde && I.ronde && !I.ronde.actif) try { I.ronde.demarre(); } catch (e) { K.erreur = String(e); }
