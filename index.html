@@ -17594,7 +17594,8 @@
     I.inspectionSSE = K; try { window.__inspection252 = K; } catch (e) {} I.etat.inspectionSSE = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
     var R56 = "Fiche d'inspection MA4657056", R78 = "Carte de travail MA4657078";
     // ---- items du formulaire, mot pour mot (fautes comprises) ; p = page, y = [haut, bas] en pixels de l'image recadree ; r = rouge
-    // v = elements de la scene a aller voir ; ref = liens vers des sources deja validees ; inv = question a l'envers : la reponse conforme est « Non »
+    // v = elements de la scene a aller voir ; ref = liens vers des sources deja validees ; inv = question a l'envers : la reponse conforme est « Non » ;
+    // abs = element qui n'est pas (ou pas au complet) dans la place de travail virtuelle : « Non » n'y est pas une fausse alerte, l'item sort du compte
     var SEC = [
       { t: "Environnement (Accès et Site de forage)", L: [
         { id: "e1", p: 1, y: [519, 582], q: "Propreté de la foreuse et de la place de travail", ref: [R78 + ", question 10 : « Est-ce que l’état et la propreté des lieux sont satisfaisants? »", R56 + ", avant démarrage 2 : « Éliminer toutes sources d’incendie (surplus d’huile, guenilles, carton) »"] },
@@ -17624,13 +17625,13 @@
         { id: "m4", p: 1, y: [2085, 2147], q: "Aucune surface glissante", ref: [R78 + ", question 10 (état et propreté des lieux)"] },
         { id: "m5", p: 1, y: [2147, 2208], q: "Éclairage suffisant (minimum 2 lumières)", ref: ["Le formulaire fixe le minimum : 2 lumières"] }] },
       { t: "Équipement d'urgence / Prévention des Incendies", L: [
-        { id: "u1", p: 1, y: [2295, 2357], q: "Détecteur de gaz positionné selon exigences (au trou, entre mât et contrôles)", ref: [R78 + ", question 15 : ventilation conforme (« absence de gaz »)", R78 + ", couverture : « Numéro du détecteur de gaz »"] },
-        { id: "u2", p: 1, y: [2357, 2418], q: "Extincteurs accéssibles et bien dégagés (2 par foreuse )", v: ["Poste_secours_15"], ref: [R56 + ", avant démarrage 11 (item rouge) : « Vérifier extincteur (2) (goupille, scellé, indicateur, fiche d'inspection) 1 en bon état »", R78 + ", question 19 : « Quel est l’endrois de l’extincteur le plus près? »"] },
+        { id: "u1", p: 1, y: [2295, 2357], abs: "Pas de détecteur de gaz dans cette place de travail virtuelle.", q: "Détecteur de gaz positionné selon exigences (au trou, entre mât et contrôles)", ref: [R78 + ", question 15 : ventilation conforme (« absence de gaz »)", R78 + ", couverture : « Numéro du détecteur de gaz »"] },
+        { id: "u2", p: 1, y: [2357, 2418], abs: "Un seul extincteur est montré dans cette place de travail virtuelle.", q: "Extincteurs accéssibles et bien dégagés (2 par foreuse )", v: ["Poste_secours_15"], ref: [R56 + ", avant démarrage 11 (item rouge) : « Vérifier extincteur (2) (goupille, scellé, indicateur, fiche d'inspection) 1 en bon état »", R78 + ", question 19 : « Quel est l’endrois de l’extincteur le plus près? »"] },
         { id: "u3", p: 1, y: [2418, 2480], q: "Bon état des extincteurs et dates", v: ["Poste_secours_15"], ref: [R56 + ", avant démarrage 11 (item rouge) : goupille, scellé, indicateur, fiche d'inspection"] },
         { id: "u4", p: 1, y: [2480, 2542], q: "Connaissance de la proximité d'un refuge, tente de survie ou autosauveteur", ref: [R78 + ", question 18 : « Quel est l’endroit du refuge le plus près? »"] },
         { id: "u5", p: 2, y: [17, 79], q: "Accès facile au matériel d'urgence (trousse premier soins) et eye wash (2X)", v: ["Poste_secours_4"], ref: [R56 + ", avant démarrage 13 : « Trousse de premiers soins et bouteille lave-yeux »"] },
         { id: "u6", p: 2, y: [79, 141], q: "Trousse d'urgence avec sceau", ref: [] },
-        { id: "u7", p: 2, y: [141, 202], q: "Boîte de cadenassage complète (procédures, cadenas série, sceau, étiquettes, status)", ref: [R56 + ", avant démarrage 25 : « Boîte de cadenassage »"] },
+        { id: "u7", p: 2, y: [141, 202], abs: "Pas de boîte de cadenassage dans cette place de travail virtuelle.", q: "Boîte de cadenassage complète (procédures, cadenas série, sceau, étiquettes, status)", ref: [R56 + ", avant démarrage 25 : « Boîte de cadenassage »"] },
         { id: "u8", p: 2, y: [202, 264], q: "Appareils de protection respiratoire en nombre suffisantet travailleurs formés", r: 1, ref: [] }] },
       { t: "Équipement", L: [
         { id: "q1", p: 2, y: [364, 426], q: "Bouton d'arrêt d'urgence (Power Pack 600v )   (test)", r: 1, v: ["Groupe_hydraulique"], ref: [R56 + ", après démarrage 6 (item rouge) : « Vérifier fonctionnement des arrêts d'urgence »"] },
@@ -17641,7 +17642,7 @@
         { id: "q6", p: 2, y: [673, 735], q: "État général de l'unité de pompage (tub, pompe, etc.)", v: ["Piece_tubeEau"], ref: [R56 + ", avant démarrage 8, 9, 10 : huile de la pompe à eau, régulateur de pression (pop valve), flotte du réservoir ; après démarrage 8 : bruits de la pompe à eau"] },
         { id: "q7", p: 2, y: [735, 797], q: "Toutes les parties en rotation sont protégées par des gardes", v: ["Groupe_hydraulique"], ref: [R56 + ", avant démarrage 3 : « Garde sur powerpack en place »"] },
         { id: "q8", p: 2, y: [797, 858], q: "Reflex, Surveytech, Willy Waller etc... bien rangés", ref: [] },
-        { id: "q9", p: 2, y: [858, 920], q: "Échelle disponible et attachée", ref: [R78 + ", question 7 (outils / équipements / élingues / échelles / EPI)"] },
+        { id: "q9", p: 2, y: [858, 920], abs: "Pas d’échelle dans cette place de travail virtuelle.", q: "Échelle disponible et attachée", ref: [R78 + ", question 7 (outils / équipements / élingues / échelles / EPI)"] },
         { id: "q10", p: 2, y: [920, 982], q: "Outils propres et en bonne condition et bien rangés", v: ["Piece_rackOutils"], ref: [R78 + ", question 7 (outils / équipements en bon état)"] },
         { id: "q11", p: 2, y: [982, 1044], q: "Câble 600 V bien accroché et ne touche à rien qui pourrait l'endommager", v: ["Coupleur_600V"], ref: [R56 + ", avant démarrage 4 (item rouge) : « État du panneau et du câble électrique 600 V »"] },
         { id: "q12", p: 2, y: [1044, 1105], q: "Le cable-carottier (wireline) en bonne condition, pas de brins libres", ref: [R56 + ", avant démarrage 19 : « État du câble carottier et garde en place »"] },
@@ -17743,6 +17744,7 @@
       "#insp252 .s-volet[hidden]{display:none}",
       "#insp252 .v-tete{display:flex;gap:10px;align-items:flex-start}#insp252 .v-tete p{flex:1;margin:0}",
       "#insp252 .v-sec{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6b6a64}",
+      "#insp252 .v-abs{margin:10px 0 0;padding:8px 12px;border-radius:4px;background:#ece9dd;color:#3a3a36;font-size:14px}",
       "#insp252 .v-q{font-weight:700;font-size:16px}#insp252 .v-q.r{color:#fff;background:#e00;padding:2px 6px;border-radius:3px;display:inline-block;margin-top:4px}",
       "#insp252 .v-f{border:0;background:rgba(29,29,27,.1);color:#1d1d1b;border-radius:50%;width:36px;height:36px;font-size:22px;line-height:1;cursor:pointer;flex:none;padding:0}",
       "#insp252 .v-cor input{accent-color:#1c3d8f;-webkit-appearance:checkbox;appearance:auto;background:#fff;border:1px solid #1d1d1b}",
@@ -17840,6 +17842,7 @@
         '<label>Resp.<input type="text" data-r="' + x.id + '" maxlength="30" value="' + esc(K.resp[x.id]) + '"></label><label>Échéance<input type="text" data-h="' + x.id + '" maxlength="12" value="' + esc(K.ech[x.id]) + '"></label>' +
         '<label class="v-cor large"><input type="checkbox" data-c="' + x.id + '"' + (K.cor[x.id] ? " checked" : "") + "> Corrigée</label></div>";
       if (x.r) h += '<p class="v-rouge">Item rouge : non conforme = arrêt des travaux immédiat (formulaire).</p>';
+      if (x.abs) h += '<p class="v-abs"><b>Pas visible ici.</b> ' + esc(x.abs) + " Sur le terrain, vérifie-le.</p>";
       h += '<div class="v-info"><h3>Complément d’information</h3>' + (x.ref.length ? "<ul>" + x.ref.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" : "<p style=\"margin:0\">Le formulaire seulement : aucune autre source validée dans le jeu pour cet item.</p>") +
         (cibles(x).length && !JEU.on ? '<button type="button" class="v-voir" data-b="voir" data-l="' + x.id + '">Voir dans la place de travail</button>' : "") + "</div>";
       V.innerHTML = h; }
@@ -17871,9 +17874,9 @@
       K.vue = null; dessine(); var f = el.querySelector(".s-feuille"); if (f) f.scrollTop = 0;
       I.message("Situation fictive : " + err.length + " erreurs dans la place de travail. Ferme le formulaire et fais le tour.", 5000); return err.map(function (e) { return e.id; }); }
     function finSit(silence) { caches.forEach(function (o) { o.visible = true; }); caches = []; if (!K.sit) return; K.sit = null; K.res = null; G.arrete(); rendFiche(); if (!silence) { K.vue = null; dessine(); } }
-    function verifie() { var S = K.sit; if (!S) return null; var R = { items: {}, trouvees: [], manquees: [], autres: [] }, vises = {};
+    function verifie() { var S = K.sit; if (!S) return null; var R = { items: {}, trouvees: [], manquees: [], autres: [], absents: [] }, vises = {};
       S.err.forEach(function (e) { vises[e.item] = true; if (K.rep[e.item] === "n") { R.trouvees.push(e); R.items[e.item] = "ok"; } else { R.manquees.push(e); R.items[e.item] = "ko"; } });
-      ITEMS.forEach(function (x) { if (!vises[x.id] && K.rep[x.id] === (x.inv ? "o" : "n")) R.autres.push(x); });
+      ITEMS.forEach(function (x) { if (!vises[x.id] && K.rep[x.id] === (x.inv ? "o" : "n")) (x.abs ? R.absents : R.autres).push(x); });
       R.sansAction = R.trouvees.filter(function (e) { return !(K.act[e.item] || "").trim(); }).map(function (e) { return e.item; });
       K.res = R; K.bilan.dernier = { trouvees: R.trouvees.length, sur: S.err.length, autres: R.autres.length }; K.vue = "bilan"; dessine(); return K.bilan.dernier; }
     function bilanHtml() { var R = K.res, S = K.sit; if (!R || !S) return "";
@@ -17882,6 +17885,7 @@
         h += '<li class="' + (ok ? "ok" : "ko") + '"><i>' + (ok ? "✓" : "✕") + "</i><div><b>" + esc(x.q) + "</b><small>" + esc(e.dit) + (ok && R.sansAction.indexOf(e.item) >= 0 ? " Écris aussi l’action requise." : "") + "</small></div>" +
           (ok ? "" : '<button type="button" data-b="voir" data-l="' + e.item + '">Aller voir</button>') + "</li>"; });
       R.autres.forEach(function (x) { h += '<li class="neutre"><i>?</i><div><b>' + esc(x.q) + "</b><small>Coché " + (x.inv ? "Oui" : "Non") + ", mais aucune erreur n’a été placée là dans cette situation. Si tu as vu un vrai problème, écris-le dans les commentaires.</small></div></li>"; });
+      R.absents.forEach(function (x) { h += '<li class="neutre"><i>–</i><div><b>' + esc(x.q) + "</b><small>" + esc(x.abs) + " Ta réponse ne compte pas ici. Sur le terrain, vérifie-le.</small></div></li>"; });
       h += "</ul>"; if (R.trouvees.some(function (e) { return parId[e.item].r; })) h += '<p class="v-rouge">Item rouge trouvé non conforme : arrêt des travaux immédiat.</p>';
       return h + "</div>"; }
     function efface(silence) { if (!K.sit) K.res = null; K.rep = {}; K.act = {}; K.resp = {}; K.ech = {}; K.cor = {}; K.ent = {}; K.com = ""; K.sel = null; if (!silence) { K.fictif = false;  K.vue = null; dessine(); } }
