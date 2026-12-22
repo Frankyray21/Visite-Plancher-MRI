@@ -17896,7 +17896,8 @@
 
     function chargePage(p) { var f = p === 1 ? K.P1 : K.P2; if (K.img[p] || K["ch" + p]) return; K["ch" + p] = true;
       fetch(f).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
-        .then(function (b) { K.img[p] = "data:image/webp;base64," + b.trim(); if (K.ouvert) dessine(); })
+        // seulement la page qui arrive : tout redessiner faisait perdre le champ en cours (le clavier du telephone se fermait en pleine saisie)
+        .then(function (b) { K.img[p] = "data:image/webp;base64," + b.trim(); var q = K.ouvert && el.querySelector(".s-page.p" + p); if (q) { q.style.backgroundImage = "url(" + K.img[p] + ")"; q.innerHTML = page(p); } })
         .catch(function (e) { K["ch" + p] = false; K.erreur = String(e && e.message || e); var a = el.querySelector(".s-p" + p + " .s-attente") || el.querySelector(".s-attente"); if (a) a.textContent = "Formulaire introuvable (" + K.erreur + ")."; }); }
     function ouvre() { if (K.ouvert) return; K.ouvert = true; chargePage(1); chargePage(2); dessine(); el.hidden = false; document.documentElement.classList.add("insp252"); K.bilan.ouvertures++;
       if (G.retour) { var id = G.retour; G.retour = null; setTimeout(function () { choisit(id); var r = document.getElementById("i252-" + id); if (r) { try { r.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); } }, 300); }
@@ -18075,7 +18076,8 @@
       K.bilan.pose = [K.POSE[0], +y.toFixed(3), K.POSE[1]]; K.pose = true; K.etat = "pret"; }
     function essaie() { if (fait || K.etat === "charge") return; var P2 = window.__pochettes220; if (!mobiles.groupe || !(P2 && P2.pose)) { if (++essais < 400) setTimeout(essaie, 700); return; } K.etat = "charge";
       fetch(K.FICHIER).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); }).then(construit)
-        .catch(function (e) { K.etat = "erreur"; K.erreur = String(e && e.message || e); if (window.console) console.warn("v252", e); }); }
+        .catch(function (e) { K.erreur = String(e && e.message || e); K.essais = (K.essais || 0) + 1; if (K.essais < 5 && !fait) { K.etat = "attente"; setTimeout(essaie, 3000 * K.essais); return; }   // comme la carte et la fiche : une coupure au chargement retirait ce formulaire et le jeu pour toute la partie
+          K.etat = "erreur"; if (window.console) console.warn("v252", e); }); }
     setTimeout(essaie, 2000);
     I.prepare(function () { if (K.etat === "erreur") { I.etat.inspectionSSE = "formulaire absent"; return true; } if (!K.pose) return false;
       var g = objet("Inspection_SSE_v252"); if (!g) return false; var P = K.POCHETTE;
