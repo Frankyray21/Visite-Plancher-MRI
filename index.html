@@ -18890,9 +18890,21 @@
     function vu(a, i) {
       if (I.partage.groupeMarche) { K.bilan.refus++; I.message("Ronde d'avant démarrage : arrête le groupe avant de vérifier.", 4500); return; }
       K.vus[a.id + i] = true; K.bilan.arrets++;
-      if (fait(a)) { var n = cocheFiche(a); I.message(a.nom + " vu : " + (a.items.length > 1 ? "items " : "item ") + a.items.join(", ") + (a.items.length > 1 ? (n ? " cochés ✔" : " déjà remplis") : (n ? " coché ✔" : " déjà rempli")) + " sur la fiche.", 4000); }
+      if (fait(a)) demande(a);
       else I.message(a.nom + " : encore " + a.rep.filter(function (r, j) { return !K.vus[a.id + j]; }).length + " endroit à voir.", 3500);
       dessine(); }
+    // item rouge a l'arret : « vu » ne veut pas dire conforme. On le demande avant de cocher ; « Non conforme » met un X, comme sur la fiche (arret des
+    // travaux et appel au superviseur). Les autres items de l'arret se cochent tout seuls, comme avant.
+    var qz = null, file = [], tQ = 0;   // tQ : un appui dans les 400 ms suivant la question (meme toucher que le repere, double appui) ne repond pas a sa place
+    function rougeVide(a) { return a.items.filter(function (k) { return item(k).r && !F.t["av" + k]; })[0]; }
+    function demande(a) { if (a && !rougeVide(a)) { fini(a); return; } if (a && file.indexOf(a) < 0) file.push(a); if (a && file.length > 1) return; if (qz) qz.hidden = true; if (!file.length) return; var b = file[0], k = rougeVide(b);
+      if (!k) { file.shift(); fini(b); demande(); return; }
+      if (!qz) { qz = document.createElement("div"); qz.id = "ronde-q"; qz.setAttribute("role", "dialog"); qz.setAttribute("aria-label", "Item rouge : conforme ou non"); document.body.appendChild(qz);
+        ["pointerdown", "pointerup", "touchstart", "touchend", "wheel", "click", "dblclick", "contextmenu"].forEach(function (t) { qz.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "click" && t !== "contextmenu" }); });
+        qz.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-v]") : null; if (!t || !file.length || (e.isTrusted && performance.now() - tQ < 400)) return; var n = rougeVide(file[0]), v = t.getAttribute("data-v"); for (var g = 0; n && F.t["av" + n] !== v && g < 3; g++) F.coche("av", n); demande(); dessine(); }); }
+      qz.innerHTML = '<p class="q-n">' + esc(b.nom) + " · item rouge " + k + '</p><p class="q-t">' + esc(item(k).q) + '</p><div><button type="button" data-v="c">Conforme</button><button type="button" class="n" data-v="x">Non conforme</button></div>'; qz.hidden = false; tQ = performance.now(); }
+    function fini(a) { var n = cocheFiche(a); if (a.items.some(function (k) { return item(k).r && F.t["av" + k] === "x"; })) return;   // le message d'arret des travaux reste
+      I.message(a.nom + " vu : " + (a.items.length > 1 ? "items " : "item ") + a.items.join(", ") + (a.items.length > 1 ? (n ? " cochés ✔" : " déjà remplis") : (n ? " coché ✔" : " déjà rempli")) + " sur la fiche.", 4000); }
 
     // ---- suivi (« objectifs ») sous les pastilles du coin haut droit
     var st = document.createElement("style"); st.textContent = [
@@ -18914,6 +18926,9 @@
       "#hud88.s-marqueur .invite.fiche[data-niveau=obligation] small{border-bottom-color:#4b95ff;color:#9cc6ff}",
       "#hud88 .r213-l div{display:flex;gap:6px;font-size:14px;font-weight:600;line-height:1.25;padding:1px 0}#hud88 .r213-l i{flex:0 0 auto;font-style:normal;color:#9cc6ff;min-width:18px}#hud88 .r213-l .r{color:#ff8f86}#hud88 .r213-l .r i{color:#ff8f86}",
       "html.fiche199 #ronde213,html.carte192 #ronde213{visibility:hidden}",
+      "#ronde-q{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;width:min(420px,calc(100% - 20px));box-sizing:border-box;padding:12px 14px;border-radius:14px;background:rgba(14,16,20,.94);border:1px solid rgba(255,255,255,.18);color:#fff;font:400 15px/1.35 var(--f-texte,system-ui),sans-serif}#ronde-q[hidden]{display:none}",
+      "#ronde-q .q-n{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ff8f86}#ronde-q .q-t{margin:0 0 10px;font-weight:600}#ronde-q div{display:flex;gap:8px}",
+      "#ronde-q button{flex:1;min-height:48px;margin:0;border:0;border-radius:10px;background:#1f9b48;color:#fff;font:700 15px/1.1 var(--f-texte,system-ui),sans-serif;text-transform:none;letter-spacing:0;cursor:pointer}#ronde-q button.n{background:#d4202a}html.fiche199 #ronde-q,html.carte192 #ronde-q,html.insp252 #ronde-q{visibility:hidden}",
       // v249 (revue complete) : pistolet branche, la fiche de pompage (#graisse194) se posait sur la liste de la ronde (meme coin, a droite) et la liste
       // se lisait au travers : la liste se replie le temps du pompage, il reste la barre du titre (compte des arrets)
       "@media (pointer:coarse){#ronde213 .r-tete{padding:4px 4px 4px 10px}#ronde213 .r-tete .r-x{width:38px;height:38px}}",   // v255
@@ -18946,12 +18961,12 @@
       if (!K.actif) { K.actif = true; K.replie = doigt && innerWidth < 700; K.bilan.debut = K.bilan.debut || new Date().toISOString(); }
       el.hidden = false; dernier = ""; place(); dessine();
       I.message("Ronde d'entretien : va voir chaque repère bleu, groupe arrêté. Les items vus se cochent sur la fiche.", 6000); return true; };
-    K.arrete = function () { K.actif = false; el.hidden = true; };
+    K.arrete = function () { K.actif = false; el.hidden = true; file = []; if (qz) qz.hidden = true; };
     var k = 0, avant = "";
     // v249 (revue complete) : la liste ne se montre que si l'equipement de la ronde est dans la scene (ronde lancee en visite libre, puis
     // « Construire le plancher » : elle restait affichee sur la galerie vide) ; elle revient telle quelle au retour a la place prete
     function enPlace() { for (var c in K.cible) if (chaineVue(K.cible[c])) return true; return false; }
-    I.anime(function () { if (!K.actif || (k++ % 20)) return; var la = enPlace() && !fictif(); if (el.hidden === la) el.hidden = !la; if (!la) return; place();
+    I.anime(function () { if (!K.actif || (k++ % 20)) return; var la = enPlace() && !fictif(); if (el.hidden === la) el.hidden = !la; if (qz) qz.style.display = la ? "" : "none"; if (!la) return; place();
       var g = graisseFait(), s = Object.keys(K.vus).length + "|" + nGraisse().join("/") + "|" + K.replie;
       if (g && !K.graisse) { K.graisse = true; var a = ARRETS.filter(function (x) { return x.auto; })[0]; if (cocheFiche(a)) I.message("Graisseurs tous faits : item 16 coché ✔ sur la fiche.", 4000); }
       if (s !== avant) { avant = s; dessine(); } });
