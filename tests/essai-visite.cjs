@@ -69,12 +69,12 @@ async function sert(route) {
     const f = path.join(DEPOT, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
     if (!f.startsWith(DEPOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return route.fulfill({ status: 404, body: '' });
     let body = fs.readFileSync(f);
-    if (f.endsWith('index.html')) body = body.toString().replace('requestAnimationFrame(boucle);   // v201',
+    // les images de référence sont prises avec la police de l'appareil : on retire les polices Barlow (à enlever au prochain --maj-references)
+    if (f.endsWith('index.html')) body = body.toString().replace(/  @font-face \{[^\n]*vendor\/barlow[^\n]*\n/g, '').replace('requestAnimationFrame(boucle);   // v201',
       'window.__essai = window.__essai || { renderer: renderer, scene: scene, etat: etat, libre: function () { guide = null; var g = document.getElementById("guide"); if (g) g.hidden = true; } }; requestAnimationFrame(boucle);   // v201');
     return route.fulfill({ body, contentType: TYPES[path.extname(f)] || 'application/octet-stream' });
   }
-  if (/fonts\.(googleapis|gstatic)\.com$/.test(u.host)) return route.fulfill({ body: '', contentType: 'text/css' });
-  return route.abort(); // aucune autre adresse externe pendant l'essai
+  return route.abort(); // aucune adresse externe pendant l'essai
 }
 
 // Analyse d'images dans une page vierge (décodage PNG par le navigateur, sans dépendance npm)

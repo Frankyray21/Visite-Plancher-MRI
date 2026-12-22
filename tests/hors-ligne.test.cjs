@@ -6,16 +6,19 @@ const DEPOT = path.join(__dirname, '..'), lit = (f) => fs.readFileSync(path.join
 const HTML = lit('index.html').toString('utf8'), SW = lit('sw.js').toString('utf8');
 const LISTE = JSON.parse(SW.match(/const LISTE = (\[.*?\]);/)[1]), DANS = new Map(LISTE.map((f) => [f.u, f]));
 
-test('aucun script ne vient d\'un autre site', () => {
+test('aucun script, style ou police ne vient d\'un autre site', () => {
   const scripts = [...HTML.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(scripts.length >= 4, 'balises <script src> introuvables');
   for (const s of scripts) { assert.ok(!/^(https?:)?\/\//.test(s), s + ' vient d\'un autre site'); assert.ok(DANS.has(s), s + ' absent de la liste hors ligne'); }
-  assert.ok(!/cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com/.test(HTML + SW), 'adresse de CDN restée dans la page ou le service worker');
+  assert.ok(!/cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|fonts\.(googleapis|gstatic)\.com/.test(HTML + SW), 'adresse de CDN restée dans la page ou le service worker');
+  const polices = [...HTML.matchAll(/@font-face \{[^}]*url\(([^)]+)\)/g)].map((m) => m[1]); assert.equal(polices.length, 5, 'polices Barlow : ' + polices.length + ' au lieu de 5');
+  for (const u of polices) assert.ok(DANS.has(u), u + ' absent de la liste hors ligne');
+  assert.ok(!/<link\b[^>]*rel="stylesheet"/.test(HTML), 'feuille de style externe dans la page');
 });
 
-test('three.js : chaque fichier de vendor/ est dans la liste, avec sa vraie empreinte', () => {
+test('three.js et polices : chaque fichier de vendor/ est dans la liste, avec sa vraie empreinte', () => {
   const fichiers = []; (function va(d) { for (const n of fs.readdirSync(path.join(DEPOT, d))) { const f = d + '/' + n; if (fs.statSync(path.join(DEPOT, f)).isDirectory()) va(f); else fichiers.push(f); } })('vendor');
-  assert.ok(fichiers.some((f) => f.endsWith('/LICENSE')), 'licence de three.js absente');
+  for (const n of ['/LICENSE', '/OFL.txt']) assert.ok(fichiers.some((f) => f.endsWith(n)), 'licence absente : ' + n);
   for (const f of fichiers) { const e = DANS.get(f), b = lit(f); assert.ok(e, f + ' absent de la liste hors ligne');
     assert.equal(e.o, b.length, f + ' : taille'); assert.equal(e.h, crypto.createHash('sha256').update(b).digest('hex'), f + ' : empreinte'); }
   // les trois scripts du trait épais sont demandés plus tard, par un dossier et des noms séparés
