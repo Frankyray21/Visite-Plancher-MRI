@@ -57,3 +57,10 @@ test('ronde : « quoi regarder » reprend les mots de sa source', () => {
   const nu = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // le formulaire écrit « accéssibles »
   const source = (id) => (/^r\d/.test(id) ? support[+id.slice(1)].text : JSON.parse('"' + new RegExp('\\{ id: "' + id + '",[^\\n]*? q: "((?:[^"\\\\]|\\\\.)*)"').exec(HTML)[1] + '"'));
   for (const [k, [phrase, ids]] of Object.entries(V)) { if (/STM-1500/.test(ids)) continue; const textes = nu(ids.split(' ').map(source).join(' ')); for (const mot of nu(phrase).split(/[^a-z0-9]+/).filter((m) => m.length > 3)) assert.ok(textes.includes(mot.slice(0, 5)), `item ${k} : « ${mot} » absent de « ${textes} »`); } });
+
+// erreurs du jeu d'inspection, lues dans la page
+const ERREURS = new Function(/\n    (var ERREURS = \[[\s\S]*?\];)\n/.exec(HTML)[1] + ' return ERREURS;')();
+test('jeu d’inspection : l’affiche de la porte est expliquée par ses deux règles, et « item rouge » n’est dit que d’un item rouge du formulaire', () => {
+  const a = ERREURS.find((e) => e.id === 'interverrou'); for (const mot of ['interverrouillage', 'défectueux', 'inactif', 'mis hors service', '1,5 m', 'handling']) assert.ok(a.pq.includes(mot), `« ${mot} » : écrit sur l’affiche, absent du « Pourquoi »`);
+  const rouges = [...HTML.matchAll(/\{ id: "([a-z]\d+)", p: [12],[^\n]*?(?:, r: 1)[,\s]/g)].map((m) => m[1]); assert.ok(rouges.includes('q3') && !rouges.includes('u3'));
+  for (const e of ERREURS) if (/item rouge/i.test(e.dit + e.pq + e.faire)) assert.ok(rouges.includes(e.item), `${e.id} : annoncé « item rouge », compté comme une erreur ordinaire`); });
