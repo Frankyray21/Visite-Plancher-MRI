@@ -58,6 +58,13 @@ test('jeu d’inspection : l’affiche de la porte est expliquée par ses deux r
   const rouges = [...HTML.matchAll(/\{ id: "([a-z]\d+)", p: [12],[^\n]*?(?:, r: 1)[,\s]/g)].map((m) => m[1]); assert.ok(rouges.includes('q3') && !rouges.includes('u3'));
   for (const e of ERREURS) if (/item rouge/i.test(e.dit + e.pq + e.faire)) assert.ok(rouges.includes(e.item), `${e.id} : annoncé « item rouge », compté comme une erreur ordinaire`); });
 
+test('poste de secours : chaque rangée des cartons d’inspection porte une date, des initiales et un crochet, jusqu’à la dernière', () => {
+  const stylo = new Function(/ function stylo\(x, X, Y, w, h, n, s\)[\s\S]*?\n(?=    var CASES)/.exec(HTML)[0] + ' return stylo;')();
+  for (const n of [12, 5]) { const P = [], x = { save() {}, restore() {}, beginPath() {}, stroke() {}, moveTo: (u, v) => P.push([u, v]), lineTo: (u, v) => P.push([u, v]), quadraticCurveTo: (a, b, u, v) => P.push([u, v]) };
+    stylo(x, 0, 0, 1, n, n, 7 + n); assert.ok(P.every(([u, v]) => u > 0 && u < 1 && v > 0 && v < n), 'écrit hors de la grille');
+    for (let i = 0; i < n; i++) [[0, 0.3], [0.3, 0.65], [0.65, 1]].forEach(([a, b], k) => assert.ok(P.some(([u, v]) => u > a && u < b && v > i && v < i + 1), `carton de ${n} rangées : rangée ${i + 1}, colonne ${k + 1} vide`)); }
+  assert.match(HTML, /\["jaune", [^\n]*, 12\], \["bleue", [^\n]*, 5\]\]\.forEach[\s\S]{0,1200}? stylo\(x, X \+ w \* G\[0\]/, 'les cartons ne passent plus par stylo()'); });
+
 test('affiche de la porte : se touche, s’ouvre avec ses deux règles et se ferme ; « À retenir » les reprend', () => {
   const M = monde('stm'), prets = []; M.I.prepare = (f) => prets.push(f); globalThis.AFFICHE_V169 = { LISTE: [{ nom: 'Affiche_Important_Interverrouillage', L: 0.216, H: 0.299, COULEUR: 'data:,' }] }; M.joue('inter_affiche_porte.js'); const K = M.window.__affichePorte, el = M.crees.find((e) => e.id === 'affiche-porte');
   assert.equal(prets[0](), false, 'l’affiche n’est pas encore posée'); const g = new THREE.Group(); g.name = K.NOM; M.scene.add(g); assert.equal(prets[0](), true);
