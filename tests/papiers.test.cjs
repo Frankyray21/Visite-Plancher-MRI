@@ -19,7 +19,7 @@ function monde(type) {
   M.I = { ACTIF: true, etat: {}, partage: { groupeMarche: false }, inspectionSSE: {}, zones: M.zones, zone: (z) => { M.zones.push(z); return z; }, anime() {}, prepare() {}, vu: () => true, message: (t) => M.messages.push(t) };
   M.window = { __inter71: M.I, innerWidth: 900, innerHeight: 700, matchMedia: () => ({ matches: false }) };
   M.joue = (nom) => { const E = { window: M.window, document: M.document, THREE, scene: M.scene, FOREUSE: M.FOREUSE, mobiles: {}, renderer: null, etat: { x: 0, z: 0 }, cam: new THREE.PerspectiveCamera(), etape: 18, typo: (t) => t,
-      innerWidth: 900, innerHeight: 700, matchMedia: M.window.matchMedia, localStorage: { getItem: () => null, setItem() {} }, setTimeout() {}, setInterval() {}, performance: { now: () => 1e6 }, fetch: () => new Promise(() => {}) };
+      AFFICHE_V169: { LISTE: [{ nom: 'Affiche_Important_Interverrouillage', L: 0.216, H: 0.299, COULEUR: 'data:,' }] }, innerWidth: 900, innerHeight: 700, matchMedia: M.window.matchMedia, localStorage: { getItem: () => null, setItem() {} }, setTimeout() {}, setInterval() {}, performance: { now: () => 1e6 }, fetch: () => new Promise(() => {}) };
     new Function(...Object.keys(E), leModule(nom))(...Object.values(E)); };
   M.choisit = () => { M.FOREUSE.type = type; M.attente.forEach((f) => f()); };
   return M; }
@@ -64,3 +64,11 @@ test('jeu d’inspection : l’affiche de la porte est expliquée par ses deux r
   const a = ERREURS.find((e) => e.id === 'interverrou'); for (const mot of ['interverrouillage', 'défectueux', 'inactif', 'mis hors service', '1,5 m', 'handling']) assert.ok(a.pq.includes(mot), `« ${mot} » : écrit sur l’affiche, absent du « Pourquoi »`);
   const rouges = [...HTML.matchAll(/\{ id: "([a-z]\d+)", p: [12],[^\n]*?(?:, r: 1)[,\s]/g)].map((m) => m[1]); assert.ok(rouges.includes('q3') && !rouges.includes('u3'));
   for (const e of ERREURS) if (/item rouge/i.test(e.dit + e.pq + e.faire)) assert.ok(rouges.includes(e.item), `${e.id} : annoncé « item rouge », compté comme une erreur ordinaire`); });
+
+test('affiche de la porte : se touche, s’ouvre avec ses deux règles et se ferme ; « À retenir » les reprend', () => {
+  const M = monde('stm'), prets = []; M.I.prepare = (f) => prets.push(f); M.joue('inter_affiche_porte.js'); const K = M.window.__affichePorte, el = M.crees.find((e) => e.id === 'affiche-porte');
+  assert.equal(prets[0](), false, 'l’affiche n’est pas encore posée'); const g = new THREE.Group(); g.name = K.NOM; M.scene.add(g); assert.equal(prets[0](), true);
+  const z = M.zones[0]; assert.ok(z.actif()); assert.match(z.texte()[1], /^Touche pour voir en grand/); z.agit(); assert.equal(el.hidden, false); assert.equal(z.actif(), false);
+  for (const mot of ['interverrouillage', '1,5 m', 'handling', 'congédiement', '<img']) assert.ok(el.innerHTML.includes(mot), mot + ' absent');
+  envoie(el, 'click', cible({ 'data-a': 'ferme' })); assert.equal(el.hidden, true);
+  const retenir = /titre: "À retenir", etiquette[\s\S]*?\]\.map\(insec\)/.exec(HTML)[0]; assert.ok(/interverrouillage/i.test(retenir) && retenir.includes('1,5 m') && retenir.includes('handling')); });

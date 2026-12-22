@@ -21116,7 +21116,9 @@
         "Au moins 6 appuis par 6 × 6, enlignés vis-à-vis des croisements.",
         "Couvrir en avançant sur la surface revêtue, sans enjamber les 6 × 6.",
         "Plus de 12 po : marches, garde-corps (RSST art. 12) et mains courantes.",
-        "Grosses pièces de bois : toujours à deux."].map(insec),
+        "Grosses pièces de bois : toujours à deux.",
+        // (ronde 3) les deux regles de l'affiche « IMPORTANT » de la porte de la cage (inter_affiche_porte.js)
+        "Interverrouillage de la porte défectueux : foreuse interdite. À moins de 1,5 m d’elle : seulement en mode « handling »."].map(insec),
       detail: "Autres planchers (p. 19) : 10 × 8 pi de 0 à 49 m, sans changement de bit ; 10 × 16 pi avec support à tiges de 49 à 499 m. Procédure PRO-DD-ST-003 · Modèle 3D : reconstitution d'après la procédure",
       // correction : r 5 envoyait la camera a l'entree (16 m, derriere la barricade) ; b : r 3,2 la posait encore a 33 cm du ruban (x 13,7) :
       // cible 5,6 et r 2,3 = au-dessus du bout du plancher, devant la barricade (x 14,05)
@@ -22393,6 +22395,49 @@
       I.zone({ o: g, prio: 1, b: new THREE.Box3(new V3(-K.H / 2 - 0.01, -0.005, -K.L / 2 - 0.01), new V3(K.H / 2 + 0.01, K.E + 0.01, K.L / 2 + 0.01)), actif: function () { return I.vu(g) && !K.ouvert; },
         texte: function () { return ["Clique pour consulter les procédures : Tablette des procédures", "Touche pour consulter les procédures : Tablette des procédures"]; }, agit: ouvre });
       return true; });
+  })();
+  // ---- inter_affiche_porte.js (ronde 3 de l'essaim, 2026-12-22, VI-C10) : l'avis « IMPORTANT » de la porte de la cage s'ouvre en grand quand on le touche.
+  // Ses deux regles (interverrouillage defectueux = foreuse interdite ; moins de 1,5 m seulement en mode « handling ») n'etaient ecrites que sur une
+  // feuille lettre de la scene, illisible de l'allee et impossible a ouvrir. Source : l'image de l'affiche elle-meme (AFFICHE_V169, photo de Francois) ;
+  // « coupe la rotation » : formulaire SSE, item « Interlock-porte (coupure de la rotation) ». Aucun objet ajoute a la scene. K.ACTIF = false : comme avant.
+  (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
+    var K = { ACTIF: true, NOM: "Affiche_Important_Interverrouillage", ouvert: false, bilan: { ouvertures: 0 } };
+    I.affichePorte = K; try { window.__affichePorte = K; } catch (e) {} I.etat.affichePorte = K.ACTIF ? "attente" : "coupe"; if (!K.ACTIF) return;
+    var F = AFFICHE_V169.LISTE.filter(function (f) { return f.nom === K.NOM; })[0]; if (!F) { I.etat.affichePorte = "affiche absente"; return; }
+    K.REGLES = [
+      ["N’utilise jamais la foreuse si l’interverrouillage est brisé, inactif ou mis hors service.", "Interverrouillage (interlock) : la porte de la cage ouverte coupe la rotation."],
+      ["Reste à 1,5 m ou plus de la foreuse, sauf si elle est en mode « handling ».", "« Handling » : mot anglais pour manutention. Pas sûr du mode? Demande avant d’approcher."]];
+    var TEXTE = "IMPORTANT. Il est strictement interdit d'utiliser la foreuse si les dispositifs de sécurité (dispositif d'interverrouillage) sont défectueux, inactifs ou mis hors service. Un travailleur peut s'approcher à moins de 1,5 mètre de la foreuse seulement si elle est en mode HANDLING. Le non-respect de cette règle entraînera des sanctions disciplinaires ou le congédiement immédiat.";
+    var st = document.createElement("style"); st.textContent = [
+      "#affiche-porte{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:rgba(8,10,12,.72)}",
+      "#affiche-porte[hidden]{display:none}",
+      "#affiche-porte .a-feuille{position:relative;box-sizing:border-box;width:min(760px,100%);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#fbfaf5;color:#1d1d1b;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.55);padding:16px;font:400 16px/1.35 var(--f-texte);text-transform:none;letter-spacing:0;outline:none}",
+      "#affiche-porte button{font:inherit;text-transform:none;letter-spacing:0;min-height:0;min-width:0;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;cursor:pointer}",
+      "#affiche-porte .a-x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(29,29,27,.08);color:#1d1d1b;font-size:24px;line-height:1;padding:0}",
+      "#affiche-porte h2{margin:0 52px 12px 0;font:700 20px/1.15 var(--f-titre);color:#b5121b}",
+      "#affiche-porte ol{margin:0;padding:0 0 0 22px}#affiche-porte li{margin:0 0 12px}#affiche-porte li b{display:block}#affiche-porte li small{display:block;margin-top:2px;font-size:14px;color:#3a3a36}",
+      "#affiche-porte .a-suite{margin:0 0 12px;font-size:14px}",
+      "#affiche-porte .a-ok{border:0;border-radius:999px;background:#1d1d1b;color:#fff;font-weight:700;min-height:44px;padding:10px 22px}",
+      "#affiche-porte img{display:block;width:100%;height:auto;margin-top:14px;border:1px solid #9a988f}",
+      "@media (min-width:640px){#affiche-porte .a-feuille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:0 18px;align-items:start}#affiche-porte h2{grid-column:1 / -1}#affiche-porte img{margin:0}}",
+      "html.affiche-porte #hud88,html.affiche-porte #hud88 *{visibility:hidden!important}"].join("\n"); document.head.appendChild(st);
+    var el = document.createElement("div"); el.id = "affiche-porte"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Affiche de la porte de la cage");
+    el.innerHTML = '<div class="a-feuille" tabindex="-1"><button type="button" class="a-x" data-a="ferme" aria-label="Fermer l’affiche">×</button><h2>Affiche de la porte : 2 règles</h2>' +
+      "<div><ol>" + K.REGLES.map(function (r) { return "<li><b>" + r[0] + "</b><small>" + r[1] + "</small></li>"; }).join("") + "</ol>" +
+      '<p class="a-suite">Sinon, l’affiche prévoit des sanctions disciplinaires ou le congédiement immédiat.</p><button type="button" class="a-ok" data-a="ferme">J’ai lu</button></div>' +
+      '<img alt="' + TEXTE + '" src="' + F.COULEUR + '"></div>';
+    ["pointerdown", "pointerup", "pointermove", "touchstart", "touchmove", "touchend", "wheel", "keydown", "click", "dblclick", "contextmenu"].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "keydown" && t !== "click" && t !== "contextmenu" }); });
+    el.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); ferme(); } });
+    el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-a]") : null; if (t || e.target === el) ferme(); });
+    document.body.appendChild(el);
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); el.hidden = false; document.documentElement.classList.add("affiche-porte"); K.bilan.ouvertures++;
+      try { var f = el.querySelector(".a-feuille"); f.scrollTop = 0; f.focus({ preventScroll: true }); } catch (e) {} }
+    function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("affiche-porte"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {} }
+    K.ouvre = ouvre; K.ferme = ferme;
+    I.prepare(function () { var g = scene.getObjectByName(K.NOM); if (!g) return false;
+      I.zone({ o: g, prio: 1, sansContour: true, b: new THREE.Box3(new THREE.Vector3(-F.L / 2, -F.H / 2, -0.15), new THREE.Vector3(F.L / 2, F.H / 2, 0.15)), actif: function () { return I.vu(g) && !K.ouvert; },
+        texte: function () { return ["Clique pour voir en grand : Affiche de la porte", "Touche pour voir en grand : Affiche de la porte"]; }, agit: ouvre });
+      I.etat.affichePorte = "pret"; return true; });
   })();
   // ---- inter_zz_hud.js (versions 88 a 90, session principale). Utilisateur : « Doit ressembler a un vrai jeux video surtout pour les pieces interactive
   // du jeux ameliore comment presenter », « Rend encore plus comme un jeux video », « Dit pas e ouvrir... sera sur cell ou ordi avec sorie ou tablette »,
