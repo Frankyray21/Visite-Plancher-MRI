@@ -17930,7 +17930,7 @@
       S.err.forEach(function (e) { vises[e.item] = true; if (K.rep[e.item] === "n") { R.trouvees.push(e); R.items[e.item] = "ok"; } else { R.manquees.push(e); R.items[e.item] = "ko"; } });
       ITEMS.forEach(function (x) { if (!vises[x.id] && K.rep[x.id] === (x.inv ? "o" : "n")) (x.abs ? R.absents : R.autres).push(x); });
       R.sansAction = R.trouvees.filter(function (e) { return !(K.act[e.item] || "").trim(); }).map(function (e) { return e.item; });
-      K.res = R; K.bilan.dernier = { trouvees: R.trouvees.length, sur: S.err.length, autres: R.autres.length }; K.vue = "bilan"; dessine(); return K.bilan.dernier; }
+      K.res = R; K.bilan.dernier = { trouvees: R.trouvees.length, sur: S.err.length, autres: R.autres.length, manquees: R.manquees.map(function (e) { return { dit: e.dit, r: !!parId[e.item].r }; }) }; K.vue = "bilan"; dessine(); return K.bilan.dernier; }   // manquees : bilan de fin de partie
     function bilanHtml() { var R = K.res, S = K.sit; if (!R || !S) return "";
       var h = '<div class="v-bilan"><div class="v-tete"><p><span class="v-sec">Situation fictive</span></p><button type="button" class="v-f" data-b="vferme" aria-label="Fermer le bilan">×</button></div><h3>' + R.trouvees.length + " erreur" + (R.trouvees.length > 1 ? "s" : "") + " trouvée" + (R.trouvees.length > 1 ? "s" : "") + " sur " + S.err.length + "</h3><ul>";
       S.err.forEach(function (e) { var x = parId[e.item], ok = R.items[e.item] === "ok";
@@ -18070,7 +18070,7 @@
     function jFinHtml() { var R = JEU.dernier, h = '<div class="j-fin"><div class="j-haut"><span>Inspection SSE · résultat</span><button type="button" class="j-x" data-j="ferme">Fermer</button></div>';
       h += '<div class="j-et" aria-label="' + R.etoiles + ' étoiles sur 3">' + new Array(R.etoiles + 1).join("★") + "<s>" + new Array(4 - R.etoiles).join("★") + "</s></div>";
       h += "<h3>" + R.points + " points sur " + R.max + "</h3><p style=\"margin:0 0 4px\">" + R.trouvees + " erreur" + (R.trouvees > 1 ? "s" : "") + " trouvée" + (R.trouvees > 1 ? "s" : "") + " sur " + R.sur +
-        " · " + R.bons + " bonne" + (R.bons > 1 ? "s" : "") + " réponse" + (R.bons > 1 ? "s" : "") + " sur " + R.n + " · " + jDuree(R.secondes) + "</p>";
+        (R.fausses ? " · " + R.fausses + " fausse" + (R.fausses > 1 ? "s" : "") + " alerte" + (R.fausses > 1 ? "s" : "") : "") + " · " + R.bons + " bonne" + (R.bons > 1 ? "s" : "") + " réponse" + (R.bons > 1 ? "s" : "") + " sur " + R.n + " · " + jDuree(R.secondes) + "</p>";
       if (R.record || R.ancien !== null) h += '<p style="margin:0 0 10px;color:#f2b705;font-weight:700">' + (R.record ? "Nouveau record de cet appareil!" : "Record de cet appareil : " + R.ancien + " points") + "</p>";
       h += '<div class="j-bs"><button type="button" class="j-suiv" data-j="rejoue">Rejouer (nouvelles erreurs)</button><button type="button" class="j-suiv gris" data-j="fiche">Voir le formulaire rempli</button></div><ul>';
       JEU.etapes.forEach(function (E) { var x = parId[E.id];
@@ -18112,7 +18112,7 @@
     function jFin() { var err = JEU.etapes.filter(function (E) { return E.err; }), rec = jRecord(), secondes = Math.round((Date.now() - JEU.t0) / 1000);
       jRestaure(); G.arrete(); clearInterval(JEU.tic); JEU.on = false;
       JEU.dernier = { points: JEU.points, max: JEU.max, trouvees: err.filter(function (E) { return E.ok; }).length, sur: err.length, bons: JEU.etapes.filter(function (E) { return E.ok; }).length,
-        n: JEU.etapes.length, secondes: secondes, etoiles: jEtoiles(JEU.points, JEU.max), record: JEU.points > (rec ? rec.points : 0) && err.some(function (E) { return E.ok; }), ancien: rec ? rec.points : null,
+        fausses: JEU.etapes.filter(function (E) { return !E.err && E.rep === "n"; }).length, n: JEU.etapes.length, secondes: secondes, etoiles: jEtoiles(JEU.points, JEU.max), record: JEU.points > (rec ? rec.points : 0) && err.some(function (E) { return E.ok; }), ancien: rec ? rec.points : null,
         manquees: err.filter(function (E) { return !E.ok; }).map(function (E) { return { dit: E.err.dit, r: !!parId[E.id].r }; }), h: ("0" + new Date().getHours()).slice(-2) + ":" + ("0" + new Date().getMinutes()).slice(-2) };   // manquees : bilan de fin de partie (inter_pointage_v216.js)
       if (JEU.dernier.record) try { localStorage.setItem(JEU.CLE, JSON.stringify({ points: JEU.points, max: JEU.max, date: new Date().toISOString().slice(0, 10) })); } catch (e) {}
       // le formulaire garde les reponses du jeu ; repere ✓ / ! sur chaque ligne jouee (comme apres « Vérifier mes réponses »)
@@ -24277,10 +24277,12 @@
   var tic = 0; function numEtape() { var e = document.getElementById("etape-num"), m = e && /(\d+) sur 18/.exec(e.textContent || ""); return m ? +m[1] : null; }
 
   // ---- ce qui reste a faire : [cle, titre, detail, bouton]
+  // arrets de la ronde vus, sur combien. L'arret « Graisseurs de la foreuse » se coche au graissage : il est deja compte a la tache « Graissage » (ronde 3, VI-C17 : -10 deux fois)
+  function arrets(R) { var L = R.ARRETS.filter(function (a) { return !a.auto; }); return [L.filter(function (a) { return R.fait(a.id); }).length, L.length]; }
   K.reste = function () { var i = I() || {}, C = i.carteRemplir, F = i.ficheInspection, R = i.ronde, S = i.inspectionSSE, L = [], g = {}, n = 0, t = 0, v = Object.keys(K.vues).length;
     if (C && C.ACTIF && !C.remplie) L.push(["carte", "Carte de travail", "Pas encore signée", "Remplir"]);
     if (F && F.ACTIF && !F.signee) L.push(["fiche", "Fiche d'inspection", F.rouges && F.rouges().length ? (F.avise ? "Superviseur appelé : finis-la et signe-la" : "Item rouge non conforme : appelle ton superviseur") : "Pas encore signée", "Remplir"]);
-    if (R && R.ACTIF && R.compte && R.compte() < R.ARRETS.length) L.push(["ronde", "Ronde d'entretien", R.compte() + (R.compte() > 1 ? " arrêts vus" : " arrêt vu") + " sur " + R.ARRETS.length, "Faire la ronde"]);
+    var a = R && R.ACTIF && R.ARRETS ? arrets(R) : [0, 0]; if (a[0] < a[1]) L.push(["ronde", "Ronde d'entretien", a[0] + (a[0] > 1 ? " arrêts vus" : " arrêt vu") + " sur " + a[1], "Faire la ronde"]);
     (i.zones || []).forEach(function (z) { if (/^graissage .* fixe$/.test(z.marque || "")) g[z.marque] = g[z.marque] !== false && !!z.o.userData.fait; }); for (var k in g) { t++; if (g[k]) n++; }
     if (t && n < t) L.push(["graisse", "Graissage", n + (n > 1 ? " points graissés" : " point graissé") + " sur " + t, "Prendre le pistolet"]);
     if (S && S.ACTIF && S.jeu && S.jeu.ACTIF && !S.jeu.dernier) L.push(["jeu", "Jeu « Trouve les erreurs »", "Pas encore joué", "Jouer"]);
@@ -24299,6 +24301,13 @@
     if (nv.length) L.push({ type: "ronde", detail: (nv.length > 1 ? "Items " : "Item ") + nv.join(", "), h: F.heure || hhmm() });
     var J253 = window.__inspection252 && window.__inspection252.jeu, D253 = J253 && J253.dernier;   // v253 : jeu d'inspection SSE
     if (D253) (D253.manquees || []).forEach(function (m) { L.push({ type: m.r ? "jeu-rouge" : "jeu", detail: m.dit, h: D253.h }); });
+    // ronde 3 (VI-C01, VI-C14) : ce que le bilan dit sans toucher a la note. Situation fictive : les erreurs manquees ; jeu et situation : les fausses alertes,
+    // quand il y en a plus que d'erreurs trouvees (repondre « Non » partout trouvait tout, et le bilan felicitait)
+    var S252 = window.__inspection252 && window.__inspection252.bilan, S3 = S252 && S252.dernier, infos = [], SSE = T.jeu.src;
+    function pl(n, mot) { return n + " " + mot.replace(/s\?/g, n > 1 ? "s" : ""); }
+    function alertes(ou, n, bons) { if (n > bons) infos.push({ titre: ou + " : " + pl(n, "fausses? alertes?"), detail: "Tu as répondu « Non conforme » là où tout était conforme. Regarde l'endroit avant de répondre.", src: SSE }); }
+    if (S3 && (S3.manquees || []).length) infos.push({ titre: "Situation fictive : " + pl(S3.manquees.length, "erreurs? manquées?") + " sur " + S3.sur, detail: S3.manquees.map(function (m) { return m.dit + (m.r && !/Item rouge/.test(m.dit) ? " Item rouge : arrêt des travaux." : ""); }).join(" "), src: SSE });
+    if (S3) alertes("Situation fictive", S3.autres || 0, S3.trouvees); if (D253) alertes("Jeu d'inspection SSE", D253.fausses || 0, D253.trouvees);
     var g = {}, ordre = [], pts = 100, nD = 0;
     L.forEach(function (e) { var t = T[e.type], k = e.type; if (!g[k]) { g[k] = { type: k, niv: t.niv, titre: t.titre, src: t.src, n: 0, details: [], h: [] }; ordre.push(k); }
       g[k].n++; if (e.detail && g[k].details.indexOf(e.detail) < 0) g[k].details.push(e.detail); g[k].h.push(e.h); pts -= t.niv === "dg" ? K.DANGER : K.AVERT; if (t.niv === "dg") nD++; });
@@ -24307,12 +24316,14 @@
     if (C && C.remplie) bien.push("Carte de travail signée" + (C.heure ? " à " + C.heure : ""));
     if (F && F.signee) bien.push("Fiche d'inspection signée" + (F.heure ? " à " + F.heure : ""));
     if (F && F.avise && F.rouges && F.rouges().length) bien.push("Défaut signalé, travaux arrêtés, superviseur appelé à " + F.avise + " : " + F.rouges().join(" ; "));   // ronde 3, VI-C11
-    if (R && R.ACTIF && R.actif && R.compte) bien.push("Ronde d'entretien : " + R.compte() + " arrêts sur " + R.ARRETS.length + " vus");   // v221
+    if (R && R.ACTIF && R.actif && R.ARRETS) bien.push("Ronde d'entretien : " + arrets(R).join(" arrêts sur ") + " vus");   // v221
     if (K.demarre) bien.push("Groupe démarré");
     if (ok) bien.push(ok + (ok > 1 ? " graisseurs graissés" : " graisseur graissé") + " juste à la graisse propre");
-    if (D253 && D253.points > 0 && D253.trouvees) bien.push("Jeu d'inspection SSE : " + D253.points + " points sur " + D253.max + ", " + D253.trouvees + (D253.trouvees > 1 ? " erreurs trouvées" : " erreur trouvée") + " sur " + D253.sur);
+    if (D253 && D253.points > 0 && D253.trouvees && !(D253.fausses > D253.trouvees)) bien.push("Jeu d'inspection SSE : " + D253.points + " points sur " + D253.max + ", " + pl(D253.trouvees, "erreurs? trouvées?") + " sur " + D253.sur + (D253.fausses ? ", " + pl(D253.fausses, "fausses? alertes?") : ""));
+    var vide = !L.length && !bien.length && !D253;   // une situation fictive seule ne donne pas de note
+    if (S3 && S3.trouvees && !(S3.autres > S3.trouvees)) bien.push("Situation fictive : " + pl(S3.trouvees, "erreurs? trouvées?") + " sur " + S3.sur + (S3.autres ? ", " + pl(S3.autres, "fausses? alertes?") : ""));
     var reste = K.reste(); pts -= K.AVERT * reste.length;
-    return { points: Math.max(0, pts), reste: reste, erreurs: L.length, dangers: nD, groupes: ordre.map(function (k) { return g[k]; }), bien: bien, vide: !L.length && !bien.length }; };
+    return { points: Math.max(0, pts), reste: reste, erreurs: L.length, dangers: nD, groupes: ordre.map(function (k) { return g[k]; }), infos: infos, bien: bien, vide: vide }; };
 
   // ---- fenetre de fin de partie
   var st = document.createElement("style");
@@ -24335,12 +24346,12 @@
     "#bilan214 .bl-l.reste{align-items:center}#bilan214 .bl-va{flex:none;min-height:44px;margin:0;padding:8px 14px;border-radius:999px;border:1px solid var(--signal,#f2b705);background:rgba(242,183,5,.12);color:var(--texte,#e9edf0);font:600 14px/1.2 var(--f-texte,sans-serif);cursor:pointer}" +
     "#bilan214 .bl-rien{color:var(--texte-doux,#9aa5ae);padding:6px 0}" +
     "#bilan214 .bl-bar{font-size:12px;color:var(--texte-doux,#9aa5ae);padding:12px 20px 0}" +
+    "#bilan214 .bl-taches .bl-l:first-child{border-top:0}#bilan214 .bl-taches .bl-bt{position:sticky;bottom:0;background:#14171b}" +   // telephone couche : « Explorer librement » reste visible
     "#bilan214 .bl-bt{display:flex;gap:10px;padding:14px 20px 18px;flex-wrap:wrap}#bilan214 .bl-bt button{flex:1 1 150px;min-height:44px;border-radius:999px;font:700 15px/1 var(--f-texte,sans-serif);cursor:pointer;padding:10px 16px}" +
     "#bilan214 .bl-cont{background:var(--signal,#f2b705);color:var(--signal-encre,#1a1500);border:0}#bilan214 .bl-neuf{background:none;color:var(--texte,#e9edf0);border:1px solid rgba(255,255,255,.25)}" +
     "#accueil .acc-fin214{flex:none;display:flex;justify-content:center;padding:14px 20px 0}#accueil .acc-fin214[hidden],#accueil #acc-choix-depart[hidden]~.acc-fin214{display:none}" +
     "#acc-fin214{min-height:44px;margin:0;padding:10px 20px;border-radius:999px;background:rgba(242,183,5,.12);border:1px solid var(--signal,#f2b705);color:var(--texte,#e9edf0);font:600 15px/1.2 var(--f-texte,sans-serif);cursor:pointer;display:inline-flex;align-items:center;gap:8px}" +
     "#acc-fin214:hover,#acc-fin214:focus-visible{background:rgba(242,183,5,.22)}#acc-fin214 svg{width:18px;height:18px;flex:none}" +
-    "#bilan214 .bl-taches .bl-l:first-child{border-top:0}#bilan214 .bl-taches .bl-bt{position:sticky;bottom:0;background:#14171b}" +   // telephone couche : « Explorer librement » reste visible
     "@media (max-width:560px){#bilan214{padding:10px}#bilan214 .bl-tete{padding:14px 14px 10px;gap:12px}#bilan214 .bl-score{width:76px;height:76px;border-width:4px}#bilan214 .bl-score b{font-size:30px}#bilan214 h2{font-size:22px}#bilan214 .bl-corps{padding:4px 14px}#bilan214 .bl-bar{padding:10px 14px 0}#bilan214 .bl-bt{padding:12px 14px 14px}}";
   document.head.appendChild(st);
   var IC = { dg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d8342b"/><path d="M12 6.5v7M12 16.6v.9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
@@ -24351,16 +24362,17 @@
   ["pointerdown", "pointerup", "click", "touchstart", "wheel"].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t === "touchstart" || t === "wheel" }); });
   el.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Escape") K.ferme(); });
   function dessine() { var b = K.bilan(), h = "", cls = b.vide ? "vide" : b.points >= 80 ? "" : b.points >= 50 ? "moyen" : "bas";
-    var nR = b.reste.length, sous = b.vide ? "Aucune tâche évaluée" : (!b.erreurs ? (nR ? "Aucune erreur" : "Partie sans erreur") : b.erreurs + (b.erreurs > 1 ? " erreurs" : " erreur") + (b.dangers ? " · " + b.dangers + " danger" + (b.dangers > 1 ? "s" : "") : "")) + (nR ? " · " + nR + (nR > 1 ? " tâches à faire" : " tâche à faire") : "");
+    var nR = b.reste.length, sous = b.vide ? "Aucune tâche évaluée" : (!b.erreurs ? (b.infos.length ? "Des erreurs à revoir" : nR ? "Aucune erreur" : "Partie sans erreur") : b.erreurs + (b.erreurs > 1 ? " erreurs" : " erreur") + (b.dangers ? " · " + b.dangers + " danger" + (b.dangers > 1 ? "s" : "") : "")) + (nR ? " · " + nR + (nR > 1 ? " tâches à faire" : " tâche à faire") : "");
     h += '<div class="bl-boite"><div class="bl-tete"><div class="bl-score ' + cls + '"><b>' + (b.vide ? "—" : b.points) + '</b><small>/ 100</small></div>' +
       '<div><div class="bl-kick">Fin de partie</div><h2 id="bl-h214">Bilan sécurité</h2><div class="bl-sous">' + sous + '</div></div></div><div class="bl-corps">';
     if (b.vide) h += '<div class="bl-rien">Remplis la carte de travail, fais l\'inspection de la foreuse, démarre le groupe ou graisse la foreuse : chaque geste compte au bilan.</div>';
-    else {
+    if (!b.vide || b.infos.length || b.bien.length) {
       h += '<h3>À corriger</h3>';
-      if (!b.groupes.length) h += '<div class="bl-rien">' + (nR ? "Aucune erreur jusqu'ici." : "Aucune erreur. Beau travail sécuritaire.") + '</div>';
+      if (!b.groupes.length && !b.infos.length) h += '<div class="bl-rien">' + (nR ? "Aucune erreur jusqu'ici." : "Aucune erreur. Beau travail sécuritaire.") + '</div>';
       b.groupes.forEach(function (g) { var p = (g.niv === "dg" ? K.DANGER : K.AVERT) * g.n;
         h += '<div class="bl-l ' + g.niv + '"><i class="bl-ic">' + IC[g.niv] + '</i><div class="bl-tx"><b>' + esc(g.titre) + '</b>' + (g.n > 1 ? '<span class="bl-n">× ' + g.n + '</span>' : "") +
           (g.details.length ? '<small>' + esc(g.details.join(/\.$/.test(g.details[0]) ? " " : ", ")) + '</small>' : "") + '<small>' + esc(g.src) + '</small></div><span class="bl-pts">−' + p + '</span></div>'; });
+      b.infos.forEach(function (x) { h += '<div class="bl-l av"><i class="bl-ic">' + IC.av + '</i><div class="bl-tx"><b>' + esc(x.titre) + '</b><small>' + esc(x.detail) + '</small><small>' + esc(x.src) + '. Exercice : ta note ne change pas.</small></div></div>'; });
       if (b.bien.length) { h += '<h3>Bien fait</h3>'; b.bien.forEach(function (t) { h += '<div class="bl-l ok"><i class="bl-ic">' + IC.ok + '</i><div class="bl-tx">' + esc(t) + '</div></div>'; }); } }
     if (window.__pratique && window.__pratique.html) h += window.__pratique.html(IC);   // questions « prochaine action » (inter_pratique.js) : compte et regles a revoir, sans points
     if (nR) h += '<h3>Reste à faire</h3>' + listeReste(b.reste);
@@ -24519,7 +24531,7 @@
   function etat() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, C = I.carteRemplir, F = I.ficheInspection, S = I.inspectionSSE, R = I.ronde, o = {};
     if (C && C.ACTIF) o.carte = prend(C, CARTE);
     if (F && F.ACTIF) o.fiche = prend(F, FICHE);
-    if (S && S.ACTIF) { o.sse = S.fictif ? S.vraie : prend(S, SSE); o.jeu = S.jeu && S.jeu.dernier || null; }   // pendant une partie, la fiche de la personne est mise de cote (S.vraie)
+    if (S && S.ACTIF) { o.sse = S.fictif ? S.vraie : prend(S, SSE); o.jeu = S.jeu && S.jeu.dernier || null; o.sit = S.bilan && S.bilan.dernier || null; }   // pendant une partie, la fiche de la personne est mise de cote (S.vraie)
     if (R && R.ACTIF) o.ronde = { vus: R.vus, actif: R.actif };
     if (P && P.ACTIF) o.points = { liste: P.liste, demarre: P.demarre, vues: P.vues };
     if (Q && Q.ACTIF) o.pratique = Q.rep;
@@ -24529,6 +24541,7 @@
     try { g = JSON.parse(stock().getItem(K.CLE + T0) || "null"); } catch (e) {}
     if (!g || !g.e || !(Date.now() - g.q < K.HEURES * 3600000)) return L; var e = g.e;
     rend(I.carteRemplir, CARTE, e.carte); rend(I.ficheInspection, FICHE, e.fiche); rend(S, SSE, e.sse); if (S && S.jeu && e.jeu) S.jeu.dernier = e.jeu;
+    if (S && S.bilan && e.sit) S.bilan.dernier = e.sit;   // ronde 3 : situation fictive, dite au bilan
     if (R && R.ACTIF && e.ronde) { R.vus = e.ronde.vus || {}; reprendRonde = !!e.ronde.actif; }
     if (P && P.ACTIF && e.points) { P.liste = e.points.liste || []; P.demarre = !!e.points.demarre; P.vues = e.points.vues || {}; }
     if (Q && Q.ACTIF && e.pratique) Q.rep = e.pratique;

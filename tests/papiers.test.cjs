@@ -4,8 +4,8 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const RACINE = path.join(__dirname, '..'), HTML = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');
 const THREE = require(path.join(RACINE, 'vendor', 'three-0.128.0', 'build', 'three.min.js'));
 
-// texte d'un module de la page, de son titre au titre du suivant
-function leModule(nom) { const i = HTML.indexOf('// ---- ' + nom), j = HTML.indexOf('\n  // ---- ', i + 10); assert.ok(i > 0 && j > i, nom + ' introuvable'); return HTML.slice(i, j); }
+// texte d'un module de la page, de son titre au titre du suivant (ou le texte lui-même)
+function leModule(nom) { if (nom.startsWith('// ---- ')) return nom; const i = HTML.indexOf('// ---- ' + nom), j = HTML.indexOf('\n  // ---- ', i + 10); assert.ok(i > 0 && j > i, nom + ' introuvable'); return HTML.slice(i, j); }
 // élément simulé : garde ses écouteurs, ne dessine rien
 function element() { const e = { ecouteurs: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: { setProperty() {} }, hidden: false, innerHTML: '', textContent: '',
   setAttribute() {}, appendChild() {}, querySelector: () => null, querySelectorAll: () => [], contains: () => false, getBoundingClientRect: () => ({ bottom: 0, height: 0 }), addEventListener(t, f) { (e.ecouteurs[t] = e.ecouteurs[t] || []).push(f); } }; return e; }
@@ -97,6 +97,28 @@ test('première page : dit ce qu’on va apprendre et l’ordre conseillé ; « 
   const but = /<p class="acc-but">([\s\S]*?)<\/p>/.exec(HTML)[1].replace(/&nbsp;/g, ' '); assert.match(but, /apprendre/); assert.match(but, /1\. Regarde la vidéo.*2\. Construis le plancher.*3\. Entre dans la place/);
   const P = pointage({ ACTIF: true, zones: [], carteRemplir: { ACTIF: true, remplie: false }, ficheInspection: { ACTIF: true, signee: false }, ronde: { ACTIF: true, ARRETS: [{ id: 'a' }], compte: () => 0, fait: () => false } }, null);
   P.taches(); const h = P.fenetre().innerHTML; assert.equal(P.fenetre().hidden, false); for (const mot of ['Carte de travail', 'Fiche d&#39;inspection|Fiche d\'inspection', 'Ronde d', 'Étapes du plancher', 'Explorer librement']) assert.match(h, new RegExp(mot)); });
+
+// le vrai formulaire SSE (jeu et situation fictive), avec ses éléments posés dans la scène ; le bilan le lit
+function sse(type) { const M = monde(type), pose = (nom) => { if (M.scene.getObjectByName(nom)) return; const o = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial()); o.name = nom; M.scene.add(o); }; ERREURS.forEach((e) => e.cache.forEach(pose));
+  const d = HTML.indexOf('// ---- inter_inspection_sse_v252.js'), code = HTML.slice(d, HTML.indexOf('\n  // ---- inter_inspection_etapes_v255.js', d)); M.FOREUSE.type = type; const cree = M.document.createElement; M.document.createElement = () => { const e = cree(); e.querySelector = () => element(); return e; };
+  globalThis.requestAnimationFrame = () => 0; M.joue(code); const S = M.window.__inspection252; S.ITEMS.forEach((x) => (x.v || []).forEach(pose)); M.I.inspectionSSE = S; return { M, S, P: pointage({ ACTIF: true, zones: [], inspectionSSE: S }, S) }; }
+
+test('situation fictive ratée : le bilan nomme les erreurs manquées et ne dit plus « Aucune erreur », sans changer la note', () => {
+  const { S, P } = sse('stm'), note = () => P.bilan().points; S.demarreSit('vierge', ['pullcord', 'lampes', 'poubelle']); S.ITEMS.forEach((x) => S.repond(x.id, x.inv ? 'n' : 'o')); const avant = note(); S.verifie(); const b = P.bilan();
+  assert.equal(b.points, avant); assert.equal(b.erreurs, 0); assert.equal(b.infos.length, 1); assert.match(b.infos[0].titre, /3 erreurs manquées sur 3/); for (const mot of ['pull corde', 'lumières clignotantes', 'poubelle']) assert.ok(b.infos[0].detail.includes(mot), mot);
+  P.ouvre(); const h = P.fenetre().innerHTML; assert.doesNotMatch(h, /Aucune erreur|Partie sans erreur/); assert.match(h, /3 erreurs manquées sur 3/); S.finSit(true);
+  S.demarreSit('vierge', ['pullcord']); S.ITEMS.forEach((x) => S.repond(x.id, x.id === ERREURS.find((e) => e.id === 'pullcord').item ? (x.inv ? 'o' : 'n') : x.inv ? 'n' : 'o')); S.verifie(); assert.deepEqual(P.bilan().infos, []); assert.ok(P.bilan().bien.some((t) => /Situation fictive : 1 erreur trouvée sur 1/.test(t))); });
+
+test('jeu d’inspection : « Non » partout, le bilan compte les fausses alertes et ne félicite pas', () => {
+  const joue = (v) => { const { S, P } = sse('stm'), J = S.jeu; J.demarre(['pullcord', 'lampes', 'poubelle']); for (let k = 0; k < 60 && J.on; k++) { J.arrive(); J.repond(v(J.etapes[J.i])); J.suivant(); } assert.ok(J.dernier); return { d: J.dernier, b: P.bilan(), P }; };
+  const non = joue(() => 'n'); assert.equal(non.d.trouvees, 3); assert.equal(non.d.fausses, non.d.n - 3); assert.ok(non.d.fausses > 3); assert.ok(!non.b.bien.some((t) => /Jeu d'inspection/.test(t)), JSON.stringify(non.b.bien)); assert.ok(non.b.infos.some((x) => x.titre.includes(non.d.fausses + ' fausses alertes')));
+  non.P.ouvre(); assert.doesNotMatch(non.P.fenetre().innerHTML, /Aucune erreur|Partie sans erreur/);
+  const juste = joue((E) => (E.err ? 'n' : 'o')); assert.equal(juste.d.fausses, 0); assert.deepEqual(juste.b.infos, []); assert.ok(juste.b.bien.some((t) => /3 erreurs trouvées sur 3$/.test(t))); });
+
+test('bilan : un graissage oublié n’enlève des points qu’une fois', () => {
+  const ARRETS = [{ id: 'a' }, { id: 'b' }, { id: 'gr', auto: true }], zone = { marque: 'graissage A fixe', o: { userData: {} } }, ronde = { ACTIF: true, actif: true, ARRETS, compte: () => 2, fait: (id) => id !== 'gr' };
+  const P = pointage({ ACTIF: true, zones: [zone], ronde }, null), cles = () => P.bilan().reste.map((r) => r[0]); assert.deepEqual(cles(), ['graisse', 'etapes']); assert.ok(P.bilan().bien.includes("Ronde d'entretien : 2 arrêts sur 2 vus"));
+  zone.o.userData.fait = true; assert.deepEqual(cles(), ['etapes']); ronde.fait = (id) => id === 'a'; assert.deepEqual(P.bilan().reste.map((r) => r[2])[0], '1 arrêt vu sur 2'); });
 
 for (const type of ['stm', 'dr']) test(`item rouge à X : superviseur appelé, fiche signée avec son X, et le bilan l’écrit (${type})`, () => {
   const M = monde(type); M.joue('inter_fiche_inspection_v199.js'); M.choisit(); const F = M.window.__ficheInspection, el = M.crees.find((e) => e.id === 'fiche199'), clic = (a) => envoie(el, 'click', cible(a)), P = pointage(M.I, null);
