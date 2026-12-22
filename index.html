@@ -24093,12 +24093,14 @@
 //  - graissage : pistolet branche porte de la cage fermee (regle de François : porte ouverte = rotation coupée, v257), trop peu ou trop de graisse
 //    (guides de graissage Vermeer, FieldFix, IsoHiTech : pomper jusqu'a la graisse propre) — inter_graissage_v189.js ;
 //  - a la fin : groupe demarre sans avoir termine et signe la fiche d'inspection (verifications apres demarrage).
-// Points : 100 au depart, -20 par erreur de niveau danger (rouge), -10 par avertissement (orange). Ce bareme est une regle du jeu, pas une norme.
+// Points : 100 au depart, -20 par erreur de niveau danger (rouge), -10 par avertissement (orange), -10 par tache pas faite. Ce bareme est une regle du
+// jeu, pas une norme. « Reste a faire » : carte, fiche, ronde, graissage, jeu SSE, etapes du plancher, chacune avec un bouton qui y mene (avant, signer
+// la carte sans rien d'autre donnait 100 / 100, « Beau travail sécuritaire »).
 // Fin de partie : « Terminer la partie » dans le menu ☰ du jeu, ou bouton « Terminer la partie · bilan sécurité » sur la premiere page, une fois entre dans la visite.
 // « Continuer la partie » ferme le bilan et revient au jeu ; « Nouvelle partie » recharge la page (tout repart a zero).
 // window.__inter71.pointage = K : note(type, detail), liste, bilan(), ouvre(), ferme(). K.ACTIF = false : version 215.
 (function () { "use strict";
-  var K = { ACTIF: true, DANGER: 20, AVERT: 10, liste: [], graisse: {}, demarre: false, ouvert: false, erreur: null };
+  var K = { ACTIF: true, DANGER: 20, AVERT: 10, liste: [], graisse: {}, vues: {}, demarre: false, ouvert: false, erreur: null };
   var T = {
     "refus-carte": { niv: "av", titre: "Démarrage du groupe tenté sans carte de travail signée", src: "Carte de travail MA4657078, question 16" },
     "refus-avant": { niv: "av", titre: "Démarrage du groupe tenté avant les vérifications avant démarrage", src: "Fiche d'inspection MA4657056" },
@@ -24134,7 +24136,26 @@
 
   // groupe : un demarrage reel (arret -> marche) pendant la partie
   (function groupe() { var i = I(); if (!i || !i.anime || !i.partage) { setTimeout(groupe, 500); return; } var avant = null;
-    i.anime(function () { var m = !!i.partage.groupeMarche; if (avant === false && m) K.demarre = true; avant = m; }); })();
+    i.anime(function () { var m = !!i.partage.groupeMarche; if (avant === false && m) K.demarre = true; avant = m;
+      // etapes du plancher vues (« Construire le plancher », ou en reculant depuis la place prete)
+      if (tic++ % 30) return; var A = window.__accueil, n = numEtape(); if (n !== null && A && !A.ouvert && A.entrees && (n < 18 || Object.keys(K.vues).length > 1)) K.vues[n] = 1; }); })();
+  var tic = 0; function numEtape() { var e = document.getElementById("etape-num"), m = e && /(\d+) sur 18/.exec(e.textContent || ""); return m ? +m[1] : null; }
+
+  // ---- ce qui reste a faire : [cle, titre, detail, bouton]
+  K.reste = function () { var i = I() || {}, C = i.carteRemplir, F = i.ficheInspection, R = i.ronde, S = i.inspectionSSE, L = [], g = {}, n = 0, t = 0, v = Object.keys(K.vues).length;
+    if (C && C.ACTIF && !C.remplie) L.push(["carte", "Carte de travail", "Pas encore signée", "Remplir"]);
+    if (F && F.ACTIF && !F.signee) L.push(["fiche", "Fiche d'inspection", "Pas encore signée", "Remplir"]);
+    if (R && R.ACTIF && R.compte && R.compte() < R.ARRETS.length) L.push(["ronde", "Ronde d'entretien", R.compte() + (R.compte() > 1 ? " arrêts vus" : " arrêt vu") + " sur " + R.ARRETS.length, "Faire la ronde"]);
+    (i.zones || []).forEach(function (z) { if (/^graissage .* fixe$/.test(z.marque || "")) g[z.marque] = g[z.marque] !== false && !!z.o.userData.fait; }); for (var k in g) { t++; if (g[k]) n++; }
+    if (t && n < t) L.push(["graisse", "Graissage", n + (n > 1 ? " points graissés" : " point graissé") + " sur " + t, "Prendre le pistolet"]);
+    if (S && S.ACTIF && S.jeu && S.jeu.ACTIF && !S.jeu.dernier) L.push(["jeu", "Jeu « Trouve les erreurs »", "Pas encore joué", "Jouer"]);
+    if (v < 19) L.push(["etapes", "Étapes du plancher", v ? v + (v > 1 ? " étapes vues" : " étape vue") + " sur 19" : "Pas encore vues", "Construire"]); return L; };
+  // mene a la tache ; la place de travail prete se monte d'abord s'il le faut (carte et fiche s'ouvrent de partout)
+  K.va = function (c) { var A = window.__accueil, i = I(), essais = 0; K.ferme(true); if (!A || !i) return;
+    if (c === "etapes") { A.ouvre(); A.choisit("construire"); return; }
+    function fait() { if (c === "carte") i.carteRemplir.ouvre(); else if (c === "fiche") i.ficheInspection.ouvre(); else if (c === "ronde") i.ronde.demarre(); else if (c === "jeu") i.inspectionSSE.jeu.demarre(); else if (c === "graisse") window.__graissage.prend(); }
+    if (c === "carte" || c === "fiche" || numEtape() === 18) { fait(); return; }
+    A.ouvre(); A.ecranForeuse(); A.choisitForeuse(window.__foreuse && window.__foreuse.type || "stm"); (function attend() { if (!A.ouvert) { setTimeout(fait, 1200); return; } if (A.choix && ++essais < 600) setTimeout(attend, 500); })(); };
 
   // ---- bilan
   K.bilan = function () { var i = I() || {}, C = i.carteRemplir, F = i.ficheInspection, L = K.liste.slice();
@@ -24154,7 +24175,8 @@
     if (K.demarre) bien.push("Groupe démarré");
     if (ok) bien.push(ok + (ok > 1 ? " graisseurs graissés" : " graisseur graissé") + " juste à la graisse propre");
     if (D253 && D253.points > 0 && D253.trouvees) bien.push("Jeu d'inspection SSE : " + D253.points + " points sur " + D253.max + ", " + D253.trouvees + (D253.trouvees > 1 ? " erreurs trouvées" : " erreur trouvée") + " sur " + D253.sur);
-    return { points: Math.max(0, pts), erreurs: L.length, dangers: nD, groupes: ordre.map(function (k) { return g[k]; }), bien: bien, vide: !L.length && !bien.length }; };
+    var reste = K.reste(); pts -= K.AVERT * reste.length;
+    return { points: Math.max(0, pts), reste: reste, erreurs: L.length, dangers: nD, groupes: ordre.map(function (k) { return g[k]; }), bien: bien, vide: !L.length && !bien.length }; };
 
   // ---- fenetre de fin de partie
   var st = document.createElement("style");
@@ -24174,6 +24196,7 @@
     "#bilan214 .bl-tx{flex:1;min-width:0}#bilan214 .bl-tx b{font-weight:600}#bilan214 .bl-tx small{display:block;color:var(--texte-doux,#9aa5ae);font-size:12.5px;margin-top:2px}" +
     "#bilan214 .bl-n{color:var(--texte-doux,#9aa5ae);font-weight:600;margin-left:4px}" +
     "#bilan214 .bl-pts{flex:none;font:700 15px/24px var(--f-titre,sans-serif);color:#ff8a7a}#bilan214 .bl-l.av .bl-pts{color:#f0b35a}" +
+    "#bilan214 .bl-l.reste{align-items:center}#bilan214 .bl-va{flex:none;min-height:44px;margin:0;padding:8px 14px;border-radius:999px;border:1px solid var(--signal,#f2b705);background:rgba(242,183,5,.12);color:var(--texte,#e9edf0);font:600 14px/1.2 var(--f-texte,sans-serif);cursor:pointer}" +
     "#bilan214 .bl-rien{color:var(--texte-doux,#9aa5ae);padding:6px 0}" +
     "#bilan214 .bl-bar{font-size:12px;color:var(--texte-doux,#9aa5ae);padding:12px 20px 0}" +
     "#bilan214 .bl-bt{display:flex;gap:10px;padding:14px 20px 18px;flex-wrap:wrap}#bilan214 .bl-bt button{flex:1 1 150px;min-height:44px;border-radius:999px;font:700 15px/1 var(--f-texte,sans-serif);cursor:pointer;padding:10px 16px}" +
@@ -24191,22 +24214,24 @@
   ["pointerdown", "pointerup", "click", "touchstart", "wheel"].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t === "touchstart" || t === "wheel" }); });
   el.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Escape") K.ferme(); });
   function dessine() { var b = K.bilan(), h = "", cls = b.vide ? "vide" : b.points >= 80 ? "" : b.points >= 50 ? "moyen" : "bas";
-    var sous = b.vide ? "Aucune tâche évaluée" : !b.erreurs ? "Partie sans erreur" : b.erreurs + (b.erreurs > 1 ? " erreurs" : " erreur") + (b.dangers ? " · " + b.dangers + " danger" + (b.dangers > 1 ? "s" : "") : "");
+    var nR = b.reste.length, sous = b.vide ? "Aucune tâche évaluée" : (!b.erreurs ? (nR ? "Aucune erreur" : "Partie sans erreur") : b.erreurs + (b.erreurs > 1 ? " erreurs" : " erreur") + (b.dangers ? " · " + b.dangers + " danger" + (b.dangers > 1 ? "s" : "") : "")) + (nR ? " · " + nR + (nR > 1 ? " tâches à faire" : " tâche à faire") : "");
     h += '<div class="bl-boite"><div class="bl-tete"><div class="bl-score ' + cls + '"><b>' + (b.vide ? "—" : b.points) + '</b><small>/ 100</small></div>' +
       '<div><div class="bl-kick">Fin de partie</div><h2 id="bl-h214">Bilan sécurité</h2><div class="bl-sous">' + sous + '</div></div></div><div class="bl-corps">';
     if (b.vide) h += '<div class="bl-rien">Remplis la carte de travail, fais l\'inspection de la foreuse, démarre le groupe ou graisse la foreuse : chaque geste compte au bilan.</div>';
     else {
       h += '<h3>À corriger</h3>';
-      if (!b.groupes.length) h += '<div class="bl-rien">Aucune erreur. Beau travail sécuritaire.</div>';
+      if (!b.groupes.length) h += '<div class="bl-rien">' + (nR ? "Aucune erreur jusqu'ici." : "Aucune erreur. Beau travail sécuritaire.") + '</div>';
       b.groupes.forEach(function (g) { var p = (g.niv === "dg" ? K.DANGER : K.AVERT) * g.n;
         h += '<div class="bl-l ' + g.niv + '"><i class="bl-ic">' + IC[g.niv] + '</i><div class="bl-tx"><b>' + esc(g.titre) + '</b>' + (g.n > 1 ? '<span class="bl-n">× ' + g.n + '</span>' : "") +
           (g.details.length ? '<small>' + esc(g.details.join(/\.$/.test(g.details[0]) ? " " : ", ")) + '</small>' : "") + '<small>' + esc(g.src) + '</small></div><span class="bl-pts">−' + p + '</span></div>'; });
       if (b.bien.length) { h += '<h3>Bien fait</h3>'; b.bien.forEach(function (t) { h += '<div class="bl-l ok"><i class="bl-ic">' + IC.ok + '</i><div class="bl-tx">' + esc(t) + '</div></div>'; }); } }
-    h += '</div><div class="bl-bar">Danger (rouge) : −' + K.DANGER + ' points. Avertissement (orange) : −' + K.AVERT + ' points.</div>' +
+    if (nR) { h += '<h3>Reste à faire</h3>'; b.reste.forEach(function (r) { h += '<div class="bl-l reste"><div class="bl-tx"><b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small></div><button type="button" class="bl-va" data-va="' + r[0] + '" aria-label="' + esc(r[3] + " : " + r[1]) + '">' + esc(r[3]) + '</button></div>'; }); }
+    h += '</div><div class="bl-bar">Danger (rouge) : −' + K.DANGER + ' points. Avertissement (orange) : −' + K.AVERT + ' points. Tâche pas faite : −' + K.AVERT + ' points.</div>' +
       '<div class="bl-bt"><button type="button" class="bl-cont">Continuer la partie</button><button type="button" class="bl-neuf">Nouvelle partie</button></div></div>';
     el.innerHTML = h;
     el.querySelector(".bl-cont").addEventListener("click", function () { K.ferme(true); });
     el.querySelector(".bl-neuf").addEventListener("click", function () { K.nouvelle(); });
+    [].forEach.call(el.querySelectorAll(".bl-va"), function (x) { x.addEventListener("click", function () { K.va(x.getAttribute("data-va")); }); });
     K.dernier = b; return b; }
   K.ouvre = function () { var b = dessine(); el.hidden = false; K.ouvert = true; try { el.querySelector(".bl-cont").focus({ preventScroll: true }); el.querySelector(".bl-boite").scrollTop = 0; } catch (e) {} return b; };
   K.ferme = function (auJeu) { el.hidden = true; K.ouvert = false; if (auJeu) { var A = window.__accueil; try { if (A && A.ouvert && A.entrees > 0) { if (A.annule) A.annule(); if (A.ferme) A.ferme(); } } catch (e) {} } };
@@ -24244,7 +24269,7 @@
     if (F && F.ACTIF) o.fiche = prend(F, FICHE);
     if (S && S.ACTIF) { o.sse = S.fictif ? S.vraie : prend(S, SSE); o.jeu = S.jeu && S.jeu.dernier || null; }   // pendant une partie, la fiche de la personne est mise de cote (S.vraie)
     if (R && R.ACTIF) o.ronde = { vus: R.vus, actif: R.actif };
-    if (P && P.ACTIF) o.points = { liste: P.liste, demarre: P.demarre };
+    if (P && P.ACTIF) o.points = { liste: P.liste, demarre: P.demarre, vues: P.vues };
     return o; }
   function plein(o) { return !!o && Object.keys(o).some(function (k) { return !!o[k]; }); }
   function reprend() { var I = window.__inter71, P = window.__pointage, S = I.inspectionSSE, R = I.ronde, g = null, L = []; dernier = JSON.stringify(etat());
@@ -24252,7 +24277,7 @@
     if (!g || !g.e || !(Date.now() - g.q < K.HEURES * 3600000)) return L; var e = g.e;
     rend(I.carteRemplir, CARTE, e.carte); rend(I.ficheInspection, FICHE, e.fiche); rend(S, SSE, e.sse); if (S && S.jeu && e.jeu) S.jeu.dernier = e.jeu;
     if (R && R.ACTIF && e.ronde) { R.vus = e.ronde.vus || {}; reprendRonde = !!e.ronde.actif; }
-    if (P && P.ACTIF && e.points) { P.liste = e.points.liste || []; P.demarre = !!e.points.demarre; }
+    if (P && P.ACTIF && e.points) { P.liste = e.points.liste || []; P.demarre = !!e.points.demarre; P.vues = e.points.vues || {}; }
     dernier = JSON.stringify(etat()); K.repris = true;
     if (e.carte && (plein(e.carte.rep) || plein(e.carte.txt))) L.push("carte de travail"); if (e.fiche && plein(e.fiche.t)) L.push("fiche d'inspection");
     if (e.sse && plein(e.sse.rep)) L.push("formulaire SSE"); if (e.ronde && plein(e.ronde.vus)) L.push("ronde"); return L; }
