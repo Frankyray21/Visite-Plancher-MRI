@@ -23193,7 +23193,7 @@
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "258-a568dcca", T_PRET: 12, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "258-a568dcca", T_PRET: 16, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
@@ -23265,12 +23265,14 @@
       var pct = PWA.total ? Math.min(99, Math.floor(100 * PWA.fait / PWA.total)) : 0;
       if (e === "pret") { ecrit("· hors ligne ✓");
         // la plaque « Prete » ne se montre qu'a la fin d'un telechargement vu sur cette page ; aux ouvertures suivantes le mot suffit
-        if (PWA.vuCharge) { PWA.vuCharge = false; plaque("pret", "Prête hors ligne ✓", "La visite s'ouvre maintenant sans réseau (" + mo(PWA.total) + " Mo sur cet appareil).", 100); }
+        if (PWA.vuCharge) { PWA.vuCharge = false; plaque("pret", "Prête hors ligne ✓", "La visite s'ouvre maintenant sans réseau (" + mo(PWA.total) + " Mo sur cet appareil), sauf la vidéo. Ouvre aussi la tablette des procédures une fois avec du réseau.", 100); }
         else if (plaqueVue !== "pret") plaque(""); }
       else if (e === "charge") { PWA.vuCharge = true; ecrit("· hors ligne " + pct + " %");
         plaque("charge", "Téléchargement hors ligne", PWA.total ? pct + " % · " + mo(PWA.fait) + " sur " + mo(PWA.total) + " Mo" : "Préparation…", pct); }
       else if (e === "echec") { ecrit("· hors ligne : pas encore");
-        plaque("echec", "Hors ligne : pas encore", PWA.total && PWA.fait ? "Le téléchargement s'est arrêté à " + pct + " %. Il reprendra où il s'est arrêté." : "Le téléchargement n'a pas pu se faire. Vérifie le réseau.", PWA.total && PWA.fait ? pct : null); }
+        // appareil plein (le navigateur refuse d'ecrire : « quota ») : « il reprendra » ne disait pas quoi faire
+        var manque = mo((PWA.total || PWA.taille || 0) - (PWA.fait || 0));
+        plaque("echec", "Hors ligne : pas encore", /quota/i.test(PWA.erreur || "") ? "Plus assez de place sur cet appareil. Libère " + (manque ? "environ " + manque + " Mo" : "de l'espace") + ", puis touche « Réessayer »." : PWA.total && PWA.fait ? "Le téléchargement s'est arrêté à " + pct + " %. Il reprendra où il s'est arrêté." : "Le téléchargement n'a pas pu se faire. Vérifie le réseau.", PWA.total && PWA.fait ? pct : null); }
       else if (e === "offre") { ecrit("· hors ligne : télécharger");
         plaque("offre", "Hors ligne sur ce téléphone?", "Télécharge la visite " + (PWA.taille ? "(" + mo(PWA.taille) + " Mo) " : "") + "pour l'ouvrir sans réseau. Wi-Fi conseillé.", null); }
       else if (e === "sans") { ecrit("");
