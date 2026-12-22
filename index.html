@@ -17050,7 +17050,7 @@
       "#carte192 .c-vue{flex:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#e9edf0;font-weight:700;font-size:13px;min-height:44px;padding:0 12px;cursor:pointer}",
       "#carte192 .c-liste{display:flex;flex-direction:column;gap:10px}#carte192 .l-sec{background:#fff;border-radius:6px;overflow:hidden}",
       "#carte192 .l-sec h3{margin:0;padding:9px 12px;background:#0a8fd0;color:#fff;font:700 14px/1.2 var(--f-texte);text-transform:none;letter-spacing:0}",
-      "#carte192 .l-q{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 10px;border-top:1px solid #dedcd3}#carte192 .l-q p{flex:1 1 150px;min-width:0;margin:0;font-size:14px;line-height:1.3}#carte192 .l-q p small{display:block;color:#5d5c56;font-size:12px}",
+      "#carte192 .l-q{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 10px;border-top:1px solid #dedcd3}#carte192 .l-q p{flex:1 1 100px;min-width:0;margin:0;font-size:14px;line-height:1.3}#carte192 .l-q p small{display:block;color:#5d5c56;font-size:12px}",
       "#carte192 .l-on{flex:none;width:52px;height:44px;border:2px solid #1d1d1b;border-radius:6px;background:#fff;color:#1d1d1b;font-weight:700;font-size:14px;padding:0;cursor:pointer;touch-action:manipulation}#carte192 .l-on.omb{background:#f6c9bb}#carte192 .l-on[aria-pressed=true]{background:#1c3d8f;border-color:#1c3d8f;color:#fff}",
       "#carte192 .l-q .c-ou{flex:none;width:44px;height:44px;border:8px solid transparent;background-clip:padding-box;box-shadow:none}",
       "#carte192 .c-liste input{display:block;width:100%;min-height:40px;box-sizing:border-box;border:0;border-bottom:1px solid #9a988f;border-radius:0;background:transparent;color:#1c3d8f;font:500 16px/1.25 var(--f-texte);padding:4px 2px;outline:none}#carte192 .c-liste input:focus{border-color:#0a8fd0;background:rgba(10,143,208,.06)}",
@@ -17218,7 +17218,7 @@
       else if (c) K[c] = v;
       if (K.remplie && manque().length) resigner(); majPied(); });
     document.body.appendChild(el);
-    function ouvre() { if (K.ouvert) return; K.ouvert = true; K.face = "int"; chargeImage(); dessine(); el.hidden = false; document.documentElement.classList.add("carte192"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1; if (K.guideur && K.guideur.ouverte) K.guideur.ouverte();   /* v220 */
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); K.face = "int"; chargeImage(); dessine(); el.hidden = false; document.documentElement.classList.add("carte192"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1; if (K.guideur && K.guideur.ouverte) K.guideur.ouverte();   /* v220 */
       try { var f = el.querySelector(".c-feuille"); f.scrollTop = 0; f.scrollLeft = 0; f.focus({ preventScroll: true }); } catch (e) {} }
     function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("carte192"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {} }
     K.ouvre = ouvre; K.ferme = ferme;
@@ -17410,7 +17410,7 @@
       coche(sid, n); });
     el.addEventListener("input", function (e) { var t = e.target, c = t && t.getAttribute && t.getAttribute("data-c"); if (!c) return; K[c] = t.value; if (c === "nom" || c === "foreuse") annuleSignature(); majPied(); });
     document.body.appendChild(el);
-    function ouvre() { if (K.ouvert) return; K.ouvert = true; dessine(); el.hidden = false; document.documentElement.classList.add("fiche199"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1;
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); dessine(); el.hidden = false; document.documentElement.classList.add("fiche199"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1;
       try { var f = el.querySelector(".f-feuille"); f.scrollTop = 0; f.focus({ preventScroll: true }); } catch (e) {} }
     function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("fiche199"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {} }
     K.ouvre = ouvre; K.ferme = ferme;
@@ -17727,7 +17727,7 @@
       "#jeu253 details{margin-top:8px}#jeu253 summary{cursor:pointer;color:#9cc6ff;font-size:13px}#jeu253 details ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:#dfe6ec}#jeu253 details li{margin:3px 0}",
       "#jeu253 .j-gain{position:absolute;right:18px;top:-10px;font-weight:800;font-size:24px;pointer-events:none;animation:j253g 1.3s ease-out forwards}#jeu253 .j-gain.ok{color:#f2b705}#jeu253 .j-gain.ko{color:#ff6b6b}@keyframes j253g{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-34px)}}",
       "#jeu253.fin{max-height:calc(100% - 90px);overflow:auto}#jeu253 .j-fin h3{margin:4px 0 2px;font:700 20px/1.2 var(--f-titre,system-ui);text-transform:uppercase}#jeu253 .j-et{font-size:30px;color:#f2b705;letter-spacing:4px}#jeu253 .j-et s{text-decoration:none;color:rgba(255,255,255,.2)}",
-      "#jeu253 .j-fin ul{list-style:none;margin:8px 0;padding:0}#jeu253 .j-fin li{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:13px}#jeu253 .j-fin li i{font-style:normal;font-weight:700;width:18px;flex:none}#jeu253 .j-fin li.ok i{color:#4cd07d}#jeu253 .j-fin li.ko i{color:#ff6b6b}#jeu253 .j-fin li em{font-style:normal;margin-left:auto;flex:none;color:#f2b705;font-weight:700}#jeu253 .j-fin li small{display:block;color:#b8c2cc}",
+      "#jeu253 .j-fin ul{list-style:none;margin:8px 0;padding:0}#jeu253 .j-fin li{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:15px}#jeu253 .j-fin li i{font-style:normal;font-weight:700;width:18px;flex:none}#jeu253 .j-fin li.ok i{color:#4cd07d}#jeu253 .j-fin li.ko i{color:#ff6b6b}#jeu253 .j-fin li em{font-style:normal;margin-left:auto;flex:none;color:#f2b705;font-weight:700}#jeu253 .j-fin li small{display:block;color:#b8c2cc;font-size:14px;line-height:1.35;margin-top:2px}",
       "#jeu253 .j-bs{display:flex;gap:8px;flex-wrap:wrap}#jeu253 .j-bs button{flex:1 1 120px}",
       "#insp252 .s-ban{margin:0 0 8px;padding:10px 60px 10px 14px;border-radius:4px;background:#f2b705;color:#14171a;font-weight:600;font-size:15px}",
       "#insp252 .s-ban b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}",
@@ -17741,7 +17741,7 @@
       "#insp252 .s-volet[hidden]{display:none}",
       "#insp252 .v-tete{display:flex;gap:10px;align-items:flex-start}#insp252 .v-tete p{flex:1;margin:0}",
       "#insp252 .v-sec{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6b6a64}",
-      "#insp252 .v-q{font-weight:700;font-size:16px}#insp252 .v-q.r{color:#fff;background:#e00;padding:2px 6px;border-radius:3px;display:inline}",
+      "#insp252 .v-q{font-weight:700;font-size:16px}#insp252 .v-q.r{color:#fff;background:#e00;padding:2px 6px;border-radius:3px;display:inline-block;margin-top:4px}",
       "#insp252 .v-f{border:0;background:rgba(29,29,27,.1);color:#1d1d1b;border-radius:50%;width:36px;height:36px;font-size:22px;line-height:1;cursor:pointer;flex:none;padding:0}",
       "#insp252 .v-cor input{accent-color:#1c3d8f;-webkit-appearance:checkbox;appearance:auto;background:#fff;border:1px solid #1d1d1b}",
       "#insp252 .v-rep{display:flex;gap:8px;margin:10px 0 8px;flex-wrap:wrap}",
@@ -17773,6 +17773,7 @@
       "#guide252 .g-t{position:absolute;left:0;top:0;white-space:nowrap;padding:5px 9px;border:1px solid rgba(255,255,255,.28);border-radius:10px;background:rgba(14,16,20,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#guide252 .g-t em{font-style:normal;color:#9cc6ff}",
       "#guide252 .g-x{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(14,16,20,.62);color:#fff;font:600 13px/1 var(--f-texte,system-ui),sans-serif;padding:9px 14px;cursor:pointer;box-shadow:none;text-transform:none;letter-spacing:0}",
       "html.insp252 #guide252,html.carte192 #guide252,html.fiche199 #guide252{visibility:hidden}",
+      "html.insp252 #inter-aide,html.carte192 #inter-aide,html.fiche199 #inter-aide{z-index:66!important}",   // les messages se lisent par-dessus le formulaire ouvert (ils partaient derriere)
       "@media (max-width:699px){#guide252 .g-x{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;bottom:max(70px,calc(env(safe-area-inset-bottom) + 56px))}}"].join("\n");
     document.head.appendChild(st);
 
@@ -17810,7 +17811,7 @@
         ? "Un inspecteur a rempli cette fiche, mais il a laissé passer " + S.err.length + " erreurs. Fais le tour de la place de travail, trouve-les, change sa réponse pour Non et écris l’action requise."
         : S.err.length + " erreurs ont été placées dans la place de travail. Fais le tour, coche Non aux items non conformes et écris l’action requise.") + "</p>"; }
     function dessine() { var f0 = el.querySelector(".s-feuille"), sy = f0 ? f0.scrollTop : 0, sx = f0 ? f0.scrollLeft : 0;
-      if (K.vueListe === undefined) K.vueListe = innerWidth < 700;   // v253 : liste par defaut sur telephone
+      if (K.vueListe === undefined) K.vueListe = innerWidth < 700 || doigt;   // v253 : liste par defaut sur telephone ; au doigt sur tablette aussi (cases de 17 x 23 px sur la page imprimee)
       el.innerHTML = '<div class="s-feuille" tabindex="-1"><div class="s-haut"><h2>Inspection SSE des foreuses (février 2025)</h2><button type="button" class="s-vue" data-b="vue">' + (K.vueListe ? "Vue formulaire" : "Vue liste") +
         '</button><button type="button" class="s-x" data-b="ferme" aria-label="Fermer le formulaire">×</button></div>' + banniere() +
         (K.vueListe ? liste() : '<div class="s-pages"><div class="s-page p1"' + fond(1) + ">" + page(1) + '</div><div class="s-page p2"' + fond(2) + ">" + page(2) + "</div></div>") +
@@ -17821,7 +17822,7 @@
     function nRep() { return ITEMS.filter(function (x) { return K.rep[x.id]; }).length; }
     function majPied() { var r = el.querySelector(".s-reste"); if (!r) return; var n = nRep(), rouges = ITEMS.filter(function (x) { return x.r && K.rep[x.id] === "n"; });
       r.innerHTML = rouges.length ? '<b style="color:#ff6b6b">Item rouge non conforme : arrêt des travaux immédiat.</b> ' : "";
-      r.innerHTML += esc(n + " items sur " + ITEMS.length + " répondus. Touche une ligne pour la remplir et voir le complément d’information."); }
+      r.innerHTML += esc(n + (n > 1 ? " items sur " : " item sur ") + ITEMS.length + (n > 1 ? " répondus" : " répondu") + ". Touche une ligne pour la remplir et voir le complément d’information."); }
 
     // ---- volet d'une ligne
     function volet() { return el.querySelector(".s-volet"); }
@@ -17909,7 +17910,7 @@
         // seulement la page qui arrive : tout redessiner faisait perdre le champ en cours (le clavier du telephone se fermait en pleine saisie)
         .then(function (b) { K.img[p] = "data:image/webp;base64," + b.trim(); var q = K.ouvert && el.querySelector(".s-page.p" + p); if (q) { q.style.backgroundImage = "url(" + K.img[p] + ")"; q.innerHTML = page(p); } })
         .catch(function (e) { K["ch" + p] = false; K.erreur = String(e && e.message || e); var a = el.querySelector(".s-p" + p + " .s-attente") || el.querySelector(".s-attente"); if (a) a.textContent = "Formulaire introuvable (" + K.erreur + ")."; }); }
-    function ouvre() { if (K.ouvert) return; K.ouvert = true; chargePage(1); chargePage(2); dessine(); el.hidden = false; document.documentElement.classList.add("insp252"); K.bilan.ouvertures++;
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); chargePage(1); chargePage(2); dessine(); el.hidden = false; document.documentElement.classList.add("insp252"); K.bilan.ouvertures++;
       if (G.retour) { var id = G.retour; G.retour = null; setTimeout(function () { choisit(id); var r = document.getElementById("i252-" + id); if (r) { try { r.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); } }, 300); }
       try { var f = el.querySelector(".s-feuille"); f.focus({ preventScroll: true }); } catch (e) {} }
     function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("insp252"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {}
@@ -18879,7 +18880,7 @@
     function vu(a, i) {
       if (I.partage.groupeMarche) { K.bilan.refus++; I.message("Ronde d'avant démarrage : arrête le groupe avant de vérifier.", 4500); return; }
       K.vus[a.id + i] = true; K.bilan.arrets++;
-      if (fait(a)) { var n = cocheFiche(a); I.message(a.nom + " vu : " + (a.items.length > 1 ? "items " : "item ") + a.items.join(", ") + (n ? " cochés ✔ sur la fiche." : " déjà remplis sur la fiche."), 4000); }
+      if (fait(a)) { var n = cocheFiche(a); I.message(a.nom + " vu : " + (a.items.length > 1 ? "items " : "item ") + a.items.join(", ") + (a.items.length > 1 ? (n ? " cochés ✔" : " déjà remplis") : (n ? " coché ✔" : " déjà rempli")) + " sur la fiche.", 4000); }
       else I.message(a.nom + " : encore " + a.rep.filter(function (r, j) { return !K.vus[a.id + j]; }).length + " endroit à voir.", 3500);
       dessine(); }
 
@@ -23786,7 +23787,7 @@
                      : "Pendant l'examen d'une pièce : boutons <b>+</b> et <b>−</b> pour zoomer, <b>Fermer</b> pour la reposer." },
     { titre: "Les boutons de l'écran", boutons: true,
       img: function () { return listeBoutons(); },
-      texte: "En haut à droite, les pastilles des commandes : leur nom paraît dans une bulle quand tu les survoles ou que tu appuies longtemps dessus. En bas à gauche, la <b>fiche de l'étape</b> donne les consignes, avec Précédente et Suivante.",
+      texte: "En haut à droite, les pastilles des commandes : leur nom paraît dans une bulle quand tu les survoles ou que tu appuies longtemps dessus. En bas, la <b>fiche de l'étape</b> donne les consignes, avec Précédente et Suivante.",
       astuce: "Pour revoir cette aide : menu <b>☰</b>, « Première page », puis « Revoir la prise en main ». Bonne visite!" }];   // v215 : le bouton est sur la première page
   // les pastilles du coin, lues sur la page au moment d'ouvrir (elles changent selon le mode) : pictogramme, mot court et a quoi elles servent
   var USAGE = { deplacer: "Bouger et tourner l'équipement sur le plancher.", termine: "Terminer le déplacement de l'équipement.", joue: "Voir un travailleur soulever et porter une charge.",
