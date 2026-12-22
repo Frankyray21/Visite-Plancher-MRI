@@ -17272,7 +17272,10 @@
     function cle(s, n) { return s + n; }
     function rougesX(sid) { var out = []; SEC.forEach(function (s) { if (sid && s.id !== sid) return; s.L.forEach(function (x) { if (x.r && K.t[cle(s.id, x.n)] === "x") out.push(x.q); }); }); return out; }
     function restants(sid) { return parId[sid].L.filter(function (x) { return !K.t[cle(sid, x.n)]; }); }
-    function marche() { return !!I.partage.groupeMarche; }
+    // DR1500-U : son groupe n'a pas de bouton dans le jeu (inter_groupe.js : « sans objet »). Les verifications apres demarrage restaient fermees et la
+    // fiche ne pouvait jamais etre signee : elles s'ouvrent quand l'avant-demarrage est rempli, sans X rouge (ce que demande aussi le bouton vert).
+    function sansBouton() { return typeof FOREUSE !== "undefined" && FOREUSE.type === "dr"; }
+    function marche() { return !!I.partage.groupeMarche || (sansBouton() && !K.bloque()); }
     // pourquoi le groupe ne peut pas demarrer : "" (il peut), "avant" (verifications avant demarrage incompletes) ou "rouge" (item rouge non conforme)
     K.bloque = function () { if (rougesX().length) return "rouge"; if (restants("av").length) return "avant"; return ""; };
     function manque() { var m = [];
@@ -17337,7 +17340,8 @@
     function marque(v) { return v === "c" ? "✔" : v === "x" ? "X" : ""; }
     function table(s) { var off = s.id === "ap" && !marche() && restants("ap").length === s.L.length;
       return '<div class="f-tab' + (off ? " off" : "") + '" data-sec="' + s.id + '"><div class="f-tete"><span style="grid-column:span 2">' + esc(s.titre) + "</span><i title='Travailleur'>T</i><i title='Superviseur'>S</i></div>" +
-        (off ? '<p class="f-off">Démarre le groupe (bouton vert) pour faire ces vérifications.</p>' : "") +
+        (off ? '<p class="f-off">' + (sansBouton() ? "Termine d’abord les vérifications avant démarrage." : "Démarre le groupe (bouton vert) pour faire ces vérifications.") + "</p>"
+          : s.id === "ap" && sansBouton() ? '<p class="f-off">Dans le jeu, le groupe de la DR1500-U n’a pas de bouton de démarrage : fais ces vérifications comme s’il tournait.</p>' : "") +
         s.L.map(function (x) { var v = K.t[cle(s.id, x.n)] || "";
           return '<div class="f-l' + (x.r ? " r" : "") + '" id="f199-' + s.id + x.n + '"><span>' + x.n + "-</span><p>" + esc(x.q) + (I.ronde && I.ronde.actif && I.ronde.vu(s.id, x.n) ? ' <em class="f-vu">vu en ronde</em>' : "") + '</p><button type="button" class="f-t" data-k="' + s.id + '" data-n="' + x.n + '" data-v="' + v + '" aria-label="' + esc(s.titre) + " " + x.n + ", colonne T (Travailleur) : " + (v === "c" ? "conforme" : v === "x" ? "non conforme" : "vide") + '">' + marque(v) + '</button><span class="f-s" aria-hidden="true"></span></div>'; }).join("") + "</div>"; }
     function dessine() { var f = el.querySelector(".f-feuille"), haut = f ? f.scrollTop : 0, fa = document.activeElement, foc = "";   // v255 : la case cochee garde le focus (clavier)
@@ -17392,7 +17396,7 @@
       if (t.hasAttribute("data-quart")) { if (K.quart === t.getAttribute("data-quart")) return; /* v256 : le quart déjà choisi : la signature reste */ K.quart = t.getAttribute("data-quart"); annuleSignature(); dessine(); return; }
       if (t.hasAttribute("data-conj")) { K.conj = K.conj === t.getAttribute("data-conj") ? "" : t.getAttribute("data-conj"); dessine(); return; }
       var sid = t.getAttribute("data-k"), n = +t.getAttribute("data-n");
-      if (sid === "ap" && !marche() && !K.t[cle(sid, n)] /* v256 : un seul item coche laissait remplir tous les autres groupe arrete ; un item deja rempli se corrige toujours */) { I.message("Les vérifications après démarrage se font groupe en marche.", 4000); return; }
+      if (sid === "ap" && !marche() && !K.t[cle(sid, n)] /* v256 : un seul item coche laissait remplir tous les autres groupe arrete ; un item deja rempli se corrige toujours */) { I.message(sansBouton() ? "Termine d'abord les vérifications avant démarrage." : "Les vérifications après démarrage se font groupe en marche.", 4000); return; }
       coche(sid, n); });
     el.addEventListener("input", function (e) { var t = e.target, c = t && t.getAttribute && t.getAttribute("data-c"); if (!c) return; K[c] = t.value; if (c === "nom" || c === "foreuse") annuleSignature(); majPied(); });
     document.body.appendChild(el);
@@ -17836,7 +17840,7 @@
 
     // ---- situation fictive
     var caches = [];
-    function objet(n) { return scene.getObjectByName(n); }
+    function objet(n) { return scene.getObjectByName(n) || (n === "Groupe_hydraulique" ? scene.getObjectByName("Groupe_DR1500U") : null); }   // le groupe de la DR porte un autre nom
     // v255 : seulement les elements presents et visibles (autre foreuse, piece pas encore chargee : l'erreur aurait ete introuvable)
     function placable(e) { return e.cache.some(function (n) { var q = objet(n); return !!q && I.vu(q); }); }
     // v255 : la fiche que le joueur a remplie est mise de cote pendant une partie ou une situation, puis rendue (elle etait effacee sans avertir)
@@ -18805,7 +18809,7 @@
     var V3 = THREE.Vector3, AV = F.SECTIONS[0], doigt = window.matchMedia && matchMedia("(pointer: coarse)").matches;
     // [id, nom court, items de la fiche (avant demarrage), [reperes : objet de la scene (nom) + decalage en m]]
     var ARRETS = [
-      { id: "pp", nom: "Power pack", items: [3, 5, 6, 7], rep: [["Groupe_hydraulique", [0, 0.25, 0]]] },
+      { id: "pp", nom: "Power pack", items: [3, 5, 6, 7], rep: [["Groupe_hydraulique|Groupe_DR1500U", [0, 0.25, 0]]] },
       { id: "c600", nom: "Câble électrique 600 V", items: [4], rep: [["Coupleur_600V", [0, 0, 0]]] },
       { id: "eau", nom: "Pompe à eau et réservoir", items: [8, 9, 10], rep: [["Piece_tubeEau", [0, 0.35, 0]]] },
       { id: "ext", nom: "Extincteur", items: [11], rep: [["Poste_secours_15", [0, 0, 0]]] },
@@ -18816,6 +18820,9 @@
       { id: "tiges", nom: "Support à tiges", items: [24], rep: [["Rack_tiges", [0, 0, 0]]] },
       { id: "gr", nom: "Graisseurs de la foreuse", items: [16], auto: true }];
     K.ARRETS = ARRETS;
+    // DR1500-U : modele d'un seul morceau, sans graisseurs. « Foot clamp et tête » et « Graisseurs » n'avaient aucun repere et la ronde ne finissait
+    // jamais : ces items (16, 21 a 23) restent a cocher sur la fiche, comme les autres pieces absentes de la scene.
+    if (typeof FOREUSE !== "undefined" && FOREUSE.quand) FOREUSE.quand(function () { if (FOREUSE.type === "dr") for (var i = ARRETS.length; i--;) if (/^(fc|gr)$/.test(ARRETS[i].id)) ARRETS.splice(i, 1); });
     function item(n) { return AV.L[n - 1]; }
     function fait(a) { return a.auto ? graisseFait() : a.rep.every(function (r, i) { return K.vus[a.id + i]; }); }
     K.fait = function (id) { var a = ARRETS.filter(function (x) { return x.id === id; })[0]; return !!(a && fait(a)); };
