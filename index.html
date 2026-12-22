@@ -18960,7 +18960,7 @@
     K.demarre = function () { if (fictif()) { I.message("Termine d'abord le jeu ou la situation fictive : des erreurs sont placées dans la place de travail.", 5000); return false; }
       if (!poseReperes() && !poses) { I.message("La ronde se fait une fois l'équipement en place.", 4000); return false; }
       if (!K.actif) { K.actif = true; K.replie = doigt && innerWidth < 700; K.bilan.debut = K.bilan.debut || new Date().toISOString(); }
-      el.hidden = false; dernier = ""; place(); dessine();
+      el.hidden = false; dernier = ""; place(); dessine(); file = []; ARRETS.forEach(function (a) { if (!a.auto && fait(a) && rougeVide(a)) demande(a); });   // question laissee sans reponse (ronde arretee, page rechargee) : elle revient
       I.message("Ronde d'entretien : va voir chaque repère bleu, groupe arrêté. Les items vus se cochent sur la fiche.", 6000); return true; };
     K.arrete = function () { K.actif = false; el.hidden = true; file = []; if (qz) qz.hidden = true; };
     var k = 0, avant = "";
