@@ -17162,6 +17162,8 @@
       "#carte192 .c-liste input{display:block;width:100%;min-height:40px;box-sizing:border-box;border:0;border-bottom:1px solid #9a988f;border-radius:0;background:transparent;color:#1c3d8f;font:500 16px/1.25 var(--f-texte);padding:4px 2px;outline:none}#carte192 .c-liste input:focus{border-color:#0a8fd0;background:rgba(10,143,208,.06)}",
       "#carte192 .l-ch{padding:8px 12px;border-top:1px solid #dedcd3;font-size:12px;color:#3a3a36}#carte192 .l-ch label{display:block;margin-top:4px}#carte192 .l-ch b{font-size:14px;color:#1d1d1b}#carte192 .l-note{margin:0;padding:10px 12px;font-size:13px;color:#3a3a36}",
       "@media (max-width:699px){#carte192{padding:0}#carte192 .c-feuille{height:100%;box-sizing:border-box;border-radius:0;padding-top:0}#carte192 .c-haut{padding-top:max(8px,env(safe-area-inset-top))}#carte192 .c-pages{min-width:0;width:820px;flex-direction:column}#carte192 .c-page{flex:none;width:100%}#carte192 .c-pages.ext .c-page.d{order:-1}#carte192 .c-pied{padding-bottom:max(12px,env(safe-area-inset-bottom));z-index:4}}",
+      // ronde 4 (VI-E09) : telephone couche, en liste : bandeau et pied plus bas, plein ecran
+      "@media (max-height:500px) and (min-width:700px) and (pointer:coarse){#carte192{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}#carte192 .c-feuille{height:100%;box-sizing:border-box;border-radius:0;padding-top:0}#carte192 .c-haut{padding-top:4px;padding-bottom:4px;margin-bottom:6px}#carte192 .c-pied{padding-top:6px;padding-bottom:8px;margin-top:6px}}",
       "html.carte192 #hud88,html.carte192 #hud88 *{visibility:hidden!important}"].join("\n");   /* v249 : les enfants aussi (le texte d'une invite ouverte restait visible) */ document.head.appendChild(st);
 
     var el = document.createElement("div"); el.id = "carte192"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Carte de travail MA4657078 : inspection et planification");
@@ -17272,8 +17274,14 @@
         h += "</div>"; });
       return h + '</div><div class="l-sec"><h3>PLANIFICATION</h3><div data-r="plan">' + planListe() + '</div></div><div class="l-sec"><h3>SIGNATURES</h3><div class="l-ch" id="c192-sig"><label>Travailleur<input type="text" maxlength="30" data-c="nom" autocomplete="name" value="' + esc(K.nom) + '"></label><p style="margin:6px 0 0">Heure : <b data-r="heure">' + esc(K.heure) + '</b></p></div><p class="l-note">« Vue formulaire » montre la carte imprimée, avec les colonnes du superviseur et les autres lignes.</p></div></div>'; }
     function enListe() { return !!K.vueListe && K.face !== "ext"; }
+    // ronde 4 (VI-E09) : la liste d'office au telephone, debout OU couche ; ouverte couchee (740 px de large) en page imprimee, la carte redressee laissait Oui et Non hors de
+    // l'ecran, sans bouton « Vue liste ». Taille de l'ecran et non de la fenetre : le clavier du telephone reduit innerHeight. Tablettes et ordinateurs : page imprimee, comme avant
+    var serre = null; function petit() { return innerWidth < 700 || matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 500; }
+    // fenetre retrecie ou agrandie, carte ouverte : la vue et le bandeau suivent, sauf la vue que la personne a choisie elle-meme ; memes reponses, meme question a l'ecran
+    if (window.addEventListener) window.addEventListener("resize", function () { if (!K.ouvert || petit() === serre) return; var id = "", d = 1e9; [].forEach.call(el.querySelectorAll('[id^="c192-"]'), function (x) { var r = x.getBoundingClientRect(), e = Math.abs(r.top - 80); if (r.height && e < d) { d = e; id = x.id; } });
+      if (!K.vueChoisie) K.vueListe = petit(); dessine(); var c = id && document.getElementById(id); if (c) c.scrollIntoView({ block: "center", inline: "nearest" }); });
     function dessine() { var ext = K.FACE_EXT && K.face === "ext", pret = ext ? K.img1 : K.img;
-      if (K.vueListe === undefined) K.vueListe = innerWidth < 700; var li = enListe(), haut = innerWidth < 700 || K.vueListe;   // v255
+      serre = petit(); if (K.vueListe === undefined) K.vueListe = serre; var li = enListe(), haut = serre || K.vueListe;   // v255
       el.innerHTML = '<div class="c-feuille" tabindex="-1">' + (haut ? '<div class="c-haut"><h2>Carte de travail MA4657078</h2>' + (ext ? "" : '<button type="button" class="c-vue" data-a="vue">' + (li ? "Vue formulaire" : "Vue liste") + "</button>") : "") + '<button type="button" class="c-x" data-a="ferme" aria-label="Fermer la carte">×</button>' + (haut ? "</div>" : "") + (li ? listeCarte() : '<div class="c-pages' + (ext ? " ext" : "") + '">' +
         '<div class="c-page g"' + fond(K.face) + ' aria-label="' + (ext ? "Extérieur : description du travail" : "Intérieur : inspection") + '">' + (pret ? (ext ? dos() : inspection()) : '<p class="c-attente">Chargement de la carte…</p>') + "</div>" +
         '<div class="c-page d"' + fond(K.face) + ' aria-label="' + (ext ? "Extérieur : couverture" : "Intérieur : planification, décision, exécution") + '">' + (pret ? (ext ? couverture() : droite()) : "") + "</div></div>") +
@@ -17305,7 +17313,7 @@
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
     function resigner() { if (!K.remplie) return; K.remplie = false; K.heure = ""; var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = ""; }   // carte modifiee : a resigner
     function signe() { if (K.remplie) { ferme(); return; } var m = manque(); if (m.length && K.face === "ext") tourne("int");   /* v224 */
-      if (m.length && /^p/.test(m[0].id) && !document.getElementById("c192-" + m[0].id)) { K.vueListe = true; dessine(); }   // 10e risque et suivants : pas de ligne sur la page
+      if (m.length && /^p/.test(m[0].id) && !document.getElementById("c192-" + m[0].id)) { K.vueListe = K.vueChoisie = true; dessine(); }   // 10e risque et suivants : pas de ligne sur la page
       if (m.length) { var c = document.getElementById("c192-" + m[0].id); if (c) { try { c.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash");
           var L1 = [], i = c; if (enListe()) L1 = [].slice.call(c.querySelectorAll("input,select")); else while ((i = i.nextElementSibling) && !(i.classList && i.classList.contains("c-rang"))) L1.push(i);
           i = L1.filter(function (x) { return x.tagName === "SELECT" ? !x.value : x.tagName === "INPUT" && x.getAttribute("data-k") !== "t" && !bon(x.value); })[0]; if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
@@ -17318,7 +17326,7 @@
     el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-a],[data-q],[data-cb]") : null; if (!t) { if (e.target === el) ferme(); return; }
       if (t.getAttribute("data-a") === "ferme") { ferme(); return; } if (t.getAttribute("data-a") === "signe") { signe(); return; }
       if (t.getAttribute("data-a") === "tourne") { tourne(); return; }   // v224
-      if (t.getAttribute("data-a") === "vue") { K.vueListe = !K.vueListe; tourne("int"); return; }   // v255
+      if (t.getAttribute("data-a") === "vue") { K.vueListe = !K.vueListe; K.vueChoisie = true; tourne("int"); return; }   // v255
       if (t.getAttribute("data-a") === "guide") { if (K.guideur) K.guideur.va(+t.getAttribute("data-g")); return; }   // v220
       if (t.hasAttribute("data-cb")) { var k = t.getAttribute("data-cb"), w = t.getAttribute("data-v"); K.cb[k] = K.cb[k] === w ? "" : w;   // v220 : un 2e clic efface
         var bb = el.querySelectorAll('[data-cb="' + k + '"]'); for (var j = 0; j < bb.length; j++) bb[j].setAttribute("aria-pressed", bb[j].getAttribute("data-v") === K.cb[k] ? "true" : "false"); return; }
@@ -30470,18 +30478,18 @@ REAL.zone("perf", function (Z) {
     "#bilan214 .bl-bar{font-size:12px;color:var(--texte-doux,#9aa5ae);padding:12px 20px 0}" +
     "#bilan214 .bl-taches .bl-l:first-child{border-top:0}#bilan214 .bl-taches .bl-bt{position:sticky;bottom:0;background:#14171b}" +   // telephone couche : « Explorer librement » reste visible
     "#bilan214 .bl-avis{margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(242,183,5,.13);font-size:14px}#bilan214 .bl-avis div+div{margin-top:4px}#bilan214 .bl-avis+.bl-l{border-top:0}" +
-    "#bilan214 .bl-bt{display:flex;gap:10px;padding:14px 20px 18px;flex-wrap:wrap}#bilan214 .bl-bt button{flex:1 1 150px;min-height:44px;border-radius:999px;font:700 15px/1 var(--f-texte,sans-serif);cursor:pointer;padding:10px 16px}" +
-    "#bilan214 .bl-cont{background:var(--signal,#f2b705);color:var(--signal-encre,#1a1500);border:0}#bilan214 .bl-neuf{background:none;color:var(--texte,#e9edf0);border:1px solid rgba(255,255,255,.25)}" +
-    "#accueil .acc-fin214{flex:none;display:flex;justify-content:center;padding:14px 20px 0}#accueil .acc-fin214[hidden],#accueil #acc-choix-depart[hidden]~.acc-fin214{display:none}" +
-    "#acc-fin214,#acc-reprend{min-height:44px;margin:0;padding:10px 20px;border-radius:999px;background:rgba(242,183,5,.12);border:1px solid var(--signal,#f2b705);color:var(--texte,#e9edf0);font:600 15px/1.2 var(--f-texte,sans-serif);cursor:pointer;display:inline-flex;align-items:center;gap:8px}" +
-    "#acc-fin214:hover,#acc-fin214:focus-visible,#acc-reprend:hover,#acc-reprend:focus-visible{background:rgba(242,183,5,.22)}#acc-fin214 svg{width:18px;height:18px;flex:none}" +
-    "@media (max-width:560px){#bilan214{padding:10px}#bilan214 .bl-tete{padding:14px 14px 10px;gap:12px}#bilan214 .bl-score{width:76px;height:76px;border-width:4px}#bilan214 .bl-score b{font-size:30px}#bilan214 h2{font-size:22px}#bilan214 .bl-corps{padding:4px 14px}#bilan214 .bl-bar{padding:10px 14px 0}#bilan214 .bl-bt{padding:12px 14px 14px}}";
     // ronde 4 (VI-E07) : téléphone couché, 2 tâches sur 6 se voyaient et rien ne disait qu'il y en avait d'autres : tâches numérotées, sur deux colonnes, et une ligne tant que la liste continue plus bas
     "#bilan214 .bl-taches .bl-corps{counter-reset:tache}#bilan214 .bl-taches .bl-l b::before{counter-increment:tache;content:counter(tache) '. '}" +
     "#bilan214 .bl-suite{position:absolute;left:0;right:0;bottom:100%;padding:22px 0 5px;text-align:center;font:600 13px/1 var(--f-texte,sans-serif);color:var(--signal,#f2b705);background:linear-gradient(rgba(20,23,27,0),#14171b 55%);pointer-events:none}" +
     "@media (max-height:500px) and (min-width:561px){#bilan214:has(.bl-taches){padding:8px 16px}#bilan214 .bl-taches{width:min(720px,100%)}#bilan214 .bl-taches .bl-tete{padding:10px 16px 8px}#bilan214 .bl-taches h2{font-size:22px}#bilan214 .bl-taches .bl-sous{margin-top:4px;font-size:13px}" +
     "#bilan214 .bl-taches .bl-corps{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;padding:0 16px}#bilan214 .bl-taches .bl-avis,#bilan214 .bl-taches .bl-rien{grid-column:1/-1}#bilan214 .bl-taches .bl-l{padding:5px 0;border-top:0;border-bottom:1px solid rgba(255,255,255,.06)}#bilan214 .bl-taches .bl-l .bl-va{padding:8px 12px}" +
     "#bilan214 .bl-taches .bl-bar{padding:6px 16px 0}#bilan214 .bl-taches .bl-bt{padding:8px 16px 10px}}" +
+    "#bilan214 .bl-bt{display:flex;gap:10px;padding:14px 20px 18px;flex-wrap:wrap}#bilan214 .bl-bt button{flex:1 1 150px;min-height:44px;border-radius:999px;font:700 15px/1 var(--f-texte,sans-serif);cursor:pointer;padding:10px 16px}" +
+    "#bilan214 .bl-cont{background:var(--signal,#f2b705);color:var(--signal-encre,#1a1500);border:0}#bilan214 .bl-neuf{background:none;color:var(--texte,#e9edf0);border:1px solid rgba(255,255,255,.25)}" +
+    "#accueil .acc-fin214{flex:none;display:flex;justify-content:center;padding:14px 20px 0}#accueil .acc-fin214[hidden],#accueil #acc-choix-depart[hidden]~.acc-fin214{display:none}" +
+    "#acc-fin214,#acc-reprend{min-height:44px;margin:0;padding:10px 20px;border-radius:999px;background:rgba(242,183,5,.12);border:1px solid var(--signal,#f2b705);color:var(--texte,#e9edf0);font:600 15px/1.2 var(--f-texte,sans-serif);cursor:pointer;display:inline-flex;align-items:center;gap:8px}" +
+    "#acc-fin214:hover,#acc-fin214:focus-visible,#acc-reprend:hover,#acc-reprend:focus-visible{background:rgba(242,183,5,.22)}#acc-fin214 svg{width:18px;height:18px;flex:none}" +
+    "@media (max-width:560px){#bilan214{padding:10px}#bilan214 .bl-tete{padding:14px 14px 10px;gap:12px}#bilan214 .bl-score{width:76px;height:76px;border-width:4px}#bilan214 .bl-score b{font-size:30px}#bilan214 h2{font-size:22px}#bilan214 .bl-corps{padding:4px 14px}#bilan214 .bl-bar{padding:10px 14px 0}#bilan214 .bl-bt{padding:12px 14px 14px}}";
   document.head.appendChild(st);
   var IC = { dg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d8342b"/><path d="M12 6.5v7M12 16.6v.9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
     av: '<svg viewBox="0 0 24 24"><path d="M12 2.5L23 21.5H1z" fill="#e09a2e" stroke-linejoin="round"/><path d="M12 9v6M12 17.8v.6" stroke="#111" stroke-width="2.4" stroke-linecap="round"/></svg>',
