@@ -30476,6 +30476,12 @@ REAL.zone("perf", function (Z) {
     "#acc-fin214,#acc-reprend{min-height:44px;margin:0;padding:10px 20px;border-radius:999px;background:rgba(242,183,5,.12);border:1px solid var(--signal,#f2b705);color:var(--texte,#e9edf0);font:600 15px/1.2 var(--f-texte,sans-serif);cursor:pointer;display:inline-flex;align-items:center;gap:8px}" +
     "#acc-fin214:hover,#acc-fin214:focus-visible,#acc-reprend:hover,#acc-reprend:focus-visible{background:rgba(242,183,5,.22)}#acc-fin214 svg{width:18px;height:18px;flex:none}" +
     "@media (max-width:560px){#bilan214{padding:10px}#bilan214 .bl-tete{padding:14px 14px 10px;gap:12px}#bilan214 .bl-score{width:76px;height:76px;border-width:4px}#bilan214 .bl-score b{font-size:30px}#bilan214 h2{font-size:22px}#bilan214 .bl-corps{padding:4px 14px}#bilan214 .bl-bar{padding:10px 14px 0}#bilan214 .bl-bt{padding:12px 14px 14px}}";
+    // ronde 4 (VI-E07) : téléphone couché, 2 tâches sur 6 se voyaient et rien ne disait qu'il y en avait d'autres : tâches numérotées, sur deux colonnes, et une ligne tant que la liste continue plus bas
+    "#bilan214 .bl-taches .bl-corps{counter-reset:tache}#bilan214 .bl-taches .bl-l b::before{counter-increment:tache;content:counter(tache) '. '}" +
+    "#bilan214 .bl-suite{position:absolute;left:0;right:0;bottom:100%;padding:22px 0 5px;text-align:center;font:600 13px/1 var(--f-texte,sans-serif);color:var(--signal,#f2b705);background:linear-gradient(rgba(20,23,27,0),#14171b 55%);pointer-events:none}" +
+    "@media (max-height:500px) and (min-width:561px){#bilan214:has(.bl-taches){padding:8px 16px}#bilan214 .bl-taches{width:min(720px,100%)}#bilan214 .bl-taches .bl-tete{padding:10px 16px 8px}#bilan214 .bl-taches h2{font-size:22px}#bilan214 .bl-taches .bl-sous{margin-top:4px;font-size:13px}" +
+    "#bilan214 .bl-taches .bl-corps{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;padding:0 16px}#bilan214 .bl-taches .bl-avis,#bilan214 .bl-taches .bl-rien{grid-column:1/-1}#bilan214 .bl-taches .bl-l{padding:5px 0;border-top:0;border-bottom:1px solid rgba(255,255,255,.06)}#bilan214 .bl-taches .bl-l .bl-va{padding:8px 12px}" +
+    "#bilan214 .bl-taches .bl-bar{padding:6px 16px 0}#bilan214 .bl-taches .bl-bt{padding:8px 16px 10px}}" +
   document.head.appendChild(st);
   var IC = { dg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d8342b"/><path d="M12 6.5v7M12 16.6v.9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
     av: '<svg viewBox="0 0 24 24"><path d="M12 2.5L23 21.5H1z" fill="#e09a2e" stroke-linejoin="round"/><path d="M12 9v6M12 17.8v.6" stroke="#111" stroke-width="2.4" stroke-linecap="round"/></svg>',
@@ -30523,10 +30529,13 @@ REAL.zone("perf", function (Z) {
     el.innerHTML = '<div class="bl-boite bl-taches"><div class="bl-tete"><div><div class="bl-kick">Place de travail</div><h2 id="bl-h214">Tes tâches</h2><div class="bl-sous">But : vérifier la place de travail avant de démarrer la foreuse. Commence par le haut de la liste.</div></div></div><div class="bl-corps">' +
       avis() +
       (L.length ? listeReste(L) : '<div class="bl-rien">Tout est fait. Menu ☰, « Terminer la partie », pour voir ton bilan.</div>') +
-      '</div><div class="bl-bar">Pour revoir cette liste : menu ☰, « Mes tâches ».</div><div class="bl-bt"><button type="button" class="bl-cont">Explorer librement</button></div></div>';
+      '</div><div class="bl-bar">Pour revoir cette liste : menu ☰, « Mes tâches ».</div><div class="bl-bt"><div class="bl-suite" hidden>La liste continue plus bas ↓</div><button type="button" class="bl-cont">Explorer librement</button></div></div>';
+    if (L.length > 1) el.querySelector("h2").textContent = "Tes " + L.length + " tâches";
     el.querySelector(".bl-cont").addEventListener("click", function () { K.ferme(true); });
     [].forEach.call(el.querySelectorAll(".bl-va"), function (x) { x.addEventListener("click", function () { K.va(x.getAttribute("data-va")); }); });
-    el.hidden = false; K.ouvert = true; K.tachesVues = true; try { el.querySelector(".bl-cont").focus({ preventScroll: true }); el.querySelector(".bl-boite").scrollTop = 0; } catch (e) {} return L; };
+    el.hidden = false; K.ouvert = true; K.tachesVues = true; try { el.querySelector(".bl-cont").focus({ preventScroll: true }); el.querySelector(".bl-boite").scrollTop = 0; suite(); } catch (e) {} return L; };
+  function suite() { var b = el.querySelector(".bl-taches"), s = b && b.querySelector(".bl-suite"), t = b && b.querySelectorAll(".bl-l"); if (s) s.hidden = !t.length || t[t.length - 1].getBoundingClientRect().bottom < s.parentNode.getBoundingClientRect().top + 8; }
+  el.addEventListener("scroll", suite, true); if (window.addEventListener) window.addEventListener("resize", suite);
   // rien d'autre n'occupe l'ecran : prise en main lue, premiere page fermee, aucune tache deja choisie (K.va), aucun formulaire ouvert
   setInterval(function () { if (K.tachesVues || K.ouvert) return; var A = window.__accueil, P = window.__priseEnMain, i = I(); if (!i || !A || A.banc || A.ouvert || !A.entrees || !document.body.classList.contains("acc-mode-pret")) return;
     if (P && P.ACTIF && (P.ouvert || !P.vu())) return; if ([i.carteRemplir, i.ficheInspection, i.inspectionSSE, i.tablette, i.affichePorte].some(function (x) { return x && x.ouvert; })) return;
