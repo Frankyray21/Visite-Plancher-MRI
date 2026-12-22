@@ -23000,7 +23000,8 @@
       else if (!b && auto) { auto = false; if (etat.mode === "reduite") { etat.mode = "ouverte"; applique(); } } }
     [bReduire, bMasquer, bOuvrir].forEach(function (b) { b.addEventListener("click", function () { auto = false; }); });
     // 2. telephone debout : les boutons se placent sous l'en-tete, et ce qui suit l'en-tete passe sous les boutons (v51, inchange)
-    function range() { if (!hd || !tete) return; if (etroit.matches) { hd.style.top = Math.round(tete.getBoundingClientRect().bottom + 6) + "px"; tete.style.marginBottom = (hd.offsetHeight + 4) + "px"; } else { hd.style.top = ""; tete.style.marginBottom = ""; } }
+    function range() { if (!hd || !tete) return; if (etroit.matches) { hd.style.top = Math.round(tete.getBoundingClientRect().bottom + 6 - (parseFloat(getComputedStyle(hd).marginTop) || 0)) + "px"; /* la barre des parties (inter_parties_v159.js) descend l'en-tete et les boutons par la meme marge : comptee deux fois, les boutons couvraient « Vue guidee » apres une rotation */
+      tete.style.marginBottom = (hd.offsetHeight + 4) + "px"; } else { hd.style.top = ""; tete.style.marginBottom = ""; } }
     // 3. libelles courts des boutons du haut (le texte du bouton n'est pas touche : les autres codes continuent de l'ecrire)
     var COURTS = [[/^Déplacer$/i, "Déplacer"], [/^Terminer$/i, "Terminer"], [/^Levage et transport$/i, "Levage"], [/^Travailleurs : ([0-9]+ %)$/i, "Trav. $1"], [/^Travailleurs : en attente$/i, "Trav. …"], [/^Travailleurs : réessayer$/i, "Trav. ↻"],
       [/^Voir la foreuse.*$/i, "Foreuse"], [/^Foreuse : ([0-9]+ %)$/i, "Foreuse $1"], [/^Foreuse : réessayer$/i, "Foreuse ↻"], [/^Foreuse en place$/i, "Foreuse ✓"], [/^Vue avatar$/i, "Avatar"], [/^Vue 1re personne$/i, "1re pers."], [/^Retour au départ$/i, "Départ"]];
