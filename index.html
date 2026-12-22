@@ -171,6 +171,9 @@
     #accueil.acc-s3 .acc-choix { gap: 8px; }
     #accueil .acc-pied, #accueil.acc-s2 .acc-pied, #accueil.acc-s3 .acc-pied { padding-top: 7px; padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px)); }
     #accueil #acc-retour { top: calc(4px + env(safe-area-inset-top, 0px)); min-height: 40px; padding: 8px 16px; }
+    /* meme defaut que v238, telephone couche : avec « Terminer la partie » ou « Reprendre » dessous, la grille se tassait et les boutons des deux cartes disparaissaient */
+    #accueil .acc-choix { flex: 1 0 auto; } #accueil .acc-img { min-height: 64px; }
+    #accueil:has(#acc-retour:not([hidden])) .acc-tete { padding-right: 194px; }   /* la question passait sous « Retour » */
   }
   @media (prefers-reduced-motion: reduce) { #accueil .acc-carte { animation: none; } #accueil .acc-img, #accueil .acc-barre i { transition: none; } #accueil .acc-carte:hover .acc-img { transform: none; } }
   #chargement { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: var(--roc); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
