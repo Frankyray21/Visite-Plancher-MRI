@@ -23959,8 +23959,10 @@
 // VID.ACTIF = false : rien (le bouton « Visite narrée » revient). VID.SRC peut être une adresse complète (artifact).
 (function () { "use strict";
   // La coupe de la planche passe 12 s sans voix ni texte (7 min 31 à 7 min 43) : on y écrit les règles que la voix ne dit pas, avec les mots de
-  // l'étape 18 (PRO-DD-ST-003 p. 17 e, f et h ; porte de cage : bloc de voix 47a). Sous-titres du lecteur : ils suivent aussi en plein écran.
-  var REGLES = [[451, 455, "Plancher secondaire collé à la foreuse :\nmoins de 3 po, le pied ne passe pas."], [455, 459, "À chaque changement d'angle :\najuster les planches et les garde-corps."],
+  // l'étape 18 (PRO-DD-ST-003 p. 17 e, f et h ; porte de cage : bloc de voix 47a). Et de 0 min 27 à 0 min 33 la vidéo dit encore « bois hors du plancher » :
+  // les deux piles ont changé de place depuis (v198, écran Matériel), on l'écrit par-dessus la bulle. Le texte est écrit par la page, 16 px ou plus (un sous-titre
+  // du lecteur ferait 10 px au téléphone) : sous l'image en debout, sur l'image en couché. En plein écran, la page ne se voit plus : sous-titres du lecteur.
+  var REGLES = [[27.4, 33.4, "Mise à jour : bois livré en 2 piles.\nPile 1 au bout de la section 1, pile 2 juste devant la section 2."], [451, 455, "Plancher secondaire collé à la foreuse :\nmoins de 3 po, le pied ne passe pas."], [455, 459, "À chaque changement d'angle :\najuster les planches et les garde-corps."],
     [459, 463, "Pas de bois plané.\nPorte de cage : jamais fermée avec quelqu'un dedans."]];
   var VID = window.__video203 = { ACTIF: true, SRC: "video/procedure_plancher.mp4", AFFICHE: "video/affiche.jpg", DUREE: "10 min", ouvert: false, erreur: null };
   if (!VID.ACTIF) return;
@@ -23986,6 +23988,7 @@
     "#vid203 .vid-tete h2{flex:1 1 auto;margin:0;font:700 20px/1.1 var(--f-titre);letter-spacing:.04em;text-transform:uppercase;color:var(--texte)}" +
     "#vid203 .vid-fermer{flex:none;width:auto;min-height:44px;margin:0;padding:10px 18px;border-radius:999px;background:var(--plaque);border:1px solid var(--plaque-bord);color:var(--texte);font:500 15px/1 var(--f-texte);text-transform:none;letter-spacing:0;cursor:pointer}#vid203 .vid-fermer:hover,#vid203 .vid-fermer:focus-visible{border-color:var(--signal)}" +
     "#vid203 video{display:block;width:min(100%,calc((100vh - 120px) * 16 / 9),1280px);aspect-ratio:16/9;max-height:calc(100vh - 120px);background:#000;border-radius:10px}" +
+    "#vid203 .vid-cadre{position:relative;display:flex;justify-content:center;width:100%}#vid203 .vid-regle{position:absolute;left:50%;top:9%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(94%,calc((100vh - 120px) * 16 / 9 - 16px));margin:0;padding:7px 12px;border-radius:8px;background:rgba(8,10,12,.92);border-left:4px solid var(--signal);color:#fff;font:600 16px/1.3 var(--f-texte);white-space:pre-line;pointer-events:none}#vid203 .vid-regle[hidden]{display:none}@media (orientation:portrait){#vid203 .vid-regle{top:calc(100% + 10px);max-width:100%;font-size:18px}}" +
     "#vid203 .vid-err{margin:0;max-width:640px;color:var(--alerte);font:400 15px/1.35 var(--f-texte);text-align:center}#vid203 .vid-err[hidden]{display:none}";
   document.head.appendChild(css);
 
@@ -24005,11 +24008,17 @@
     boite = document.createElement("div"); boite.id = "vid203"; boite.hidden = true;
     boite.setAttribute("role", "dialog"); boite.setAttribute("aria-modal", "true"); boite.setAttribute("aria-label", "Vidéo de la procédure");
     boite.innerHTML = '<div class="vid-tete"><h2>Vidéo de la procédure</h2><button type="button" class="vid-fermer">✕ Fermer</button></div>' +
-      '<video controls playsinline preload="none"></video><p class="vid-err" role="status" hidden></p>';
+      '<div class="vid-cadre"><video controls playsinline preload="none"></video><p class="vid-regle" aria-live="polite" hidden></p></div><p class="vid-err" role="status" hidden></p>';
     document.body.appendChild(boite);
     lecteur = boite.querySelector("video"); msg = boite.querySelector(".vid-err");
     lecteur.poster = VID.AFFICHE;
-    try { var piste = lecteur.addTextTrack("subtitles", "Règles de la procédure", "fr"); REGLES.forEach(function (r) { piste.addCue(new VTTCue(r[0], r[1], r[2])); }); piste.mode = "showing"; } catch (e) {}
+    try { var piste = lecteur.addTextTrack("subtitles", "Règles de la procédure", "fr"); REGLES.forEach(function (r) { piste.addCue(new VTTCue(r[0], r[1], r[2])); }); piste.mode = "hidden"; } catch (e) {}
+    var regle = boite.querySelector(".vid-regle"), plein = false;
+    function ecrit() { var t = lecteur.currentTime, r = REGLES.filter(function (x) { return t >= x[0] && t < x[1]; })[0], dit = r && !plein ? r[2] : ""; if (regle.textContent !== dit) regle.textContent = dit; regle.hidden = !dit; }
+    ["timeupdate", "seeking", "loadedmetadata"].forEach(function (t) { lecteur.addEventListener(t, ecrit); });
+    function ecran(oui) { plein = oui; if (piste) piste.mode = oui ? "showing" : "hidden"; ecrit(); }
+    document.addEventListener("fullscreenchange", function () { ecran(document.fullscreenElement === lecteur); });
+    lecteur.addEventListener("webkitbeginfullscreen", function () { ecran(true); }); lecteur.addEventListener("webkitendfullscreen", function () { ecran(false); });   // iPhone
     lecteur.addEventListener("error", function () { var c = lecteur.error && lecteur.error.code; VID.erreur = "code " + c;
       msg.textContent = horsLigne() ? "La vidéo se regarde en ligne seulement : elle n'est pas gardée sur l'appareil. Reconnecte-toi puis réessaie."
         : "La vidéo n'a pas pu se charger (" + VID.erreur + "). Vérifie ta connexion puis réessaie."; msg.hidden = false; });
