@@ -11500,7 +11500,7 @@
     function majPanneau() { if (!PN) return; var t = K.tranche, a = K.angle;
       PN.querySelector("#a147v").textContent = (K.etat === "charge" ? "Chargement " + (K.pct || 0) + " %" : (a > 0 ? "+" : a < 0 ? "−" : "") + Math.abs(a) + "°");
       [].forEach.call(PN.querySelectorAll("#a147t button"), function (b) { var on = t && b.dataset.t === t.id; b.style.background = on ? "#f4c01e" : "#3a3a3a"; b.style.color = on ? "#111" : "#fff"; });
-      var R = regles(), ok = R.filter(function (x) { return x[0]; }).length; PN.querySelector("#a147p").innerHTML = (t ? "<span>Plancher secondaire : <b>" + t.plancher + "</b></span>" : "<span></span>") + "<button id=\"a147b\" type=\"button\" style=\"border:0;border-radius:999px;padding:4px 10px;font:700 12px system-ui;background:" + (ok === R.length ? "#1f6b2c" : "#8a1d14") + ";color:#fff;cursor:pointer;white-space:nowrap\">Procédure " + ok + "/" + R.length + (K.liste ? " ▴" : " ▾") + "</button>";
+      var R = regles(), ok = R.filter(function (x) { return x[0]; }).length; PN.querySelector("#a147p").innerHTML = (t ? "<span>Plancher secondaire : <b>" + t.plancher + "</b></span>" : "<span></span>") + "<button id=\"a147b\" type=\"button\" style=\"border:0;border-radius:999px;padding:4px 10px;font:700 12px system-ui;background:" + (ok === R.length ? "#1f6b2c" : "#8a1d14") + ";color:#fff;cursor:pointer;white-space:nowrap\">Règles " + ok + "/" + R.length + (K.liste ? " ▴" : " ▾") + "</button>";
       PN.querySelector("#a147b").onclick = function (ev) { ev.stopPropagation(); K.liste = !K.liste; majPanneau(); }; PN.querySelector("#a147l").style.display = K.liste ? "" : "none"; place();
       PN.querySelector("#a147l").innerHTML = R.map(function (r) { return '<li style="display:flex;gap:6px;margin:3px 0"><span style="color:' + (r[0] ? "#5bd26a" : "#ff5a4a") + ';font-weight:800">' + (r[0] ? "✓" : "✗") + "</span><span>" + r[1] + "</span></li>"; }).join(""); }
     // place : sous les boutons du haut, au-dessus de la fiche ; liste des regles repliee d abord au telephone
@@ -11529,7 +11529,7 @@
     K.ouvre = ouvre; K.ferme = ferme; K.regle = function (a) { if (K.ouvert && S) regle(a); };
     var E = window.__ecransV19 = window.__ecransV19 || { liste: [], actif: null };
     E.liste.push({ id: "angle147", apres: 18, ordre: 2, titre: "Angle de forage et plancher secondaire", etiquette: "Angle",
-      texte: ["Glisse le curseur pour changer l'angle de forage de la STM-1500.", "Chaque tranche d'angle a son plancher secondaire, construit selon la procédure.", "Les règles cochées en vert sont respectées."],
+      texte: ["Glisse le curseur pour changer l'angle de forage de la STM-1500.", "Chaque tranche d'angle a son plancher secondaire.", "Les règles cochées en vert sont respectées : celles de la procédure (p. 17) et celles du chantier (tranches d'angle, hauteur de hanche)."],
       detail: "Descendant : 9 po · horizontal : aucun · montant jusqu'à 12° : 9 po · 12 à 45° : deux marches (18 po) · dernière planche à 3 po ou moins de la tour", cam: K.CAM, ouvre: ouvre, ferme: ferme });
     I.anime(function () { try { if (K.ouvert && etape !== 18) ferme(); if (K.ouvert) anime(); } catch (e) { err(e, "image"); } });
     // v149 (2026-11-23) : demande de l'utilisateur « ajoute angle de forage aussi pour place de travail prete ». En mode « Place de travail prete »
@@ -16576,7 +16576,7 @@
   //    ou window.__ouvertureV19.montre(true).
   // K.ACTIF = false (ou l'interrupteur general I71.ACTIF = false) : comme avant.
   (function () { var I = window.__inter71;
-    var K = { ACTIF: true, DUREE_MS: 12000, FONDU_MS: 400, GUET_MS: 150, GARDE_MS: 700, ignores: 0, vu: false, ouvert: false, montres: 0, tOuvre: 0, raison: null, el: null, entreesVues: 0,
+    var K = { ACTIF: true, DUREE_MS: 18000, FONDU_MS: 400, GUET_MS: 150, GARDE_MS: 700, ignores: 0, vu: false, ouvert: false, montres: 0, tOuvre: 0, raison: null, el: null, entreesVues: 0,
       FOND: "ouverture_fond.txt", POS_FOND: "center 50%", SECOURS: "--acc-pret", fond: "attente", fondPourquoi: null, fondUrl: null, attente: false, pauses: 0, suivi: "?" };
     try { window.__ouvertureV19 = K; } catch (e) {} if (I) { I.ouvertureV19 = K; if (I.etat) I.etat.ouvertureV19 = K.ACTIF ? "attente" : "coupe"; }
     if (!K.ACTIF || (I && I.ACTIF === false)) return;
@@ -16613,7 +16613,7 @@
       + "@keyframes ouv19-entre{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}"
       + "#ouv19 .ouv19-sur{margin:0;font:600 clamp(13px,1.5vw,17px)/1.2 var(--f-titre,sans-serif);letter-spacing:.14em;text-transform:uppercase;color:var(--signal,#f2b705)}"
       + "#ouv19 h2{margin:8px 0 0;max-width:22em;font:700 clamp(27px,4.6vw,58px)/1.02 var(--f-titre,sans-serif);letter-spacing:.015em;text-transform:uppercase;color:#fff;text-wrap:balance}"
-      + "#ouv19 .ouv19-ligne{margin:12px 0 0;font:500 clamp(16px,1.9vw,23px)/1.3 var(--f-texte,sans-serif);color:#e9edf0;text-wrap:pretty}"
+      + "#ouv19 .ouv19-ligne{margin:12px 0 0;font:500 clamp(16px,1.9vw,23px)/1.3 var(--f-texte,sans-serif);color:#e9edf0;text-wrap:pretty}#ouv19 .ouv19-autres{margin-top:8px;font-size:clamp(14px,1.4vw,18px);color:#c5ccd2}"
       + "#ouv19 .ouv19-pied{display:flex;align-items:center;gap:16px;margin-top:clamp(14px,2.4vh,22px)}"
       + "#ouv19 .ouv19-barre{flex:1 1 auto;height:4px;border-radius:2px;background:var(--plaque-bord,#343c44);overflow:hidden}"
       + "#ouv19 .ouv19-barre i{display:block;width:100%;height:100%;background:var(--signal,#f2b705);transform-origin:left center;transform:scaleX(0)}"
@@ -16629,6 +16629,7 @@
         + '<div class="ouv19-bande"><p class="ouv19-sur">Procédure de travail · PRO-DD-ST-003</p>'
         + '<h2 id="ouv19-h">Fabrication d’un plancher pour foreuse aux diamants sous terre</h2>'
         + '<p class="ouv19-ligne">Plancher complet de 16 × 32 pi, pour les trous de 500 m et plus</p>'
+        + '<p class="ouv19-ligne ouv19-autres">Trou plus court, autre plancher. 0 à 49 m, sans changement de bit : 10 × 8 pi. 49 à 499 m, ou tiges à arracher : 10 × 16 pi avec support à tiges debout. (Procédure, p. 19)</p>'   // criteres de choix, PRO-DD-ST-003 p. 19
         + '<div class="ouv19-pied"><div class="ouv19-barre"><i></i></div><button id="ouv19-btn" type="button">Continuer</button></div></div>';
       el.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); if (garde()) return; ferme("toucher"); });
       // le carton arrete le toucher et la souris : rien ne bouge derriere lui (aussi pendant son fondu de sortie)
@@ -19394,7 +19395,7 @@
     function montre(el, oui) { if (!el) return; if (oui) { el.style.display = el.dataset.dispRack !== undefined ? el.dataset.dispRack : ""; delete el.dataset.dispRack; } else { if (el.dataset.dispRack === undefined) el.dataset.dispRack = el.style.display || ""; el.style.display = "none"; } }
     function majFiche() { var E = K.etapes[K.etape]; if (!E || !fiche) return;
       fiche.querySelector('[data-r="num"]').textContent = "Installation du rack · PRO-DD-ST-008 · étape " + E.n + " sur " + (K.etapes.length - 1) + " · page " + E.page;
-      fiche.querySelector('[data-r="titre"]').textContent = E.title; fiche.querySelector('[data-r="texte"]').textContent = E.text;
+      fiche.querySelector('[data-r="titre"]').textContent = E.title; fiche.querySelector('[data-r="texte"]').textContent = String(E.text || "").replace(" (voir les exemples de positionnement, page P11)", "");   /* la page P11 ne s'ouvre pas d'ici */
       fiche.querySelector('[data-a="prec"]').disabled = K.etape <= 0; fiche.querySelector('[data-a="suiv"]').disabled = K.etape >= K.etapes.length - 1; }
 
     // ---- etiquettes du depot (texte dans une pastille ; vert = permis, rouge = limite, orange = mesure)
@@ -21089,7 +21090,7 @@
         "Couvrir en avançant sur la surface revêtue, sans enjamber les 6 × 6.",
         "Plus de 12 po : marches, garde-corps (RSST art. 12) et mains courantes.",
         "Grosses pièces de bois : toujours à deux."].map(insec),
-      detail: "Procédure PRO-DD-ST-003 · Modèle 3D : reconstitution d'après la procédure",
+      detail: "Autres planchers (p. 19) : 10 × 8 pi de 0 à 49 m, sans changement de bit ; 10 × 16 pi avec support à tiges de 49 à 499 m. Procédure PRO-DD-ST-003 · Modèle 3D : reconstitution d'après la procédure",
       // correction : r 5 envoyait la camera a l'entree (16 m, derriere la barricade) ; b : r 3,2 la posait encore a 33 cm du ruban (x 13,7) :
       // cible 5,6 et r 2,3 = au-dessus du bout du plancher, devant la barricade (x 14,05)
       cam: { tgt: [5.6, 0.3, 0], dir: [0.82, 0.50, 0.28], r: 2.3 },
@@ -23928,6 +23929,10 @@
 // passer au réseau (requêtes partielles du lecteur). Sans réseau, le lecteur le dit au lieu d'afficher une erreur muette.
 // VID.ACTIF = false : rien (le bouton « Visite narrée » revient). VID.SRC peut être une adresse complète (artifact).
 (function () { "use strict";
+  // La coupe de la planche passe 12 s sans voix ni texte (7 min 31 à 7 min 43) : on y écrit les règles que la voix ne dit pas, avec les mots de
+  // l'étape 18 (PRO-DD-ST-003 p. 17 e, f et h ; porte de cage : bloc de voix 47a). Sous-titres du lecteur : ils suivent aussi en plein écran.
+  var REGLES = [[451, 455, "Plancher secondaire collé à la foreuse :\nmoins de 3 po, le pied ne passe pas."], [455, 459, "À chaque changement d'angle :\najuster les planches et les garde-corps."],
+    [459, 463, "Pas de bois plané.\nPorte de cage : jamais fermée avec quelqu'un dedans."]];
   var VID = window.__video203 = { ACTIF: true, SRC: "video/procedure_plancher.mp4", AFFICHE: "video/affiche.jpg", DUREE: "10 min", ouvert: false, erreur: null };
   if (!VID.ACTIF) return;
   var acc = document.getElementById("accueil"), pied = acc && acc.querySelector(".acc-pied"); if (!acc || !pied) return;
@@ -23975,6 +23980,7 @@
     document.body.appendChild(boite);
     lecteur = boite.querySelector("video"); msg = boite.querySelector(".vid-err");
     lecteur.poster = VID.AFFICHE;
+    try { var piste = lecteur.addTextTrack("subtitles", "Règles de la procédure", "fr"); REGLES.forEach(function (r) { piste.addCue(new VTTCue(r[0], r[1], r[2])); }); piste.mode = "showing"; } catch (e) {}
     lecteur.addEventListener("error", function () { var c = lecteur.error && lecteur.error.code; VID.erreur = "code " + c;
       msg.textContent = horsLigne() ? "La vidéo se regarde en ligne seulement : elle n'est pas gardée sur l'appareil. Reconnecte-toi puis réessaie."
         : "La vidéo n'a pas pu se charger (" + VID.erreur + "). Vérifie ta connexion puis réessaie."; msg.hidden = false; });
