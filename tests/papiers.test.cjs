@@ -220,7 +220,11 @@ test('ronde : « quoi regarder » reprend les mots de sa source', () => {
   const glb = Buffer.from(fs.readFileSync(path.join(RACINE, 'rack_installation.txt'), 'utf8'), 'base64'), support = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.find((n) => n.extras && n.extras.etapes).extras.etapes;
   const nu = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // le formulaire écrit « accéssibles »
   const source = (id) => (/^r\d/.test(id) ? support[+id.slice(1)].text : JSON.parse('"' + new RegExp('\\{ id: "' + id + '",[^\\n]*? q: "((?:[^"\\\\]|\\\\.)*)"').exec(HTML)[1] + '"'));
-  for (const [k, [phrase, ids]] of Object.entries(V)) { if (/STM-1500/.test(ids)) continue; const textes = nu(ids.split(' ').map(source).join(' ')); for (const mot of nu(phrase).split(/[^a-z0-9]+/).filter((m) => m.length > 3)) assert.ok(textes.includes(mot.slice(0, 5)), `item ${k} : « ${mot} » absent de « ${textes} »`); } });
+  // hors du dépôt : phrases recopiées de pieces-3d (dr1500-u P007 ; pompe-bean-420 P02, repère 19 ; figure 6 du manuel ; tube-eau P02)
+  const CITE = { 5: 'Réservoir hydraulique : jauge de niveau et thermomètre sur la face +Z (groupe)', 8: 'Petcock (robinet de niveau d’huile). Au bas du couvercle arrière (« PETCOCK OIL LEVEL », figure 7) de la pompe',
+    9: 'DISCHARGE LINE (sortie de la pompe) : PRESSURE GAUGE (manomètre), PRESSURE RELIEF VALVE (soupape de sûreté)', 10: 'Flotte : un cylindre fermé par deux joues, et un bras en tube carré qui le porte, dans le réservoir d’eau' };
+  for (const n of [21, 22]) assert.equal(V[n], undefined, `item ${n} : aucune source au dépôt`);
+  for (const [k, [phrase, ids]] of Object.entries(V)) { assert.ok(ids, 'item ' + k + ' : sans source'); assert.ok(phrase.split(/\s+/).length <= 20, 'item ' + k + ' : phrase trop longue'); if (!CITE[k] && /STM-1500/.test(ids)) continue; const textes = nu(CITE[k] || ids.split(' ').map(source).join(' ')); for (const mot of nu(phrase).split(/[^a-z0-9]+/).filter((m) => m.length > 3)) assert.ok(textes.includes(mot.slice(0, 5)), `item ${k} : « ${mot} » absent de « ${textes} »`); } });
 
 // pied d'un papier : ce qu'il dit de faire ensuite
 function pied(M) { const R = {}, cree = M.document.createElement; M.document.createElement = () => { const e = cree(); e.querySelector = (s) => (R[s] = R[s] || element()); return e; };
