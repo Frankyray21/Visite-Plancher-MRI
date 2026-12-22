@@ -17652,16 +17652,18 @@
         { id: "q16", p: 2, y: [1290, 1352], q: "Clôtures et porte minmum 6 pieds minimum", v: ["Cloture_cage001"], ref: [R56 + ", avant démarrage 14 : « État des clôtures et de la porte (aucune ouverture dans la clôture) »"] }] }];
     var ITEMS = [], parId = {}; SEC.forEach(function (s) { s.L.forEach(function (x) { x.sec = s.t; ITEMS.push(x); parId[x.id] = x; }); }); K.ITEMS = ITEMS;
     // ---- erreurs qu'on peut montrer dans la scene sans rien inventer : un element reel est retire (rendu invisible), puis remis
+    // pq = pourquoi, faire = quoi faire, dits apres la reponse. Tires du formulaire SSE, de la fiche MA4657056 (avant demarrage 2, 11 a 14 ; apres
+    // demarrage 5 et 7) et de la carte MA4657078 (question 1) : aucun chiffre ni consigne ajoutes
     var ERREURS = [
-      { id: "lampes", item: "s2", cache: ["Entree_s00_020", "Entree_s00_026"], dit: "Les deux lumières clignotantes de la barricade de l’entrée ne sont pas en place." },
-      { id: "affiche100", item: "l1", horsTirage: true /* v255 : collee cote tub (22 cm de jeu), on ne peut pas la lire de l'allee ; a remettre si elle change de face */, cache: ["chaudieres-5-gal_bac-affiche"], dit: "Le bac de rétention des chaudières d’huile n’a plus son affiche « 100 litres maximum »." },
-      { id: "zenith", item: "l3", cache: ["Piece_trousseZenith"], dit: "La trousse de déversement (baril Zenith, galerie près de la palette) n’est pas là." },
-      { id: "poubelle", item: "e7", cache: ["Piece_poubelle"], dit: "Pas de poubelle avec couvercle dans la place de travail." },
-      { id: "interverrou", item: "s1", cache: ["Affiche_Important_Interverrouillage"], dit: "L’affiche « Important : interverrouillage » manque sur la porte de la cage." },
-      { id: "extincteur", item: "u3", cache: ["Poste_secours_18", "Poste_secours_24", "Poste_secours_25", "Poste_secours_26", "Poste_secours_27"], dit: "L’extincteur du poste de secours n’a ni manomètre (indicateur) ni étiquette d’inspection (dates)." },
-      { id: "trousse", item: "u5", cache: ["Poste_secours_4", "Poste_secours_5", "Poste_secours_6", "Poste_secours_7", "Poste_secours_8", "Poste_secours_9", "Poste_secours_10", "Poste_secours_11", "Poste_secours_12"], dit: "La trousse de premiers soins et les bouteilles lave-yeux manquent au poste de secours." },
-      { id: "pullcord", item: "q3", cache: ["Arret_urgence_cable_v185"], dit: "L’arrêt d’urgence à câble (pull corde) le long du mât n’est pas installé. Item rouge : arrêt des travaux immédiat." },
-      { id: "cloture", item: "q16", cache: ["Cloture_cage001"], dit: "Les panneaux de clôture de la cage, de chaque côté de la porte, ne sont pas en place : la cage est ouverte." }];
+      { id: "lampes", item: "s2", cache: ["Entree_s00_020", "Entree_s00_026"], dit: "Les deux lumières clignotantes de la barricade de l’entrée ne sont pas en place.", pq: "La zone de travail doit être délimitée : sans lumières, la barricade se voit mal.", faire: "Remets les deux lumières clignotantes avec le ruban jaune." },
+      { id: "affiche100", item: "l1", horsTirage: true /* v255 : collee cote tub (22 cm de jeu), on ne peut pas la lire de l'allee ; a remettre si elle change de face */, cache: ["chaudieres-5-gal_bac-affiche"], dit: "Le bac de rétention des chaudières d’huile n’a plus son affiche « 100 litres maximum ».", pq: "Le bac de rétention est limité à 100 litres.", faire: "Fais remettre l’affiche." },
+      { id: "zenith", item: "l3", cache: ["Piece_trousseZenith"], dit: "La trousse de déversement (baril Zenith, galerie près de la palette) n’est pas là.", pq: "Sans elle, une fuite d’huile ne peut pas être ramassée tout de suite.", faire: "Fais apporter une trousse complète avant de démarrer." },
+      { id: "poubelle", item: "e7", cache: ["Piece_poubelle"], dit: "Pas de poubelle avec couvercle dans la place de travail.", pq: "Guenilles, carton et surplus d’huile sont des sources d’incendie.", faire: "Mets une poubelle et garde le couvercle fermé." },
+      { id: "interverrou", item: "s1", cache: ["Affiche_Important_Interverrouillage"], dit: "L’affiche « Important : interverrouillage » manque sur la porte de la cage.", pq: "Elle rappelle que la porte ouverte coupe la rotation.", faire: "Fais remettre l’affiche, puis fais l’essai de l’interlock." },
+      { id: "extincteur", item: "u3", cache: ["Poste_secours_18", "Poste_secours_24", "Poste_secours_25", "Poste_secours_26", "Poste_secours_27"], dit: "L’extincteur du poste de secours n’a ni manomètre (indicateur) ni étiquette d’inspection (dates).", pq: "Rien ne dit s’il est en état de servir.", faire: "C’est un item rouge de la fiche d’inspection : arrêt des travaux et appel au superviseur." },
+      { id: "trousse", item: "u5", cache: ["Poste_secours_4", "Poste_secours_5", "Poste_secours_6", "Poste_secours_7", "Poste_secours_8", "Poste_secours_9", "Poste_secours_10", "Poste_secours_11", "Poste_secours_12"], dit: "La trousse de premiers soins et les bouteilles lave-yeux manquent au poste de secours.", pq: "En cas de blessure ou d’éclaboussure dans les yeux, il les faut tout de suite.", faire: "Fais-les remettre au poste de secours avant de démarrer." },
+      { id: "pullcord", item: "q3", cache: ["Arret_urgence_cable_v185"], dit: "L’arrêt d’urgence à câble (pull corde) le long du mât n’est pas installé. Item rouge : arrêt des travaux immédiat.", pq: "Sans lui, on ne peut pas arrêter la foreuse à partir du mât.", faire: "Arrête les travaux et appelle le superviseur." },
+      { id: "cloture", item: "q16", cache: ["Cloture_cage001"], dit: "Les panneaux de clôture de la cage, de chaque côté de la porte, ne sont pas en place : la cage est ouverte.", pq: "Par l’ouverture, quelqu’un peut s’approcher des pièces qui tournent.", faire: "Remets les panneaux avant de démarrer : aucune ouverture dans la clôture." }];
     K.ERREURS = ERREURS;
 
     // ---- grille de l'image (pixels de l'image recadree de 1930 de large ; page 1 : 2560 de haut, page 2 : 1660)
@@ -17725,10 +17727,11 @@
       "#jeu253 .j-q{display:block;font-weight:700;font-size:16px;margin:2px 0 6px}#jeu253 .j-q.r{color:#ff6b6b}",
       "#jeu253 .j-etat{color:#9cc6ff;font-size:13px;margin:0 0 8px}",
       "#jeu253 .j-rep{display:flex;gap:8px}#jeu253 .j-rep button{flex:1;border:0;border-radius:10px;padding:12px 8px;font-weight:700;font-size:15px;cursor:pointer;background:#1f9b48;color:#fff}#jeu253 .j-rep button.n{background:#d4202a}#jeu253 .j-rep button:disabled{opacity:.35;cursor:default}",
-      "#jeu253 .j-ret{padding:10px 12px;border-radius:10px;margin:0 0 8px;font-size:14px}#jeu253 .j-ret.ok{background:rgba(31,155,72,.22);border:1px solid #1f9b48}#jeu253 .j-ret.ko{background:rgba(212,32,42,.22);border:1px solid #d4202a}#jeu253 .j-ret b{display:block;font-size:16px;margin-bottom:2px}",
+      "#jeu253 .j-ret{padding:10px 12px;border-radius:10px;margin:0 0 8px;font-size:14px}#jeu253 .j-ret.ok{background:rgba(31,155,72,.22);border:1px solid #1f9b48}#jeu253 .j-ret.ko{background:rgba(212,32,42,.22);border:1px solid #d4202a}#jeu253 .j-ret b{display:block;font-size:16px;margin-bottom:2px}#jeu253 .j-ret p{margin:6px 0 0}#jeu253 .j-ret p b{display:inline;font-size:inherit;margin:0}",
       "#jeu253 .j-suiv{width:100%;border:0;border-radius:10px;padding:12px;background:#f2b705;color:#14171a;font-weight:700;font-size:15px;cursor:pointer}#jeu253 .j-suiv.gris{background:rgba(255,255,255,.14);color:#fff}",
       "#jeu253 details{margin-top:8px}#jeu253 summary{cursor:pointer;color:#9cc6ff;font-size:13px}#jeu253 details ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:#dfe6ec}#jeu253 details li{margin:3px 0}",
       "#jeu253 .j-gain{position:absolute;right:18px;top:-10px;font-weight:800;font-size:24px;pointer-events:none;animation:j253g 1.3s ease-out forwards}#jeu253 .j-gain.ok{color:#f2b705}#jeu253 .j-gain.ko{color:#ff6b6b}@keyframes j253g{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-34px)}}",
+      "@media (max-height:520px){#jeu253{max-height:calc(100% - 16px);overflow:auto}}",   // telephone couche : la reponse expliquee tient dans l'ecran
       "#jeu253.fin{max-height:calc(100% - 90px);overflow:auto}#jeu253 .j-fin h3{margin:4px 0 2px;font:700 20px/1.2 var(--f-titre,system-ui);text-transform:uppercase}#jeu253 .j-et{font-size:30px;color:#f2b705;letter-spacing:4px}#jeu253 .j-et s{text-decoration:none;color:rgba(255,255,255,.2)}",
       "#jeu253 .j-fin ul{list-style:none;margin:8px 0;padding:0}#jeu253 .j-fin li{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:15px}#jeu253 .j-fin li i{font-style:normal;font-weight:700;width:18px;flex:none}#jeu253 .j-fin li.ok i{color:#4cd07d}#jeu253 .j-fin li.ko i{color:#ff6b6b}#jeu253 .j-fin li em{font-style:normal;margin-left:auto;flex:none;color:#f2b705;font-weight:700}#jeu253 .j-fin li small{display:block;color:#b8c2cc;font-size:14px;line-height:1.35;margin-top:2px}",
       "#jeu253 .j-bs{display:flex;gap:8px;flex-wrap:wrap}#jeu253 .j-bs button{flex:1 1 120px}",
@@ -17882,7 +17885,7 @@
     function bilanHtml() { var R = K.res, S = K.sit; if (!R || !S) return "";
       var h = '<div class="v-bilan"><div class="v-tete"><p><span class="v-sec">Situation fictive</span></p><button type="button" class="v-f" data-b="vferme" aria-label="Fermer le bilan">×</button></div><h3>' + R.trouvees.length + " erreur" + (R.trouvees.length > 1 ? "s" : "") + " trouvée" + (R.trouvees.length > 1 ? "s" : "") + " sur " + S.err.length + "</h3><ul>";
       S.err.forEach(function (e) { var x = parId[e.item], ok = R.items[e.item] === "ok";
-        h += '<li class="' + (ok ? "ok" : "ko") + '"><i>' + (ok ? "✓" : "✕") + "</i><div><b>" + esc(x.q) + "</b><small>" + esc(e.dit) + (ok && R.sansAction.indexOf(e.item) >= 0 ? " Écris aussi l’action requise." : "") + "</small></div>" +
+        h += '<li class="' + (ok ? "ok" : "ko") + '"><i>' + (ok ? "✓" : "✕") + "</i><div><b>" + esc(x.q) + "</b><small>" + esc(e.dit + " Pourquoi : " + e.pq + " Quoi faire : " + e.faire) + (ok && R.sansAction.indexOf(e.item) >= 0 ? " Écris aussi l’action requise." : "") + "</small></div>" +
           (ok ? "" : '<button type="button" data-b="voir" data-l="' + e.item + '">Aller voir</button>') + "</li>"; });
       R.autres.forEach(function (x) { h += '<li class="neutre"><i>?</i><div><b>' + esc(x.q) + "</b><small>Coché " + (x.inv ? "Oui" : "Non") + ", mais aucune erreur n’a été placée là dans cette situation. Si tu as vu un vrai problème, écris-le dans les commentaires.</small></div></li>"; });
       R.absents.forEach(function (x) { h += '<li class="neutre"><i>–</i><div><b>' + esc(x.q) + "</b><small>" + esc(x.abs) + " Ta réponse ne compte pas ici. Sur le terrain, vérifie-le.</small></div></li>"; });
@@ -18007,7 +18010,7 @@
       h += '<div class="j-barre" aria-hidden="true"><i style="width:' + Math.round((JEU.i + (JEU.dit ? 1 : 0)) / n * 100) + '%"></i></div>';
       h += '<span class="j-sec">' + esc(x.sec) + '</span><span class="j-q' + (x.r ? " r" : "") + '">' + esc(x.q) + "</span>";
       if (JEU.dit) { var D = JEU.dit;
-        h += '<div class="j-ret ' + (D.ok ? "ok" : "ko") + '"><b>' + (D.ok ? "✓ " : "✕ ") + esc(D.titre) + " (" + jSigne(D.pts) + ")</b>" + esc(D.texte) + "</div>";
+        h += '<div class="j-ret ' + (D.ok ? "ok" : "ko") + '"><b>' + (D.ok ? "✓ " : "✕ ") + esc(D.titre) + " (" + jSigne(D.pts) + ")</b>" + esc(D.texte) + (D.pq ? '<p><b>Pourquoi :</b> ' + esc(D.pq) + '</p><p><b>Quoi faire :</b> ' + esc(D.faire) + "</p>" : "") + "</div>";
         h += '<button type="button" class="j-suiv" data-j="suivant">' + (JEU.i + 1 < n ? "Étape suivante ›" : "Voir mon résultat ›") + "</button>"; }
       else { var pret = JEU.ici || JEU.attente;
         h += '<p class="j-etat">' + esc(jEtat()) + "</p>";
@@ -18055,7 +18058,7 @@
       else { ok = false; pts = P.fausse; titre = "Fausse alerte"; texte = "Cet élément est conforme dans cette partie : aucune erreur n’a été placée ici."; }
       if (x.r && e && !/Item rouge/.test(texte)) texte += " Item rouge : non conforme = arrêt des travaux immédiat (formulaire).";
       E.rep = v; E.pts = pts; E.ok = ok; JEU.points += pts; K.rep[E.id] = v; G.actif = null;
-      JEU.dit = { ok: ok, pts: pts, titre: titre, texte: texte }; jDessine(); jGain(pts); return { ok: ok, pts: pts, points: JEU.points }; };
+      JEU.dit = { ok: ok, pts: pts, titre: titre, texte: texte, pq: e && e.pq, faire: e && e.faire }; jDessine(); jGain(pts); return { ok: ok, pts: pts, points: JEU.points }; };
     JEU.suivant = function () { if (!JEU.on || !JEU.dit) return false; if (JEU.i + 1 < JEU.etapes.length) { jAllerA(JEU.i + 1); return true; } jFin(); return true; };
     function jFin() { var err = JEU.etapes.filter(function (E) { return E.err; }), rec = jRecord(), secondes = Math.round((Date.now() - JEU.t0) / 1000);
       jRestaure(); G.arrete(); clearInterval(JEU.tic); JEU.on = false;
