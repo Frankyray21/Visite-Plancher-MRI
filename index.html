@@ -17217,7 +17217,7 @@
     el.addEventListener("input", function (e) { var t = e.target; if (!t || t.tagName !== "INPUT") return; var v = t.value, c = t.getAttribute("data-c");
       if (t.hasAttribute("data-ch")) { K.ch[t.getAttribute("data-ch")] = v; return; }   // v220 : facultatif pour signer
       if (t.hasAttribute("data-t")) K.txt[+t.getAttribute("data-t")] = v; else if (t.hasAttribute("data-p")) { var n = +t.getAttribute("data-p"); K.plan[n] = K.plan[n] || {}; K.plan[n][t.getAttribute("data-k")] = v; }
-      else if (c) K[c] = v;
+      else if (c) { K[c] = v; if (c === "nom") resigner(); }   // un autre nom : la signature n'est plus la bonne (comme la fiche d'inspection)
       if (K.remplie && manque().length) resigner(); majPied(); });
     document.body.appendChild(el);
     function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); K.face = "int"; chargeImage(); dessine(); el.hidden = false; document.documentElement.classList.add("carte192"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1; if (K.guideur && K.guideur.ouverte) K.guideur.ouverte();   /* v220 */
