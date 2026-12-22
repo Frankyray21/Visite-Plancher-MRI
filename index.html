@@ -24286,7 +24286,9 @@
       '<div class="bl-bt"><button type="button" class="bl-cont">Continuer la partie</button><button type="button" class="bl-neuf">Nouvelle partie</button></div></div>';
     el.innerHTML = h;
     el.querySelector(".bl-cont").addEventListener("click", function () { K.ferme(true); });
-    el.querySelector(".bl-neuf").addEventListener("click", function () { K.nouvelle(); });
+    // efface tout : deux touchers, comme « Effacer » (formulaire SSE) et « Quitter » (jeu) ; un double appui ne compte que pour un
+    var bn = el.querySelector(".bl-neuf"), tn = null; bn.addEventListener("click", function (e) { if (tn === null) { tn = e.timeStamp; bn.textContent = "Tout effacer?"; setTimeout(function () { tn = null; bn.textContent = "Nouvelle partie"; }, 3000); }
+      else if (e.timeStamp - tn > 350) K.nouvelle(); });
     [].forEach.call(el.querySelectorAll(".bl-va"), function (x) { x.addEventListener("click", function () { K.va(x.getAttribute("data-va")); }); });
     K.dernier = b; return b; }
   K.ouvre = function () { var b = dessine(); el.hidden = false; K.ouvert = true; try { el.querySelector(".bl-cont").focus({ preventScroll: true }); el.querySelector(".bl-boite").scrollTop = 0; } catch (e) {} return b; };
@@ -24440,7 +24442,7 @@
     if (reprendRonde && I.ronde && !I.ronde.actif) try { I.ronde.demarre(); } catch (e) { K.erreur = String(e); }
     if (L.length) I.message("Repris où tu étais : " + L.join(", ") + ". Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie ».", 9000); }
   K.garde = function () { if (!T0 || K.fini) return; try { var e = etat(), s = JSON.stringify(e); if (s === dernier) return; stock().setItem(K.CLE + T0, JSON.stringify({ q: Date.now(), e: e })); dernier = s; } catch (x) { K.erreur = String(x && x.message || x); } };
-  K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { stock().removeItem(K.CLE + t); }); } catch (e) {} };
+  K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { stock().removeItem(K.CLE + t); }); } catch (e) {} try { localStorage.removeItem("visite-carte-nom"); } catch (e) {} };   // le nom aussi : la personne suivante signait sous celui d'avant
   (function attend() { var F = window.__foreuse, I = window.__inter71; if (!F || !F.type || !I || !I.carteRemplir) { setTimeout(attend, 300); return; }   // la foreuse est fixee au choix de la premiere page
     try { T0 = F.type; annonce(reprend()); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
     setInterval(K.garde, 3000); window.addEventListener("pagehide", K.garde); document.addEventListener("visibilitychange", function () { if (document.hidden) K.garde(); }); })();
