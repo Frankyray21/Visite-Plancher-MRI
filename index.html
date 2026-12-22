@@ -17026,7 +17026,7 @@
     function nu(v) { return (v || "").replace(/^Autres :\s*/, ""); }
     function bon(v) { v = nu(v).trim(); return v.length > 1 && !/^(.)\1*$/i.test(v); }   // « x », « ... » : ce n'est pas une reponse
     // question 16 : « Oui » dit que la carte d'inspection est completee. Les verifications avant demarrage de la fiche (v199) doivent donc etre remplies
-    function ficheFaite() { var F = I.ficheInspection, av = F && F.ACTIF && F.SECTIONS && F.SECTIONS.filter(function (s) { return s.id === "av"; })[0]; return !av || av.L.every(function (x) { return !!F.t["av" + x.n]; }); }
+    function ficheFaite() { var F = I.ficheInspection; return !(F && F.ACTIF && F.restants && F.restants("av").length); }
     // grille de l'image (pixels d'une demi-page de 1210 x 1870) : lignes des questions 1 a 21, colonnes Oui / Non du travailleur, reponse ecrite (18, 19)
     var L = 1210, H = 1870, Y = [307, 357, 408, 459, 509, 560, 629, 697, 766, 817, 867, 918, 968, 1019, 1088, 1157, 1225, 1276, 1326, 1377, 1428, 1478],
       CO = [827, 909], CN = [909, 991], CT = [827, 1156], YP = [337, 378, 419, 460, 502, 543, 584, 625, 667, 708];
@@ -17321,7 +17321,13 @@
     var REGLE = "SI UN ITEM ROUGE EST NON-CONFORME, ARRÊT DES TRAVAUX ET APPEL AU SUPERVISEUR";
     function cle(s, n) { return s + n; }
     function rougesX(sid) { var out = []; SEC.forEach(function (s) { if (sid && s.id !== sid) return; s.L.forEach(function (x) { if (x.r && K.t[cle(s.id, x.n)] === "x") out.push(x.q); }); }); return out; }
-    function restants(sid) { return parId[sid].L.filter(function (x) { return !K.t[cle(sid, x.n)]; }); }
+    // ronde 3 (VI-C06) : avant démarrage, items sans arrêt dans la ronde : la pièce n'est pas dans la scène, ou son serrage et son graissage ne s'essaient pas.
+    // Les cocher pour démarrer apprenait à cocher sans regarder. Marqués sur la fiche, ils ne sont plus exigés ; la case se remplit quand même.
+    // DR1500-U : modèle d'un seul morceau, sans graisseurs ni foot clamp de près (les arrêts retirés de la ronde)
+    var SANS = [2, 15, 17, 18, 19, 20, 25], SANS_DR = [16, 21, 22, 23];
+    function horsJeu(sid, n) { return sid === "av" && (SANS.indexOf(n) >= 0 || (sansBouton() && SANS_DR.indexOf(n) >= 0)); }
+    function restants(sid) { return parId[sid].L.filter(function (x) { return !K.t[cle(sid, x.n)] && !horsJeu(sid, x.n); }); }
+    K.restants = restants; K.horsJeu = horsJeu;
     K.rouges = function () { return rougesX(); };
     // (ronde 3, VI-C11) item rouge a X : la suite ecrite sur la fiche est « arret des travaux et appel au superviseur ». Ce geste n'existait pas : la seule sortie
     // etait de changer le X pour ✔. Une fois l'appel dit, la fiche se signe avec son X ; les verifications apres demarrage tombent (le groupe reste arrete)
@@ -17387,7 +17393,7 @@
       "@media (max-width:480px){#fiche199 .f-feuille{padding:12px 10px 0}#fiche199 .f-tete,#fiche199 .f-l{grid-template-columns:26px 1fr 44px 30px}#fiche199 .f-ent{grid-template-columns:1fr}#fiche199 .f-pied{margin:12px -10px 0;padding:8px 10px 10px}#fiche199 .f-reste{flex-basis:100%}#fiche199 .f-signe{flex:1 1 auto}}@media (max-width:699px){#fiche199 .f-pied{background:#fbfaf5;border-top:1px solid #d9d6cb;z-index:1}#fiche199 .f-l{min-height:44px}#fiche199 .f-choix button{min-height:44px;min-width:64px}}",
       "#fiche199 .f-ronde{flex:none;border:0;background:transparent;color:#1f6fd0;font-weight:700;font-size:15px;padding:12px 8px;cursor:pointer;text-decoration:underline}",
       "#fiche199 .f-avise{flex:none;border:0;border-radius:999px;background:#d4202a;color:#fff;font-weight:700;font-size:15px;min-height:44px;padding:12px 18px;cursor:pointer}#fiche199 .f-avise[hidden]{display:none}",
-      "#fiche199 .f-vu{font-style:normal;font-size:11px;font-weight:600;color:#1f6fd0;white-space:nowrap}",   // v218 : item vu pendant la ronde d'entretien
+      "#fiche199 .f-vu{font-style:normal;font-size:11px;font-weight:600;color:#1f6fd0;white-space:nowrap}#fiche199 .f-nv{font-size:12px;color:#8a5a00}",   // v218 : item vu pendant la ronde d'entretien
       "@media (pointer:coarse){#fiche199 .f-l{min-height:42px}#fiche199 .f-l p{display:flex;align-items:center;flex-wrap:wrap;gap:0 4px}}",   // v255
       "html.fiche199 #hud88,html.fiche199 #hud88 *{visibility:hidden!important}"].join("\n");   /* v249 : idem */ document.head.appendChild(st);
 
@@ -17399,7 +17405,7 @@
         (off ? '<p class="f-off">' + (sansBouton() ? "Termine d’abord les vérifications avant démarrage." : "Démarre le groupe (bouton vert) pour faire ces vérifications.") + "</p>"
           : s.id === "ap" && sansBouton() ? '<p class="f-off">Dans le jeu, le groupe de la DR1500-U n’a pas de bouton de démarrage : fais ces vérifications comme s’il tournait.</p>' : "") +
         s.L.map(function (x) { var v = K.t[cle(s.id, x.n)] || "";
-          return '<div class="f-l' + (x.r ? " r" : "") + '" id="f199-' + s.id + x.n + '"><span>' + x.n + "-</span><p>" + esc(x.q) + (I.ronde && I.ronde.actif && I.ronde.vu(s.id, x.n) ? ' <em class="f-vu">vu en ronde</em>' : "") + '</p><button type="button" class="f-t" data-k="' + s.id + '" data-n="' + x.n + '" data-v="' + v + '" aria-label="' + esc(s.titre) + " " + x.n + ", colonne T (Travailleur) : " + (v === "c" ? "conforme" : v === "x" ? "non conforme" : "vide") + '">' + marque(v) + '</button><span class="f-s" aria-hidden="true"></span></div>'; }).join("") + "</div>"; }
+          return '<div class="f-l' + (x.r ? " r" : "") + '" id="f199-' + s.id + x.n + '"><span>' + x.n + "-</span><p>" + esc(x.q) + (I.ronde && I.ronde.actif && I.ronde.vu(s.id, x.n) ? ' <em class="f-vu">vu en ronde</em>' : "") + (horsJeu(s.id, x.n) ? ' <em class="f-vu f-nv">pas vérifiable ici</em>' : "") + '</p><button type="button" class="f-t" data-k="' + s.id + '" data-n="' + x.n + '" data-v="' + v + '" aria-label="' + esc(s.titre) + " " + x.n + ", colonne T (Travailleur) : " + (v === "c" ? "conforme" : v === "x" ? "non conforme" : "vide") + '">' + marque(v) + '</button><span class="f-s" aria-hidden="true"></span></div>'; }).join("") + "</div>"; }
     function dessine() { var f = el.querySelector(".f-feuille"), haut = f ? f.scrollTop : 0, fa = document.activeElement, foc = "";   // v255 : la case cochee garde le focus (clavier)
       if (fa && el.contains(fa)) ["data-k", "data-n", "data-quart", "data-conj"].forEach(function (a) { if (fa.hasAttribute(a)) foc += "[" + a + '="' + fa.getAttribute(a) + '"]'; });
       el.innerHTML = '<div class="f-feuille" tabindex="-1"><button type="button" class="f-x" data-a="ferme" aria-label="Fermer la fiche">×</button>' +
@@ -17411,7 +17417,7 @@
         '<label><small>Heures : Début :</small><input type="text" data-c="debut" maxlength="10" value="' + esc(K.debut) + '"></label>' +
         '<label><small>Fin :</small><input type="text" data-c="fin" maxlength="10" value="' + esc(K.fin) + '"></label></div>' +
         '<p class="f-leg">LÉGENDE : Conforme = ✔<b>Non-conforme = X</b></p>' +
-        '<p class="f-note">Touche la case T : une fois ✔ conforme, deux fois X non conforme, trois fois pour l’effacer. T = Travailleur (toi) ; S = Superviseur, à remplir par ton superviseur.</p>' +
+        '<p class="f-note">Touche la case T : une fois ✔ conforme, deux fois X non conforme, trois fois pour l’effacer. T = Travailleur (toi) ; S = Superviseur, à remplir par ton superviseur.</p><p class="f-note"><b>Pas vérifiable ici</b> : dans le jeu, tu peux laisser la case vide. Sur le terrain, vérifie-le toujours.</p>' +
         SEC.map(table).join("") +
         '<p class="f-regle' + (rougesX().length ? " on" : "") + '" data-r="regle">' + REGLE + "</p>" +
         '<div class="f-sig"><label><small><b>Signature de l’inspecteur :</b></small><div class="f-val">' + (K.signee ? esc(K.nom) : "") + '</div></label><label><small><b>Heure :</b></small><div class="f-val">' + esc(K.heure) + "</div></label>" +
@@ -17647,10 +17653,10 @@
     var SEC = [
       { t: "Environnement (Accès et Site de forage)", L: [
         { id: "e1", p: 1, y: [519, 582], q: "Propreté de la foreuse et de la place de travail", ref: [R78 + ", question 10 : « Est-ce que l’état et la propreté des lieux sont satisfaisants? »", R56 + ", avant démarrage 2 : « Éliminer toutes sources d’incendie (surplus d’huile, guenilles, carton) »"] },
-        { id: "e2", p: 1, y: [582, 644], q: "Etat du support de terrain, écaillage et 2 barres d'écaillage 8' et 12'", v: ["Galerie_Soutenement_V52_Toit"], ref: [R78 + ", question 14 : « Est-ce que les conditions de terrain sont conformes? (absence de support de terrain endommagé, absence de roche branlante, etc.) »", "RSSM (S-2.1, r. 14), art. 37 : barres d’écaillage (purgeage) d’au plus 3,6 m (12 pi), avec garde-main", "RSSM, art. 36 : celui qui sonde ou écaille reste en terrain déjà sondé et écaillé, en position stable, avec une voie de retraite dégagée"] },
+        { id: "e2", p: 1, y: [582, 644], abs: "Les barres d’écaillage ne sont pas montrées dans cette place de travail virtuelle.", q: "Etat du support de terrain, écaillage et 2 barres d'écaillage 8' et 12'", v: ["Galerie_Soutenement_V52_Toit"], ref: [R78 + ", question 14 : « Est-ce que les conditions de terrain sont conformes? (absence de support de terrain endommagé, absence de roche branlante, etc.) »", "RSSM (S-2.1, r. 14), art. 37 : barres d’écaillage (purgeage) d’au plus 3,6 m (12 pi), avec garde-main", "RSSM, art. 36 : celui qui sonde ou écaille reste en terrain déjà sondé et écaillé, en position stable, avec une voie de retraite dégagée"] },
         { id: "e3", p: 1, y: [644, 705], q: "Plancher aucun morceau de bois chambranlant", v: ["Plancher"], ref: [R78 + ", question 12 : « Est-ce que les accès et la place de travail sont conformes? »", "Construction du plancher : procédure PRO-DD-ST-003 (menu « Construire le plancher » du jeu)"] },
         { id: "e4", p: 1, y: [705, 767], q: "Marche et plancher avec gardes-corps en place si plus 12 pouces ou sur foreuse mobile", ref: [R78 + ", question 4 : « Est-ce que je suis exposé à une chute? »", "RSSM, art. 70.1 : sous terre, passerelle ou plate-forme à plus de 1 m du sol : garde-corps sur les côtés exposés aux chutes. Le formulaire demande plus : dès 12 pouces, ou sur foreuse mobile"] },
-        { id: "e5", p: 1, y: [767, 829], q: "Plan de forage sur place", ref: [R78 + ", question 21 : « Est-ce que j’ai les plans et devis de forage en main? »"] },
+        { id: "e5", p: 1, y: [767, 829], abs: "Pas de plan de forage dans cette place de travail virtuelle.", q: "Plan de forage sur place", ref: [R78 + ", question 21 : « Est-ce que j’ai les plans et devis de forage en main? »"] },
         { id: "e6", p: 1, y: [829, 890], q: "Gestion de l'eau (flotte fonctionelle dans la tub à l'eau)", v: ["Piece_tubeEau"], ref: [R56 + ", avant démarrage 10 : « Fonctionnement de la flotte du réservoir d'eau »"] },
         { id: "e7", p: 1, y: [890, 952], q: "Gestion des déchets (poubelle avec couvercle fermé)", v: ["Piece_poubelle"], ref: [R56 + ", avant démarrage 2 : « Éliminer toutes sources d’incendie (surplus d’huile, guenilles, carton) »"] }] },
       { t: "Signalisation", L: [
@@ -17665,7 +17671,7 @@
         { id: "p2", p: 1, y: [1562, 1624], q: "Lunettes de sécurité", ref: [R78 + ", question 7 (EPI appropriés et en bon état)"] },
         { id: "p3", p: 1, y: [1624, 1685], q: "Protection auditive", ref: [R78 + ", question 7 (EPI appropriés et en bon état)"] },
         { id: "p4", p: 1, y: [1685, 1747], q: "Vêtements adéquats (bandes réfléchissantes conformes, ceinture, clé à molette)", ref: [R78 + ", question 7 (EPI appropriés et en bon état)"] },
-        { id: "p5", p: 1, y: [1747, 1809], q: "Cadenas personnel", ref: [R78 + ", question 8 : « Est-ce que j’ai besoin de contrôler des sources d’énergie? (électrique, pneumatique, hydraulique, résiduelle, etc.) »"] }] },
+        { id: "p5", p: 1, y: [1747, 1809], abs: "Pas de cadenas personnel dans cette place de travail virtuelle.", q: "Cadenas personnel", ref: [R78 + ", question 8 : « Est-ce que j’ai besoin de contrôler des sources d’énergie? (électrique, pneumatique, hydraulique, résiduelle, etc.) »"] }] },
       { t: "Ménage / propreté de la foreuse", L: [
         { id: "m1", p: 1, y: [1900, 1961], q: "Entrée et allée en bonne condition / non encombrée", v: ["Entree_s00_001"], ref: [R78 + ", question 12 : « Est-ce que les accès et la place de travail sont conformes? »"] },
         { id: "m2", p: 1, y: [1961, 2023], q: "Aucun danger d'accrochage", ref: [R78 + ", question 10 (état et propreté des lieux) et question 12 (accès conformes)"] },
@@ -17678,9 +17684,9 @@
         { id: "u3", p: 1, y: [2418, 2480], q: "Bon état des extincteurs et dates", v: ["Poste_secours_15"], ref: [R56 + ", avant démarrage 11 (item rouge) : goupille, scellé, indicateur, fiche d'inspection"] },
         { id: "u4", p: 1, y: [2480, 2542], q: "Connaissance de la proximité d'un refuge, tente de survie ou autosauveteur", ref: [R78 + ", question 18 : « Quel est l’endroit du refuge le plus près? »"] },
         { id: "u5", p: 2, y: [17, 79], q: "Accès facile au matériel d'urgence (trousse premier soins) et eye wash (2X)", v: ["Poste_secours_4"], ref: [R56 + ", avant démarrage 13 : « Trousse de premiers soins et bouteille lave-yeux »"] },
-        { id: "u6", p: 2, y: [79, 141], q: "Trousse d'urgence avec sceau", ref: [] },
+        { id: "u6", p: 2, y: [79, 141], abs: "Pas de trousse d’urgence avec sceau dans cette place de travail virtuelle.", q: "Trousse d'urgence avec sceau", ref: [] },
         { id: "u7", p: 2, y: [141, 202], abs: "Pas de boîte de cadenassage dans cette place de travail virtuelle.", q: "Boîte de cadenassage complète (procédures, cadenas série, sceau, étiquettes, status)", ref: [R56 + ", avant démarrage 25 : « Boîte de cadenassage »"] },
-        { id: "u8", p: 2, y: [202, 264], q: "Appareils de protection respiratoire en nombre suffisantet travailleurs formés", r: 1, ref: [] }] },
+        { id: "u8", p: 2, y: [202, 264], abs: "Pas d’appareils de protection respiratoire dans cette place de travail virtuelle.", q: "Appareils de protection respiratoire en nombre suffisantet travailleurs formés", r: 1, ref: [] }] },
       { t: "Équipement", L: [
         { id: "q1", p: 2, y: [364, 426], q: "Bouton d'arrêt d'urgence (Power Pack 600v )   (test)", r: 1, v: ["Groupe_hydraulique"], ref: [R56 + ", après démarrage 6 (item rouge) : « Vérifier fonctionnement des arrêts d'urgence »"] },
         { id: "q2", p: 2, y: [426, 488], q: "Bouton d'arrêt d'urgence (Table Contrôle-coupure hydraulique)   (test)", r: 1, ref: [R56 + ", après démarrage 6 (item rouge) : « Vérifier fonctionnement des arrêts d'urgence »"] },
@@ -17689,7 +17695,7 @@
         { id: "q5", p: 2, y: [611, 673], q: "Interlock-porte  (coupure de la rotation) (test)", r: 1, v: ["Porte_1801020"], ref: [R56 + ", après démarrage 7 (item rouge) : « Fonctionnement de l'interlock de la porte et du deadman »"] },
         { id: "q6", p: 2, y: [673, 735], q: "État général de l'unité de pompage (tub, pompe, etc.)", v: ["Piece_tubeEau"], ref: [R56 + ", avant démarrage 8, 9, 10 : huile de la pompe à eau, régulateur de pression (pop valve), flotte du réservoir ; après démarrage 8 : bruits de la pompe à eau"] },
         { id: "q7", p: 2, y: [735, 797], q: "Toutes les parties en rotation sont protégées par des gardes", v: ["Groupe_hydraulique"], ref: [R56 + ", avant démarrage 3 : « Garde sur powerpack en place »"] },
-        { id: "q8", p: 2, y: [797, 858], q: "Reflex, Surveytech, Willy Waller etc... bien rangés", ref: [] },
+        { id: "q8", p: 2, y: [797, 858], abs: "Ces instruments ne sont pas montrés dans cette place de travail virtuelle.", q: "Reflex, Surveytech, Willy Waller etc... bien rangés", ref: [] },
         { id: "q9", p: 2, y: [858, 920], abs: "Pas d’échelle dans cette place de travail virtuelle.", q: "Échelle disponible et attachée", ref: [R78 + ", question 7 (outils / équipements / élingues / échelles / EPI)"] },
         { id: "q10", p: 2, y: [920, 982], q: "Outils propres et en bonne condition et bien rangés", v: ["Piece_rackOutils"], ref: [R78 + ", question 7 (outils / équipements en bon état)"] },
         { id: "q11", p: 2, y: [982, 1044], q: "Câble 600 V bien accroché et ne touche à rien qui pourrait l'endommager", v: ["Coupleur_600V"], ref: [R56 + ", avant démarrage 4 (item rouge) : « État du panneau et du câble électrique 600 V »"] },

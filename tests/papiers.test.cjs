@@ -109,6 +109,14 @@ test('situation fictive ratée : le bilan nomme les erreurs manquées et ne dit 
   P.ouvre(); const h = P.fenetre().innerHTML; assert.doesNotMatch(h, /Aucune erreur|Partie sans erreur/); assert.match(h, /3 erreurs manquées sur 3/); S.finSit(true);
   S.demarreSit('vierge', ['pullcord']); S.ITEMS.forEach((x) => S.repond(x.id, x.id === ERREURS.find((e) => e.id === 'pullcord').item ? (x.inv ? 'o' : 'n') : x.inv ? 'n' : 'o')); S.verifie(); assert.deepEqual(P.bilan().infos, []); assert.ok(P.bilan().bien.some((t) => /Situation fictive : 1 erreur trouvée sur 1/.test(t))); });
 
+test('items impossibles à voir dans la scène : marqués dans les deux formulaires, sortis du compte, jamais une fausse alerte', () => {
+  for (const [type, sans] of [['stm', [2, 15, 17, 18, 19, 20, 25]], ['dr', [2, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25]]]) { const M = monde(type); M.joue('inter_fiche_inspection_v199.js'); M.I.ronde = null; M.joue('inter_ronde_entretien_v218.js'); M.choisit(); const F = M.window.__ficheInspection, el = M.crees.find((e) => e.id === 'fiche199'), R = M.window.__ronde;
+    F.ouvre(); const lignes = [...el.innerHTML.matchAll(/id="f199-av(\d+)">(.*?)<\/div>/g)]; assert.equal(lignes.length, 25); assert.deepEqual(lignes.filter((l) => /pas vérifiable ici/.test(l[2])).map((l) => +l[1]), sans, type);
+    const arrets = R.ARRETS.flatMap((a) => a.items); for (const n of sans) assert.ok(!arrets.includes(n), `item ${n} : « pas vérifiable ici », mais la ronde a un arrêt`); for (let n = 2; n <= 25; n++) assert.ok(arrets.includes(n) || sans.includes(n), `item ${n} : ni arrêt, ni marque`);
+    for (let n = 1; n <= 25; n++) if (!sans.includes(n)) { assert.equal(F.bloque(), 'avant'); F.coche('av', n); } assert.equal(F.bloque(), '', 'le groupe attend encore un item impossible à voir'); assert.equal(F.t['av' + sans[0]], undefined); }
+  const { S } = sse('stm'), absents = S.ITEMS.filter((x) => x.abs).map((x) => x.id); assert.deepEqual(absents.sort(), ['e2', 'e5', 'p5', 'q8', 'q9', 'u1', 'u2', 'u6', 'u7', 'u8']); assert.ok(!S.jeu.PARCOURS.some((id) => absents.includes(id)));
+  S.demarreSit('vierge', ['pullcord']); S.ITEMS.forEach((x) => S.repond(x.id, x.abs ? (x.inv ? 'o' : 'n') : x.inv ? 'n' : 'o')); assert.equal(S.verifie().autres, 0); });
+
 test('jeu d’inspection : « Non » partout, le bilan compte les fausses alertes et ne félicite pas', () => {
   const joue = (v) => { const { S, P } = sse('stm'), J = S.jeu; J.demarre(['pullcord', 'lampes', 'poubelle']); for (let k = 0; k < 60 && J.on; k++) { J.arrive(); J.repond(v(J.etapes[J.i])); J.suivant(); } assert.ok(J.dernier); return { d: J.dernier, b: P.bilan(), P }; };
   const non = joue(() => 'n'); assert.equal(non.d.trouvees, 3); assert.equal(non.d.fausses, non.d.n - 3); assert.ok(non.d.fausses > 3); assert.ok(!non.b.bien.some((t) => /Jeu d'inspection/.test(t)), JSON.stringify(non.b.bien)); assert.ok(non.b.infos.some((x) => x.titre.includes(non.d.fausses + ' fausses alertes')));
