@@ -583,6 +583,11 @@
     if (anime && etape > avant && etape === ETAPE_LEVAGE && levage) { var attente = dureeGeste() * 1000 + 900;
       if (anim) anim.t = performance.now() + attente; suite = { t: performance.now() + attente, etape: etape }; joueLevage(); return; }
     cadre(ETAPES[etape].cam); }
+  // double appui (gant, doigt qui rebondit) : un seul pas. Avant, une etape du montage etait sautee sans avoir ete vue. Seulement les vrais appuis :
+  // le jeu qui avance tout seul d'etape en etape (b.click()) garde son rythme.
+  var DOUBLE_MS = 350, tPas = -1e9; function doubleAppui(e, t0) { return !!(e && e.isTrusted) && e.timeStamp - t0 < DOUBLE_MS; }
+  document.addEventListener("click", function (e) { var b = e.target && e.target.closest ? e.target.closest("#btn-prec,#btn-suiv") : null; if (!b) return;
+    if (doubleAppui(e, tPas)) { e.preventDefault(); e.stopImmediatePropagation(); return; } if (e.isTrusted) tPas = e.timeStamp; }, true);
   $("btn-prec").addEventListener("click", function () { montre(etape - 1, false); }); $("btn-suiv").addEventListener("click", function () { montre(etape + 1, true); });
   charge("plancher.txt", "plancher", 1595868, function (racine) { racine.updateMatrixWorld(true); var w = new THREE.Vector3();
     // ---- patch_entree_v119.js : armoire blanche et extincteur de l'entree supprimes (utilisateur : « tu peux supprimer »)
@@ -17885,7 +17890,7 @@
       var b = t.getAttribute("data-b");
       if (b === "ferme") { ferme(); return; } if (b === "vferme") { montre(null); choisitRien(); if (K.vueListe) dessine(); return; } if (b === "choix") { montre("choix"); return; }
       if (b === "sit") { demarreSit(t.getAttribute("data-m")); return; } if (b === "verifie") { verifie(); return; } if (b === "finsit") { finSit(); I.message("Situation terminée : la place de travail est remise en place.", 3500); return; }
-      if (b === "efface") { if (remplie() && Date.now() - tEfface > 3000) { tEfface = Date.now(); t.textContent = "Tout effacer?"; setTimeout(function () { if (t.isConnected) t.textContent = "Effacer"; }, 3000); return; } tEfface = 0; efface(); return; }   // v255 : deux touchers, comme « Quitter »
+      if (b === "efface") { if (doubleAppui(e, tAppui)) return; tAppui = e.timeStamp; if (remplie() && Date.now() - tEfface > 3000) { tEfface = Date.now(); t.textContent = "Tout effacer?"; setTimeout(function () { if (t.isConnected) t.textContent = "Effacer"; }, 3000); return; } tEfface = 0; efface(); return; }   // v255 : deux touchers, comme « Quitter »
       if (b === "reprend") { rendFiche(); K.vue = null; dessine(); return; } if (b === "voir") { G.va(t.getAttribute("data-l")); return; }
       if (b === "vue") { K.vueListe = !K.vueListe; var vu0 = K.vue; dessine(); var f2 = el.querySelector(".s-feuille"); if (f2) f2.scrollTop = 0; if (vu0) montre(vu0); return; }
       if (b === "jeu") { JEU.demarre(); return; }
@@ -17893,7 +17898,7 @@
       if (t.hasAttribute("data-c")) { var id = t.getAttribute("data-c"); K.cor[id] = t.tagName === "INPUT" ? t.checked : !K.cor[id]; var o = el.querySelectorAll('[data-c="' + id + '"]');
         for (var i = 0; i < o.length; i++) { if (o[i].tagName === "INPUT") o[i].checked = K.cor[id]; else o[i].setAttribute("aria-pressed", K.cor[id] ? "true" : "false"); } return; }
       if (t.hasAttribute("data-l")) choisit(t.getAttribute("data-l")); });
-    var tEfface = 0;
+    var tEfface = 0, tAppui = -1e9;
     function choisitRien() { K.sel = null; var a = el.querySelectorAll(".s-ligne.sel,.l-it.sel"); for (var i = 0; i < a.length; i++) a[i].classList.remove("sel"); }
     el.addEventListener("input", function (e) { var t = e.target; if (!t || !/INPUT|TEXTAREA/.test(t.tagName) || t.type === "checkbox") return; var v = t.value;
       if (t.hasAttribute("data-e")) K.ent[t.getAttribute("data-e")] = v; else if (t.getAttribute("data-k") === "com") K.com = v; else synchro(t, v); });
@@ -18059,8 +18064,9 @@
     JEU.ferme = function () { JEU.fin = false; document.documentElement.classList.remove("jeu253"); jDessine(); };
     JEU.etat = function () { var E = JEU.etapes[JEU.i]; return { on: JEU.on, fin: JEU.fin, i: JEU.i, n: JEU.etapes.length, id: E && E.id, ici: JEU.ici, attente: JEU.attente, d: JEU.d, points: JEU.points, max: JEU.max,
       erreurs: JEU.etapes.filter(function (E) { return E.err; }).map(function (E) { return E.err.id; }), dit: JEU.dit, dernier: JEU.dernier }; };
-    var jConfirme = 0;
+    var jConfirme = 0, jAppui = -1e9;   // jAppui : un double appui sur la reponse tombait aussi sur « Étape suivante » et l'explication disparaissait sans etre lue
     je.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-j]") : null; if (!t || t.disabled) return; var a = t.getAttribute("data-j");
+      if (doubleAppui(e, jAppui)) return; if (e.isTrusted) jAppui = e.timeStamp;
       if (a === "o" || a === "n") JEU.repond(a); else if (a === "suivant") JEU.suivant(); else if (a === "rejoue") JEU.demarre();
       else if (a === "quitte") { if (Date.now() - jConfirme > 3000) { jConfirme = Date.now(); t.textContent = "Quitter la partie?"; setTimeout(function () { if (t.isConnected) t.textContent = "Quitter"; }, 3000); return; } jConfirme = 0; JEU.quitte(); }
       else if (a === "fiche") { JEU.ferme(); ouvre(); } else if (a === "ferme") JEU.ferme(); });
