@@ -1,6 +1,6 @@
 // Prépare les actifs de l'APK hors ligne : TOUT ce que la visite charge est copié dans android/app/src/main/assets/web/.
 //
-//   node android/preparer-actifs.mjs            (depuis la racine du dépôt ; demande le réseau pour three.js, les polices et l'app Procédures)
+//   node android/preparer-actifs.mjs            (depuis la racine du dépôt ; demande le réseau pour les polices et l'app Procédures)
 //
 // Chaque fichier est rangé sous son adresse web : web/<hôte>/<chemin>. L'app Android sert ces fichiers à la place du réseau,
 // à la même adresse qu'en ligne (https://frankyray21.github.io/Visite-Plancher-MRI/…). La page se croit donc chez elle : la tablette
@@ -9,9 +9,9 @@
 // web/_index.json donne, pour chaque fichier : [type MIME, octets].
 //
 // Ce qui est copié :
-//   1. le site : les fichiers de la LISTE de sw.js (page, modèles, voix, icônes) + la vidéo de l'accueil (video/) ;
+//   1. le site : les fichiers de la LISTE de sw.js (page, three.js, modèles, voix, icônes) + la vidéo de l'accueil (video/) ;
 //      dans index.html, PWA.ACTIF passe à false (pas de service worker ni d'offre « hors ligne » : tout est déjà dans l'app) ;
-//   2. three.js r128 (jsDelivr) et les polices Barlow (Google Fonts, fichiers woff2) ;
+//   2. les polices Barlow (Google Fonts, fichiers woff2) ;
 //   3. l'app Procédures-Forage-MRI (tablette du power pack), parcourue lien par lien à partir de sa page d'accueil.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,7 +23,7 @@ const SITE = 'https://frankyray21.github.io/Visite-Plancher-MRI/';
 const PROCEDURES = 'https://frankyray21.github.io/Procedures-Forage-MRI/';
 const HOTES_EXTERNES = ['cdn.jsdelivr.net', 'unpkg.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const UA = 'Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-const SANS_RESEAU = process.argv.includes('--sans-reseau'); // essai local : seulement le site (three.js : THREE_DIR)
+const SANS_RESEAU = process.argv.includes('--sans-reseau'); // essai local : seulement le site
 
 const MIME = {
   html: 'text/html', htm: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json',
@@ -59,7 +59,6 @@ fs.mkdirSync(SORTIE, { recursive: true });
 // ---- 1. le site
 const sw = fs.readFileSync(path.join(DEPOT, 'sw.js'), 'utf8');
 const LISTE = JSON.parse(sw.match(/const LISTE = (\[.*?\]);/)[1]);
-const EXTERNES = JSON.parse(sw.match(/const EXTERNES = (\[.*?\]);/)[1]);
 const POLICES = JSON.parse(sw.match(/const POLICES = ("[^"]*"|null);/)[1]);
 const fichiersSite = LISTE.map((f) => f.u);
 for (const d of ['video']) for (const n of fs.readdirSync(path.join(DEPOT, d))) if (!fichiersSite.includes(d + '/' + n)) fichiersSite.push(d + '/' + n);
@@ -78,7 +77,7 @@ for (const u of fichiersSite) {
 }
 console.log('site : ' + fichiersSite.length + ' fichiers, ' + (octetsSite / 1e6).toFixed(1) + ' Mo');
 
-// ---- 2 et 3. three.js, polices, app Procédures (réseau)
+// ---- 2 et 3. polices, app Procédures (réseau)
 async function telecharge(adresse) {
   const r = await fetch(adresse, { headers: { 'User-Agent': UA } });
   if (!r.ok) return null;
@@ -123,7 +122,6 @@ async function suit(base, texte, mime) {
 }
 
 if (!SANS_RESEAU) {
-  for (const u of EXTERNES) await prend(u, true, false);
   if (POLICES) {
     const r = await prend(POLICES, true, false);
     if (r) await suit(POLICES, r.buf.toString('utf8'), 'text/css');
@@ -131,11 +129,6 @@ if (!SANS_RESEAU) {
   const r = await prend(PROCEDURES, true, true);
   if (!r) throw new Error('app Procédures introuvable : ' + PROCEDURES);
   if (manques.length) throw new Error('fichiers indispensables introuvables :\n  ' + manques.join('\n  '));
-} else if (process.env.THREE_DIR) {
-  for (const u of EXTERNES) {
-    const rel = u.split('three@0.128.0/')[1];
-    ecrit(cle(u), fs.readFileSync(path.join(process.env.THREE_DIR, rel)), 'text/javascript');
-  }
 }
 
 fs.writeFileSync(path.join(SORTIE, '_index.json'), JSON.stringify(index));

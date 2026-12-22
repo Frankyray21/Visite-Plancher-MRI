@@ -391,10 +391,10 @@
   <div class="acc-pied"><div class="acc-barre"><i id="acc-bar"></i></div><p id="acc-etat" role="status">Chargement : 0 %</p><button type="button" id="acc-recharger" onclick="location.reload()">Recharger</button><button type="button" id="acc-credits" aria-haspopup="dialog" aria-controls="credits-panneau">Crédits</button></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<script src="vendor/three-0.128.0/build/three.min.js"></script>
+<script src="vendor/three-0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="vendor/three-0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="vendor/three-0.128.0/examples/js/libs/meshopt_decoder.js"></script>
 <script>
   // Version 187 (optimisation) : les gros modeles sont compresses SANS PERTE (EXT_meshopt_compression, sans quantification ni filtre :
   // memes sommets, memes indices, memes images, verifies octet par octet a la fabrication). Chaque chargeur glTF de la page recoit le decodeur.
@@ -21713,10 +21713,9 @@
 
     // ------------------------------------------------------------------ contour rouge (trait epais LineSegments2 de three r128 si charge, sinon trait fin)
     // Les 3 scripts « lines » sont demandes des l'approche de l'etape 11 (etape 9 et plus) : le trait est deja epais a la premiere ouverture.
-    // (App installee hors ligne : ces 3 scripts doivent etre en balises <script> dans la tete de la page pour que la PWA les garde ; sinon trait fin.)
     var lignes = { etat: "rien", mats: [] }, matFin = new THREE.LineBasicMaterial({ color: K.CONTOUR, transparent: false });
     function chargeLignes() { if (lignes.etat !== "rien") return; if (THREE.LineSegments2 && THREE.LineMaterial && THREE.LineSegmentsGeometry) { lignes.etat = "pret"; return; } lignes.etat = "charge";
-      var base = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/", fichiers = ["LineSegmentsGeometry.js", "LineMaterial.js", "LineSegments2.js"], i = 0;
+      var base = "vendor/three-0.128.0/examples/js/lines/", fichiers = ["LineSegmentsGeometry.js", "LineMaterial.js", "LineSegments2.js"], i = 0;
       (function suivant() { if (i >= fichiers.length) { lignes.etat = (THREE.LineSegments2 && THREE.LineMaterial && THREE.LineSegmentsGeometry) ? "pret" : "echec"; if (lignes.etat === "pret" && K.ouvert) recontour(); return; }
         var s = document.createElement("script"); s.src = base + fichiers[i++]; s.async = false; s.onload = suivant; s.onerror = function () { lignes.etat = "echec"; }; document.head.appendChild(s); })(); }
     var matEpais = null; K.lignes = lignes;

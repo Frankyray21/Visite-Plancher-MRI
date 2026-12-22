@@ -15,7 +15,7 @@ function appareil() {
   // installe puis active la version du site donnée ; rend la fonction qui ouvre la page sans réseau
   return { boites, telecharges, async visite(fichiers) {
     const liste = Object.entries(fichiers).map(([u, t]) => ({ u, h: sha(t), o: Buffer.byteLength(t) }));
-    const code = SW.replace(/const LISTE = \[.*?\];/, () => 'const LISTE = ' + JSON.stringify(liste) + ';').replace(/const EXTERNES = \[.*?\];/, 'const EXTERNES = [];').replace(/const POLICES = "[^"]*";/, 'const POLICES = null;');
+    const code = SW.replace(/const LISTE = \[.*?\];/, () => 'const LISTE = ' + JSON.stringify(liste) + ';').replace(/const POLICES = "[^"]*";/, 'const POLICES = null;');
     const ev = {}, self = { registration: { scope: SITE }, location: new URL(SITE), addEventListener: (n, f) => { ev[n] = f; }, clients: { matchAll: async () => [], claim: async () => {} }, skipWaiting() {} };
     let enLigne = true;
     const fetch = async (r) => { if (!enLigne) throw new Error('hors ligne'); const u = cle(r).slice(SITE.length); telecharges.push(u); return fichiers[u] === undefined ? new Response('', { status: 404 }) : new Response(fichiers[u]); };

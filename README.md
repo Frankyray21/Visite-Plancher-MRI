@@ -21,6 +21,7 @@ node fabrique_pwa.js <dossier de la page construite> <ce dossier>
 | `*.txt` | Modèles 3D et textures (GLB et JPEG en base 64) |
 | `voix/` | Voix de la visite narrée : un fichier `bloc_<id>.mp3` par bloc du script de narration (55 blocs, version 25) |
 | `video/` | Vidéo de la procédure (`procedure_plancher.mp4`, H.264, 57 Mo, 9 min 54), lue en continu, hors du cache hors ligne, et sa vignette (dans le cache) |
+| `vendor/three-0.128.0/` | three.js r128 : les 7 fichiers que la page charge, copie exacte du paquet npm `three@0.128.0` (mêmes chemins), et sa licence MIT |
 | `version.json` | Version du site (numéro de la page et empreinte du contenu) |
 | `.gitattributes` | Interdit à git de convertir les fins de ligne : les empreintes en dépendent |
 
@@ -30,7 +31,8 @@ node fabrique_pwa.js <dossier de la page construite> <ce dossier>
 « hors ligne ✓ » à côté de sa version quand chaque fichier est vérifié dans le cache. Une nouvelle version
 s'installe en arrière-plan ; l'application propose alors « Nouvelle version : recharger ».
 
-three.js vient de jsDelivr et les polices de Google Fonts ; les deux sont aussi mis en cache.
+three.js est servi par le dépôt (`vendor/`) et vérifié comme les autres fichiers : aucun script ne vient d'un autre site. Les polices viennent de
+Google Fonts et sont aussi mises en cache.
 
 ## Vidéo de l'accueil
 
@@ -212,8 +214,7 @@ le canevas 3D est noir ou d'une seule couleur, un bouton visible est coupé par 
 autre élément, ou l'image s'écarte de sa référence (`tests/references/`, caméra figée au point de départ, hasard à
 graine fixe). Il note aussi le budget de rendu (appels de dessin, triangles, textures) et alerte au-delà de +25 %.
 Captures, différences en rouge et `rapport.json` dans `tests/resultats/` (non versionné). Idées reprises de
-[threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) (MIT). Si jsDelivr est bloqué,
-`THREE_DIR=<dossier three@0.128.0 dézippé>` sert three en local.
+[threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) (MIT).
 
 ## Crédits et licences
 

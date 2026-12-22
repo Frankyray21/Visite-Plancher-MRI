@@ -6,8 +6,7 @@
 //   node tests/essai-visite.cjs --maj-references    remplace les images de référence
 //   node tests/essai-visite.cjs --sans-comparaison  saute la comparaison d'images
 //
-// Variables : THREE_DIR=/chemin/three/package sert three r128 en local (si jsDelivr est bloqué) ;
-// PW=/chemin/playwright si Playwright n'est pas trouvé par require('playwright').
+// Variable : PW=/chemin/playwright si Playwright n'est pas trouvé par require('playwright').
 //
 // Ce que l'essai vérifie, pour chaque profil :
 //   1. aucune erreur JavaScript ni fichier du dépôt manquant (404) ;
@@ -28,7 +27,6 @@ const SORTIE = path.join(__dirname, 'resultats');
 const args = process.argv.slice(2);
 const opt = (n) => args.includes('--' + n);
 const val = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
-const THREE_DIR = process.env.THREE_DIR;
 
 // Seuils de la comparaison d'images (faite sur une image réduite à 320 px de large)
 const ECART_PIXEL = 48;        // un pixel « diffère » si un canal change de plus de 48 sur 255
@@ -56,10 +54,6 @@ const alerte = (profil, quoi) => { alertes.push(`[${profil}] ${quoi}`); console.
 
 async function sert(route) {
   const u = new URL(route.request().url());
-  if (u.host === 'cdn.jsdelivr.net' && THREE_DIR) {
-    const m = u.pathname.match(/three@0\.128\.0\/(.*)$/);
-    if (m && fs.existsSync(path.join(THREE_DIR, m[1]))) return route.fulfill({ body: fs.readFileSync(path.join(THREE_DIR, m[1])), contentType: 'application/javascript' });
-  }
   if (u.host === 'visite.test') {
     const f = path.join(DEPOT, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
     if (!f.startsWith(DEPOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return route.fulfill({ status: 404, body: '' });
@@ -68,7 +62,6 @@ async function sert(route) {
       'window.__essai = window.__essai || { renderer: renderer, scene: scene, etat: etat, libre: function () { guide = null; var g = document.getElementById("guide"); if (g) g.hidden = true; } }; requestAnimationFrame(boucle);   // v201');
     return route.fulfill({ body, contentType: TYPES[path.extname(f)] || 'application/octet-stream' });
   }
-  if (u.host === 'cdn.jsdelivr.net') return route.continue();
   if (/fonts\.(googleapis|gstatic)\.com$/.test(u.host)) return route.fulfill({ body: '', contentType: 'text/css' });
   return route.abort(); // aucune autre adresse externe pendant l'essai
 }
