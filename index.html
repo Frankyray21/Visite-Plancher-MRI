@@ -30224,9 +30224,10 @@ REAL.zone("perf", function (Z) {
 (function () { "use strict";
   // La coupe de la planche passe 12 s sans voix ni texte (7 min 31 à 7 min 43) : on y écrit les règles que la voix ne dit pas, avec les mots de
   // l'étape 18 (PRO-DD-ST-003 p. 17 e, f et h ; porte de cage : bloc de voix 47a). Et de 0 min 20 à 0 min 33 la vidéo dit encore « bois hors du plancher » :
-  // les deux piles ont changé de place depuis (v198, écran Matériel), on l'écrit par-dessus la bulle. Le texte est écrit par la page, 16 px ou plus (un sous-titre
+  // les deux piles ont changé de place depuis (v198, écran Matériel), on l'écrit par-dessus la bulle. Ronde 4 : de 7 min 02 à 7 min 13 (fin du bloc de voix 43, qui commence
+  // à 6 min 48), la voix donne le truc des montants de 48 po « à la bonne hauteur sans mesurer » ; l'étape 15 dit où les fixer et demande de mesurer. Le texte est écrit par la page, 16 px ou plus (un sous-titre
   // du lecteur ferait 10 px au téléphone) : sous l'image en debout, sur l'image en couché. En plein écran, la page ne se voit plus : sous-titres du lecteur.
-  var REGLES = [[20, 33.4, "Mise à jour : bois livré en 2 piles.\nPile 1 au bout de la section 1, pile 2 juste devant la section 2."], [451, 455, "Plancher secondaire collé à la foreuse :\nmoins de 3 po, le pied ne passe pas."], [455, 459, "À chaque changement d'angle :\najuster les planches et les garde-corps."],
+  var REGLES = [[20, 33.4, "Mise à jour : bois livré en 2 piles.\nPile 1 au bout de la section 1, pile 2 juste devant la section 2."], [422.4, 433.2, "Mise à jour : montants fixés environ 6 po plus bas que le dessus.\nMesurer la lisse : 1 à 1,2 m."], [451, 455, "Plancher secondaire collé à la foreuse :\nmoins de 3 po, le pied ne passe pas."], [455, 459, "À chaque changement d'angle :\najuster les planches et les garde-corps."],
     [459, 463, "Pas de bois plané.\nPorte de cage : jamais fermée avec quelqu'un dedans."]];
   var VID = window.__video203 = { ACTIF: true, SRC: "video/procedure_plancher.mp4", AFFICHE: "video/affiche.jpg", DUREE: "10 min", ouvert: false, erreur: null };
   if (!VID.ACTIF) return;

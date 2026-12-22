@@ -87,6 +87,11 @@ test('câble 600 V : à 3 cm ou plus de tous les bois du garde-corps, passé ent
     for (let i = 0; i <= 600; i++) { const p = c.getPointAt(i / 600); if (Math.abs(p.x - 9.735) < 0.02) passe.push(p.y); for (const o of bois) { const d = new THREE.Box3().setFromObject(o).distanceToPoint(p) - K.R; assert.ok(d >= 0.03, `${ou} : le câble est à ${(d * 100).toFixed(1)} cm de ${o.name}`); } }
     assert.ok(passe.length && passe.every((y) => y > 0.808 && y < 1.21), ou + ' : ne passe pas entre les deux lisses'); assert.ok(c.getPointAt(1).x - K.bilan.entree[0] < 0.02, ou + ' : n’arrive pas au groupe'); } });
 
+test('vidéo : quand la voix dit encore « sans mesurer », la page écrit par-dessus ce que demande l’étape 15', () => {
+  const REGLES = new Function(/\n  (var REGLES = \[\[[\s\S]*?\]\];)/.exec(HTML)[1] + ' return REGLES;')(), etape = /"titre":"Garde-corps et coup de pied","texte":\[(.*?)\]/.exec(HTML)[1], dit = (t) => REGLES.filter((r) => t >= r[0] && t < r[1]).map((r) => r[2]);
+  assert.match(HTML, /"id":"43"[^}]*\}[^}]*à la bonne hauteur sans mesurer/); for (const t of [423.4, 427.5, 429.4]) { assert.equal(dit(t).length, 1, `à ${t} s : rien d’écrit`); assert.match(dit(t)[0], /\nMesurer la lisse : 1 à 1,2 m\.$/); }   // phrase mesurée dans la bande son : 423,4 à 429,4 s
+  assert.ok(etape.includes('environ 6 po plus bas que le dessus. Mesurer la lisse : 1 à 1,2 m.'), 'l’étape 15 ne le dit plus'); REGLES.forEach((r, i) => { assert.ok(r[0] < r[1] && (!i || r[0] >= REGLES[i - 1][1]), 'deux règles à la fois'); for (const l of r[2].split('\n')) assert.ok(l.split(/\s+/).length <= 20, l); }); });
+
 // un vrai modèle de la page (les formes, sans les images), lu avec les chargeurs du dépôt
 async function modele(fichier) { const lib = (f) => fs.readFileSync(path.join(RACINE, 'vendor', 'three-0.128.0', 'examples', 'js', f), 'utf8'), b = Buffer.from(fs.readFileSync(path.join(RACINE, fichier), 'latin1'), 'base64'), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString('utf8'));
   j.materials = (j.materials || []).map((m) => ({ name: m.name })); for (const k of ['images', 'textures', 'samplers']) delete j[k]; for (const k of ['extensionsUsed', 'extensionsRequired']) j[k] = (j[k] || []).filter((x) => /meshopt|quantization/i.test(x));
