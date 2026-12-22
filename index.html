@@ -30469,6 +30469,7 @@ REAL.zone("perf", function (Z) {
     "#bilan214 .bl-rien{color:var(--texte-doux,#9aa5ae);padding:6px 0}" +
     "#bilan214 .bl-bar{font-size:12px;color:var(--texte-doux,#9aa5ae);padding:12px 20px 0}" +
     "#bilan214 .bl-taches .bl-l:first-child{border-top:0}#bilan214 .bl-taches .bl-bt{position:sticky;bottom:0;background:#14171b}" +   // telephone couche : « Explorer librement » reste visible
+    "#bilan214 .bl-avis{margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(242,183,5,.13);font-size:14px}#bilan214 .bl-avis div+div{margin-top:4px}#bilan214 .bl-avis+.bl-l{border-top:0}" +
     "#bilan214 .bl-bt{display:flex;gap:10px;padding:14px 20px 18px;flex-wrap:wrap}#bilan214 .bl-bt button{flex:1 1 150px;min-height:44px;border-radius:999px;font:700 15px/1 var(--f-texte,sans-serif);cursor:pointer;padding:10px 16px}" +
     "#bilan214 .bl-cont{background:var(--signal,#f2b705);color:var(--signal-encre,#1a1500);border:0}#bilan214 .bl-neuf{background:none;color:var(--texte,#e9edf0);border:1px solid rgba(255,255,255,.25)}" +
     "#accueil .acc-fin214{flex:none;display:flex;justify-content:center;padding:14px 20px 0}#accueil .acc-fin214[hidden],#accueil #acc-choix-depart[hidden]~.acc-fin214{display:none}" +
@@ -30514,8 +30515,13 @@ REAL.zone("perf", function (Z) {
 
   // ---- « Tes taches » (ronde 3, VI-C13) : la liste de ce qu'il y a a faire n'etait dite qu'au bilan, donc a la fin. Elle s'ouvre une fois, a l'entree
   // dans la place de travail prete (apres la prise en main), puis reste dans le menu ☰ : meme fenetre et memes boutons que « Reste a faire »
+  // ronde 4 (VI-B07) : phrases d'une partie reprise (inter_garde_partie.js les donne avant l'entree) : la fenetre couvrait la bulle qui les disait. Dites une fois
+  K.avis = [];
+  function avis() { var T = K.avis; K.avis = []; el.setAttribute("aria-describedby", "bl-avis214");
+    return T.length ? '<div class="bl-avis" id="bl-avis214">' + T.map(function (t) { return "<div>" + esc(t).replace(/^[^:]+(?= :)/, "<b>$&</b>").replace(/ (?=[:»])/g, "\u00a0").replace(/« /g, "«\u00a0") + "</div>"; }).join("") + "</div>" : ""; }
   K.taches = function () { var L = K.reste();
     el.innerHTML = '<div class="bl-boite bl-taches"><div class="bl-tete"><div><div class="bl-kick">Place de travail</div><h2 id="bl-h214">Tes tâches</h2><div class="bl-sous">But : vérifier la place de travail avant de démarrer la foreuse. Commence par le haut de la liste.</div></div></div><div class="bl-corps">' +
+      avis() +
       (L.length ? listeReste(L) : '<div class="bl-rien">Tout est fait. Menu ☰, « Terminer la partie », pour voir ton bilan.</div>') +
       '</div><div class="bl-bar">Pour revoir cette liste : menu ☰, « Mes tâches ».</div><div class="bl-bt"><button type="button" class="bl-cont">Explorer librement</button></div></div>';
     el.querySelector(".bl-cont").addEventListener("click", function () { K.ferme(true); });
@@ -30675,11 +30681,14 @@ REAL.zone("perf", function (Z) {
     dernier = JSON.stringify(etat()); K.repris = true;
     if (e.carte && (plein(e.carte.rep) || plein(e.carte.txt))) L.push("carte de travail"); if (e.fiche && plein(e.fiche.t)) L.push("fiche d'inspection");
     if (e.sse && plein(e.sse.rep)) L.push("formulaire SSE"); if (e.ronde && plein(e.ronde.vus)) L.push("ronde"); if (plein(e.graisse)) L.push("graissage"); if (plein(e.pratique)) L.push("pratique"); return L; }
-  // une fois entre dans la visite : la ronde reprend et la personne sait que ses papiers sont la, et comment les effacer
-  function annonce(L) { var A = window.__accueil, I = window.__inter71; if (!A || A.ouvert || !A.entrees) { setTimeout(function () { annonce(L); }, 500); return; }
+  // une fois entre dans la visite : la ronde reprend et la personne sait que ses papiers sont la, et comment les effacer. Place prete : « Tes taches »
+  // (inter_pointage_v216.js) s'ouvre a l'entree et couvrait la bulle ; elle dit ces phrases elle-meme, donnees avant l'entree (ronde 4, VI-B07)
+  function phrases(L) { return !L.length ? [] : ["Repris où tu étais : " + L.join(", ") + "."].concat(marchait ? ["Le groupe est arrêté : redémarre-le au bouton vert."] : [], ["Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie »."]); }
+  function annonce(T) { var A = window.__accueil, I = window.__inter71, P = window.__pointage; if (!A || A.ouvert || !A.entrees) { setTimeout(function () { annonce(T); }, 500); return; }
     if (reprendRonde && I.ronde && !I.ronde.actif) try { I.ronde.demarre(); } catch (e) { K.erreur = String(e); }
     if (ecran) setTimeout(function () { try { window.__textesNavV19.ouvre(ecran); } catch (e) { K.erreur = String(e); } }, 400);   // apres l'entree : filet() (inter_textes_nav_v19.js) ferme l'ecran ouvert a l'image de l'entree
-    if (L.length) I.message("Repris où tu étais : " + L.join(", ") + "." + (marchait ? " Le groupe est arrêté : redémarre-le au bouton vert." : "") + " Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie ».", 11000); }
+    if (!T.length || P && P.ACTIF && document.body.classList.contains("acc-mode-pret")) return;
+    if (P) P.avis = []; I.message(T.join(" "), 11000); }
   // construction : apres un rechargement, tout repartait de l'etape 0 sans un mot. La premiere page offre d'y revenir ; « Commencer » repart du debut
   try { (function () { var F = window.__foreuse, A = window.__accueil, e = lit(F && (F.type || F.memo) || "stm"), p = e && e.lieu; if (!p || !A || !A.ouvert) return;
     var c = document.getElementById("acc-choix-depart"), d = document.createElement("div"), b = document.createElement("button"); d.className = "acc-fin214"; b.type = "button"; b.id = "acc-reprend"; b.textContent = "Reprendre la construction : étape " + p.n + " sur 18"; d.appendChild(b); c.parentNode.insertBefore(d, c.nextSibling);
@@ -30688,7 +30697,7 @@ REAL.zone("perf", function (Z) {
   K.garde = function () { if (!T0 || K.fini) return; try { var e = etat(), s = JSON.stringify(e); if (s === dernier) return; stock().setItem(K.CLE + T0, JSON.stringify({ q: Date.now(), e: e })); dernier = s; } catch (x) { K.erreur = String(x && x.message || x); } };
   K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { stock().removeItem(K.CLE + t); }); } catch (e) {} try { localStorage.removeItem("visite-carte-nom"); } catch (e) {} };   // le nom aussi : la personne suivante signait sous celui d'avant
   (function attend() { var F = window.__foreuse, I = window.__inter71; if (!F || !F.type || !I || !I.carteRemplir) { setTimeout(attend, 300); return; }   // la foreuse est fixee au choix de la premiere page
-    try { T0 = F.type; annonce(reprend()); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
+    try { T0 = F.type; var T = phrases(reprend()); if (window.__pointage) window.__pointage.avis = T; annonce(T); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
     setInterval(K.garde, 3000); window.addEventListener("pagehide", K.garde); document.addEventListener("visibilitychange", function () { if (document.hidden) K.garde(); }); })();
 })();
 </script>
