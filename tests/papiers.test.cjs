@@ -19,7 +19,7 @@ function monde(type) {
   M.I = { ACTIF: true, etat: {}, partage: { groupeMarche: false }, inspectionSSE: {}, zones: M.zones, zone: (z) => { M.zones.push(z); return z; }, anime() {}, prepare() {}, vu: () => true, message: (t) => M.messages.push(t) };
   M.window = { __inter71: M.I, innerWidth: 900, innerHeight: 700, matchMedia: () => ({ matches: false }) };
   M.joue = (nom) => { const E = { window: M.window, document: M.document, THREE, scene: M.scene, FOREUSE: M.FOREUSE, mobiles: {}, renderer: null, etat: { x: 0, z: 0 }, cam: new THREE.PerspectiveCamera(), etape: 18, typo: (t) => t,
-      AFFICHE_V169: { LISTE: [{ nom: 'Affiche_Important_Interverrouillage', L: 0.216, H: 0.299, COULEUR: 'data:,' }] }, innerWidth: 900, innerHeight: 700, matchMedia: M.window.matchMedia, localStorage: { getItem: () => null, setItem() {} }, setTimeout() {}, setInterval() {}, performance: { now: () => 1e6 }, fetch: () => new Promise(() => {}) };
+      innerWidth: 900, innerHeight: 700, matchMedia: M.window.matchMedia, localStorage: { getItem: () => null, setItem() {} }, setTimeout() {}, setInterval() {}, performance: { now: () => 1e6 }, fetch: () => new Promise(() => {}) };
     new Function(...Object.keys(E), leModule(nom))(...Object.values(E)); };
   M.choisit = () => { M.FOREUSE.type = type; M.attente.forEach((f) => f()); };
   return M; }
@@ -51,13 +51,6 @@ for (const type of ['stm', 'dr']) {
     assert.equal(n, type === 'stm' ? 4 : 2); assert.equal(t.av11, 'c'); });
 }
 
-test('ronde : « quoi regarder » reprend les mots de sa source', () => {
-  const M = monde('stm'); M.I.ficheInspection = { ACTIF: true, t: {}, SECTIONS: [{ id: 'av', L: [] }] }; M.joue('inter_ronde_entretien_v218.js'); const V = M.window.__ronde.VOIR;
-  const glb = Buffer.from(fs.readFileSync(path.join(RACINE, 'rack_installation.txt'), 'utf8'), 'base64'), support = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.find((n) => n.extras && n.extras.etapes).extras.etapes;
-  const nu = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // le formulaire écrit « accéssibles »
-  const source = (id) => (/^r\d/.test(id) ? support[+id.slice(1)].text : JSON.parse('"' + new RegExp('\\{ id: "' + id + '",[^\\n]*? q: "((?:[^"\\\\]|\\\\.)*)"').exec(HTML)[1] + '"'));
-  for (const [k, [phrase, ids]] of Object.entries(V)) { if (/STM-1500/.test(ids)) continue; const textes = nu(ids.split(' ').map(source).join(' ')); for (const mot of nu(phrase).split(/[^a-z0-9]+/).filter((m) => m.length > 3)) assert.ok(textes.includes(mot.slice(0, 5)), `item ${k} : « ${mot} » absent de « ${textes} »`); } });
-
 // erreurs du jeu d'inspection, lues dans la page
 const ERREURS = new Function(/\n    (var ERREURS = \[[\s\S]*?\];)\n/.exec(HTML)[1] + ' return ERREURS;')();
 test('jeu d’inspection : l’affiche de la porte est expliquée par ses deux règles, et « item rouge » n’est dit que d’un item rouge du formulaire', () => {
@@ -66,12 +59,34 @@ test('jeu d’inspection : l’affiche de la porte est expliquée par ses deux r
   for (const e of ERREURS) if (/item rouge/i.test(e.dit + e.pq + e.faire)) assert.ok(rouges.includes(e.item), `${e.id} : annoncé « item rouge », compté comme une erreur ordinaire`); });
 
 test('affiche de la porte : se touche, s’ouvre avec ses deux règles et se ferme ; « À retenir » les reprend', () => {
-  const M = monde('stm'), prets = []; M.I.prepare = (f) => prets.push(f); M.joue('inter_affiche_porte.js'); const K = M.window.__affichePorte, el = M.crees.find((e) => e.id === 'affiche-porte');
+  const M = monde('stm'), prets = []; M.I.prepare = (f) => prets.push(f); globalThis.AFFICHE_V169 = { LISTE: [{ nom: 'Affiche_Important_Interverrouillage', L: 0.216, H: 0.299, COULEUR: 'data:,' }] }; M.joue('inter_affiche_porte.js'); const K = M.window.__affichePorte, el = M.crees.find((e) => e.id === 'affiche-porte');
   assert.equal(prets[0](), false, 'l’affiche n’est pas encore posée'); const g = new THREE.Group(); g.name = K.NOM; M.scene.add(g); assert.equal(prets[0](), true);
   const z = M.zones[0]; assert.ok(z.actif()); assert.match(z.texte()[1], /^Touche pour voir en grand/); z.agit(); assert.equal(el.hidden, false); assert.equal(z.actif(), false);
   for (const mot of ['interverrouillage', '1,5 m', 'handling', 'congédiement', '<img']) assert.ok(el.innerHTML.includes(mot), mot + ' absent');
   envoie(el, 'click', cible({ 'data-a': 'ferme' })); assert.equal(el.hidden, true);
   const retenir = /titre: "À retenir", etiquette[\s\S]*?\]\.map\(insec\)/.exec(HTML)[0]; assert.ok(/interverrouillage/i.test(retenir) && retenir.includes('1,5 m') && retenir.includes('handling')); });
+
+// la carte de travail, avec la vraie fiche ; remplit(o) : tout répondu sans case ombrée, sauf o
+function carte(type) { const M = monde(type); M.joue('inter_fiche_inspection_v199.js'); M.joue('inter_carte_remplir_v193.js'); M.choisit(); const C = M.I.carteRemplir, F = M.window.__ficheInspection, el = M.crees.find((e) => e.id === 'carte192');
+  const remplit = (o = {}) => { C.QUESTIONS.forEach((q) => { if (q.t) C.txt[q.n] = q.n === 18 ? 'Refuge du niveau' : 'Poste de secours'; else C.rep[q.n] = o[q.n] || (q.a === 'o' ? 'n' : 'o'); }); C.nom = 'Essai Un'; };
+  const ficheFaite = () => { for (let k = 1; k <= 25; k++) F.coche('av', k); }, choisit = (n, k, v, tagName = 'SELECT') => envoie(el, tagName === 'SELECT' ? 'change' : 'input', Object.assign(cible({ 'data-p': String(n), 'data-k': k }), { tagName, value: v }));
+  return { M, C, F, el, remplit, ficheFaite, choisit, signe: () => { envoie(el, 'click', cible({ 'data-a': 'signe' })); return C.remplie; }, manque: () => C.manque().map((m) => m.id) }; }
+
+for (const type of ['stm', 'dr']) test(`carte de travail : « x » ne répond pas, et « Oui » à la question 16 demande une fiche finie (${type})`, () => {
+  const K = carte(type); K.C.ouvre(); K.remplit(); K.ficheFaite(); assert.deepEqual(K.manque(), []);
+  for (const v of ['x', 'XX', '...', ' ']) { K.C.txt[18] = v; assert.deepEqual(K.manque(), ['q18'], `refuge « ${v} »`); assert.equal(K.signe(), false); } K.C.txt[18] = 'Refuge 3'; K.C.nom = 'x'; assert.deepEqual(K.manque(), ['sig']); assert.equal(K.signe(), false); K.C.nom = 'Essai Un';
+  K.F.coche('av', 7); K.F.coche('av', 7); K.F.t.av7 = undefined; assert.deepEqual(K.manque(), ['q16']); assert.match(K.C.manque()[0].mot, /fiche d’inspection n’est pas finie/); assert.equal(K.signe(), false);
+  K.F.t.av7 = 'x'; assert.deepEqual(K.manque(), [], 'un défaut noté est une inspection faite'); assert.equal(K.signe(), true); });
+
+test('carte de travail : le risque et le moyen se choisissent dans les listes de la carte ; « Autres » s’écrit', () => {
+  const K = carte('stm'); K.C.ouvre(); K.remplit({ 4: 'o' }); K.ficheFaite(); assert.deepEqual(K.manque(), ['p4']); assert.deepEqual([K.C.LISTES.type.length, K.C.LISTES.ctrl.length], [21, 17]);
+  K.choisit(4, 'type', 'Chute de hauteur'); assert.deepEqual(K.manque(), ['p4']); K.choisit(4, 'ctrl', 'Autres : '); assert.deepEqual(K.manque(), ['p4'], '« Autres » sans rien écrire'); K.choisit(4, 'ctrl', 'x', 'INPUT'); assert.deepEqual(K.manque(), ['p4']);
+  K.choisit(4, 'ctrl', 'garde-corps posé', 'INPUT'); assert.deepEqual(K.C.plan[4], { type: 'Chute de hauteur', ctrl: 'Autres : garde-corps posé' }); assert.equal(K.signe(), true); K.choisit(4, 'type', ''); assert.equal(K.C.remplie, false, 'risque effacé : à resigner'); });
+
+test('carte de travail : la 10e case ombrée est demandée comme les autres, dans la vue liste', () => {
+  const K = carte('stm'), oui = {}; K.C.ouvre(); K.C.QUESTIONS.filter((q) => q.a).slice(0, 10).forEach((q) => { oui[q.n] = q.a; }); K.remplit(oui); K.ficheFaite(); const L = K.manque(); assert.equal(L.length, 10);
+  L.slice(0, 9).forEach((id) => { K.C.plan[+id.slice(1)] = { type: 'Coincé', ctrl: 'Travail d’équipe' }; }); assert.deepEqual(K.manque(), L.slice(9)); assert.equal(K.C.vueListe, false); assert.equal(K.signe(), false); assert.equal(K.C.vueListe, true); assert.ok(K.el.innerHTML.includes('id="c192-' + L[9] + '"'));
+  K.C.plan[+L[9].slice(1)] = { type: 'ancien texte', ctrl: 'écrit à la main' }; assert.equal(K.signe(), true, 'un texte écrit avant les listes reste bon'); });
 
 // bilan de fin de partie : le vrai script, sans sa fenêtre ; I = les modules simulés que la partie a remplis
 function pointage(I, sse) { const debut = HTML.indexOf('// ---- inter_pointage_v216.js'), crees = [], el = () => { const e = element(); e.querySelector = () => element(); crees.push(e); return e; };
@@ -97,3 +112,10 @@ test('ronde : « Non conforme » à un item rouge propose « Superviseur appelé
   M.joue('inter_fiche_inspection_v199.js'); M.joue('inter_ronde_entretien_v218.js'); M.choisit(); const F = M.window.__ficheInspection, K = M.window.__ronde, q = () => M.crees.find((e) => e.id === 'ronde-q'), repond = (v) => envoie(q(), 'click', cible({ 'data-v': v }));
   K.demarre(); M.zones.filter((z) => /^ronde /.test(z.marque) && z.actif()).forEach((z) => z.agit()); assert.match(q().innerHTML, /item rouge 4/); repond('x'); assert.equal(F.t.av4, 'x'); assert.match(q().innerHTML, /Superviseur appelé/); assert.equal(F.avise, '');
   repond('s'); assert.notEqual(F.avise, ''); assert.match(q().innerHTML, /item rouge 11/); repond('x'); assert.equal(F.avise, ''); repond('p'); assert.equal(F.avise, '', '« Plus tard » n’appelle personne'); assert.ok(q().hidden); });
+
+test('ronde : « quoi regarder » reprend les mots de sa source', () => {
+  const M = monde('stm'); M.I.ficheInspection = { ACTIF: true, t: {}, SECTIONS: [{ id: 'av', L: [] }] }; M.joue('inter_ronde_entretien_v218.js'); const V = M.window.__ronde.VOIR;
+  const glb = Buffer.from(fs.readFileSync(path.join(RACINE, 'rack_installation.txt'), 'utf8'), 'base64'), support = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.find((n) => n.extras && n.extras.etapes).extras.etapes;
+  const nu = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // le formulaire écrit « accéssibles »
+  const source = (id) => (/^r\d/.test(id) ? support[+id.slice(1)].text : JSON.parse('"' + new RegExp('\\{ id: "' + id + '",[^\\n]*? q: "((?:[^"\\\\]|\\\\.)*)"').exec(HTML)[1] + '"'));
+  for (const [k, [phrase, ids]] of Object.entries(V)) { if (/STM-1500/.test(ids)) continue; const textes = nu(ids.split(' ').map(source).join(' ')); for (const mot of nu(phrase).split(/[^a-z0-9]+/).filter((m) => m.length > 3)) assert.ok(textes.includes(mot.slice(0, 5)), `item ${k} : « ${mot} » absent de « ${textes} »`); } });

@@ -17015,14 +17015,27 @@
       { n: 20, q: "Est-ce qu’il y a d’autres risques?", a: "o" },
       { n: 21, q: "Est-ce que j’ai les plans et devis de forage en main?", a: "n" }];
     K.QUESTIONS = Q;
+    // ronde 3 : au dos de la carte (page 1 du meme PDF), listes « Types de risques » et « Moyens de controle », mot pour mot : le risque et le moyen s'y
+    // choisissent. « Autres » ouvre une ligne a ecrire. Avant, « x » partout se signait, et la 10e case ombree n'etait jamais demandee
+    var LISTES = { type: ["Chute de hauteur", "Chute d’objet", "Chute de roches", "Visibilité réduite", "Glissade", "Coupure", "Effondrement d’échaffaudage", "Écrasé par", "Frappé par", "Contrainte thermique", "Choc électrique", "Heurté contre",
+        "Explosion", "Projection", "Plancher secondaire", "Coincé", "Incendie", "Efforts excessifs", "Énergie résiduelle", "Collision", "Intoxication"],
+      ctrl: ["Cadenassage d’équipement", "Élimination de l’énergie résiduelle", "Permis de travail à chaud", "Épandage d’abrasif", "Travail d’équipe", "Permis d’espace clos", "Protection contre les chutes", "Périmètre de sécurité", "Entretien, ménager", "Écaillage",
+        "Adaptation de la conduite (ex : vitesse)", "Retrait des matières combustibles", "Déneigement", "Moyens d’extinction à proximité", "EPI spécifique (ex : masque, visière, etc.)", "Mesure ergonomique", "Permis d’excavation"] };
+    K.LISTES = LISTES;
+    function autre(k, v) { return !!v && LISTES[k].indexOf(v) < 0; }   // « Autres : ... », ou un texte ecrit avant la ronde 3
+    function nu(v) { return (v || "").replace(/^Autres :\s*/, ""); }
+    function bon(v) { v = nu(v).trim(); return v.length > 1 && !/^(.)\1*$/i.test(v); }   // « x », « ... » : ce n'est pas une reponse
+    // question 16 : « Oui » dit que la carte d'inspection est completee. Les verifications avant demarrage de la fiche (v199) doivent donc etre remplies
+    function ficheFaite() { var F = I.ficheInspection, av = F && F.ACTIF && F.SECTIONS && F.SECTIONS.filter(function (s) { return s.id === "av"; })[0]; return !av || av.L.every(function (x) { return !!F.t["av" + x.n]; }); }
     // grille de l'image (pixels d'une demi-page de 1210 x 1870) : lignes des questions 1 a 21, colonnes Oui / Non du travailleur, reponse ecrite (18, 19)
     var L = 1210, H = 1870, Y = [307, 357, 408, 459, 509, 560, 629, 697, 766, 817, 867, 918, 968, 1019, 1088, 1157, 1225, 1276, 1326, 1377, 1428, 1478],
       CO = [827, 909], CN = [909, 991], CT = [827, 1156], YP = [337, 378, 419, 460, 502, 543, 584, 625, 667, 708];
     function signalees() { return Q.filter(function (x) { return !x.t && K.rep[x.n] && K.rep[x.n] === x.a; }); }
     function manque() { var m = [];
-      Q.forEach(function (x) { if (x.t ? !(K.txt[x.n] || "").trim() : !K.rep[x.n]) m.push({ id: "q" + x.n, mot: "question " + x.n }); });
-      signalees().slice(0, 9).forEach(function (x) { var p = K.plan[x.n] || {}; if (!(p.type || "").trim() || !(p.ctrl || "").trim()) m.push({ id: "p" + x.n, mot: "planification #R " + x.n }); });
-      if (!K.nom.trim()) m.push({ id: "sig", mot: "signature" }); return m; }
+      Q.forEach(function (x) { var v = (x.t ? K.txt : K.rep)[x.n]; if (x.t ? !bon(v) : !v) m.push({ id: "q" + x.n, mot: "question " + x.n + (v ? " : écris l’endroit" : "") });
+        else if (x.n === 16 && v === "o" && !ficheFaite()) m.push({ id: "q16", mot: "question 16 : ta fiche d’inspection n’est pas finie. Finis-la d’abord, ou réponds « Non »" }); });
+      signalees().forEach(function (x) { var p = K.plan[x.n] || {}; if (!bon(p.type) || !bon(p.ctrl)) m.push({ id: "p" + x.n, mot: "planification #R " + x.n }); });
+      if (!bon(K.nom)) m.push({ id: "sig", mot: "signature" + (K.nom.trim() ? " : écris ton nom" : "") }); return m; }
     K.manque = manque; K.bloque = function () { return !K.remplie; };
     try { K.nom = localStorage.getItem("visite-carte-nom") || ""; } catch (e) {}   // nom du travailleur retenu sur cet appareil (commodite)
 
@@ -17042,6 +17055,8 @@
       "#carte192 .c-on[aria-pressed=true]::after{content:'✕';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 4.2cqw/1 var(--f-texte);color:#1c3d8f}",
       "#carte192 input.z{border:0;border-radius:0;background:transparent;color:#1c3d8f;font:500 2.5cqw/1 var(--f-texte);padding:0 .6cqw;outline:none;min-width:0}",
       "#carte192 input.z:hover{background:rgba(10,143,208,.06)}#carte192 input.z:focus{background:rgba(10,143,208,.1)}",
+      "#carte192 select.z{border:0;border-radius:0;background:rgba(10,143,208,.06);color:#1c3d8f;font:500 2.3cqw/1 var(--f-texte);padding:0 .3cqw;outline:none;min-width:0;cursor:pointer}#carte192 select.z:hover,#carte192 select.z:focus{background:rgba(10,143,208,.16)}",
+      "#carte192 .c-liste select{display:block;width:100%;min-height:44px;box-sizing:border-box;margin:2px 0;border:1px solid #9a988f;border-radius:6px;background:#fff;color:#1c3d8f;font:500 16px/1.25 var(--f-texte);padding:4px 8px}",
       "#carte192 .c-ecrit{display:flex;align-items:center;justify-content:center;color:#1c3d8f;font:500 2.6cqw/1 var(--f-texte);pointer-events:none}",
       "#carte192 .c-rang{pointer-events:none}",
       // v220 : cases « Oui ❐ / Non ❐ » imprimees : la croix tombe sur le petit carre (K.cb) ; repere « voir dans la place de travail » dans la marge
@@ -17102,13 +17117,17 @@
       if (K.TOUT) { h += cb("meth", "o", 955, 1638, 1045, 1672, "Les méthodes de travail sont-elles sécuritaires et efficaces", "73%") + cb("meth", "n", 1049, 1638, 1152, 1672, "Les méthodes de travail sont-elles sécuritaires et efficaces", "79%");
         h += ch("methX0", 640, 1674, 1154, 1702, "Méthodes : si non, explications (superviseur)", 50) + ch("methX1", 60, 1706, 1154, 1756, "Méthodes : explications, ligne 2", 90) + ch("methX2", 60, 1760, 1154, 1810, "Méthodes : explications, ligne 3", 90); }
       return h; }
-    function planif() { var h = "", S = signalees().slice(0, 9);
+    // ronde 3 : un choix dans la liste de la carte ; « Autres » : la ligne a ecrire prend la place du choix (page) ou s'ajoute dessous (vue liste). st = place sur la page
+    function choix(n, k, v, st) { var au = autre(k, v), nom = "Risque " + n + " : " + (k === "type" ? "type de risques" : "moyen de contrôle"), at = 'data-p="' + n + '" data-k="' + k + '"',
+        ecrit = au ? '<input type="text" maxlength="40" ' + (st ? 'class="z" style="' + st + '" ' : 'placeholder="Écris-le ici" ') + at + ' aria-label="' + esc(nom + ", autres") + '" value="' + esc(nu(v)) + '">' : "";
+      return st && au ? ecrit : "<select " + (st ? 'class="z" style="' + st + '" ' : "") + at + ' aria-label="' + esc(nom) + '"><option value="">Choisis…</option>' +
+        LISTES[k].map(function (t) { return "<option" + (t === v ? " selected" : "") + ">" + esc(t) + "</option>"; }).join("") + '<option value="Autres : "' + (au ? " selected" : "") + ">Autres : à écrire</option></select>" + ecrit; }
+    function planif() { var h = "", S = signalees().slice(0, 9);   // la page imprimee a 9 lignes ; la suite se remplit dans la vue liste (signe())
       S.forEach(function (x, i) { var p = K.plan[x.n] || {}, y0 = YP[i], y1 = YP[i + 1];
         h += '<div class="z c-rang" id="c192-p' + x.n + '" style="' + boite(57, y0, 1153, y1) + '"></div>';
         if (K.TOUT) h += champ(59, y0 + 2, 122, y1 - 2, 'data-p="' + x.n + '" data-k="t"', p.t, "Risque " + x.n + " : numéro de la tâche (#T)", 3);   // v220 : #T
         h += '<span class="z c-ecrit" style="' + boite(124, y0, 193, y1) + '">' + x.n + "</span>";
-        h += champ(195, y0 + 2, 671, y1 - 2, 'data-p="' + x.n + '" data-k="type"', p.type, "Risque " + x.n + " : type de risques", 40);
-        h += champ(675, y0 + 2, 1151, y1 - 2, 'data-p="' + x.n + '" data-k="ctrl"', p.ctrl, "Risque " + x.n + " : moyen de contrôle", 40); });
+        h += choix(x.n, "type", p.type, boite(195, y0 + 2, 671, y1 - 2)) + choix(x.n, "ctrl", p.ctrl, boite(675, y0 + 2, 1151, y1 - 2)); });
       // v220 : les lignes qui restent s'ecrivent a la main (#T, #R, type, controle), comme sur la carte papier
       if (K.TOUT) for (var i = S.length; i < 9; i++) { var y0 = YP[i], y1 = YP[i + 1], k = "pl" + (i - S.length);   // v255 : les lignes écrites à la main descendent quand un #R s'ajoute (la 1re disparaissait)
         h += champ(59, y0 + 2, 122, y1 - 2, 'data-ch="' + k + 't"', K.ch[k + "t"], "Planification ligne " + (i + 1) + " : #T", 3) + champ(126, y0 + 2, 191, y1 - 2, 'data-ch="' + k + 'r"', K.ch[k + "r"], "Planification ligne " + (i + 1) + " : #R", 3) +
@@ -17165,9 +17184,9 @@
     function fond(f) { var i = f === "ext" ? K.img1 : K.img; return i ? ' style="background-image:url(' + i + ')"' : ""; }
     // v255 : vue liste de l'interieur (telephone) : memes questions, memes champs data-q / data-t / data-p / data-c que la page. Les colonnes
     // Superviseur et les lignes facultatives restent sur la page imprimee (« Vue formulaire »).
-    function planListe() { var S = signalees().slice(0, 9);
-      return S.length ? S.map(function (x) { var p = K.plan[x.n] || {};
-        return '<div class="l-ch" id="c192-p' + x.n + '"><b>#R ' + x.n + "</b> " + esc(x.q) + '<label>Type de risques<input type="text" maxlength="40" data-p="' + x.n + '" data-k="type" value="' + esc(p.type || "") + '"></label><label>Moyen de contrôle<input type="text" maxlength="40" data-p="' + x.n + '" data-k="ctrl" value="' + esc(p.ctrl || "") + '"></label></div>'; }).join("")
+    function planListe() { var S = signalees();
+      return S.length ? '<p class="l-note">Choisis dans les listes au dos de la carte.</p>' + S.map(function (x) { var p = K.plan[x.n] || {};
+        return '<div class="l-ch" id="c192-p' + x.n + '"><b>#R ' + x.n + "</b> " + esc(x.q) + '<label>Type de risques' + choix(x.n, "type", p.type) + "</label><label>Moyen de contrôle" + choix(x.n, "ctrl", p.ctrl) + "</label></div>"; }).join("")
         : '<p class="l-note">Aucune réponse dans une case ombrée pour le moment.</p>'; }
     function listeCarte() { var Gd = K.guideur, h = '<div class="c-liste"><div class="l-sec"><h3>INSPECTION : analyse de risque sur le terrain (travailleur)</h3><div class="l-ch"><label>Tâche analysée par le travailleur<input type="text" maxlength="60" data-c="tache" value="' + esc(K.tache) + '"></label></div>';
       Q.forEach(function (x) { h += '<div class="l-q" id="c192-q' + x.n + '"><p><b>' + x.n + ".</b> " + esc(x.q) + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</p>";
@@ -17205,8 +17224,10 @@
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
     function resigner() { if (!K.remplie) return; K.remplie = false; K.heure = ""; var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = ""; }   // carte modifiee : a resigner
     function signe() { if (K.remplie) { ferme(); return; } var m = manque(); if (m.length && K.face === "ext") tourne("int");   /* v224 */
+      if (m.length && /^p/.test(m[0].id) && !document.getElementById("c192-" + m[0].id)) { K.vueListe = true; dessine(); }   // 10e risque et suivants : pas de ligne sur la page
       if (m.length) { var c = document.getElementById("c192-" + m[0].id); if (c) { try { c.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash");
-          var i = enListe() ? c.querySelector("input") : c.nextElementSibling; while (i && !(i.tagName === "INPUT")) { if (i.classList && i.classList.contains("c-rang")) { i = null; break; } i = i.nextElementSibling; } if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
+          var L1 = [], i = c; if (enListe()) L1 = [].slice.call(c.querySelectorAll("input,select")); else while ((i = i.nextElementSibling) && !(i.classList && i.classList.contains("c-rang"))) L1.push(i);
+          i = L1.filter(function (x) { return x.tagName === "SELECT" ? !x.value : x.tagName === "INPUT" && x.getAttribute("data-k") !== "t" && !bon(x.value); })[0]; if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
       K.heure = hhmm(); K.remplie = true; K.bilan.signee = K.heure; try { localStorage.setItem("visite-carte-nom", K.nom.trim()); } catch (e) {}
       var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = K.heure; majPied();
       setTimeout(function () { ferme(); // v211 : depuis la fiche d'inspection (v199), le groupe refuse aussi tant que les verifications avant demarrage ne sont pas faites : le message le dit
@@ -17229,17 +17250,21 @@
       var P = el.querySelector('[data-r="plan"]'); if (P) P.innerHTML = enListe() ? planListe() : planif(); majPied(); });
     el.addEventListener("input", function (e) { var t = e.target; if (!t || t.tagName !== "INPUT") return; var v = t.value, c = t.getAttribute("data-c");
       if (t.hasAttribute("data-ch")) { K.ch[t.getAttribute("data-ch")] = v; return; }   // v220 : facultatif pour signer
-      if (t.hasAttribute("data-t")) K.txt[+t.getAttribute("data-t")] = v; else if (t.hasAttribute("data-p")) { var n = +t.getAttribute("data-p"); K.plan[n] = K.plan[n] || {}; K.plan[n][t.getAttribute("data-k")] = v; }
+      if (t.hasAttribute("data-t")) K.txt[+t.getAttribute("data-t")] = v; else if (t.hasAttribute("data-p")) { var n = +t.getAttribute("data-p"); K.plan[n] = K.plan[n] || {}; K.plan[n][t.getAttribute("data-k")] = t.getAttribute("data-k") === "t" ? v : "Autres : " + v; }
       else if (c) { K[c] = v; if (c === "nom") resigner(); }   // un autre nom : la signature n'est plus la bonne (comme la fiche d'inspection)
       if (K.remplie && manque().length) resigner(); majPied(); });
+    // ronde 3 : un choix dans une liste ; « Autres » : la ligne a ecrire s'ouvre, videe elle redevient la liste
+    el.addEventListener("change", function (e) { var t = e.target, k = t && t.getAttribute && t.getAttribute("data-k"), n = k && +t.getAttribute("data-p"), li = t && t.tagName === "SELECT"; if (!n || k === "t" || !(li || !nu(t.value))) return;
+      (K.plan[n] = K.plan[n] || {})[k] = li ? t.value : ""; if (K.remplie && manque().length) resigner();
+      var P = el.querySelector('[data-r="plan"]'); if (P) { P.innerHTML = enListe() ? planListe() : planif(); var s = P.querySelector((li && autre(k, t.value) ? "input" : "select") + '[data-p="' + n + '"][data-k="' + k + '"]'); if (s) try { s.focus({ preventScroll: true }); } catch (x) {} } majPied(); });
     document.body.appendChild(el);
     function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); K.face = "int"; chargeImage(); dessine(); el.hidden = false; document.documentElement.classList.add("carte192"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1; if (K.guideur && K.guideur.ouverte) K.guideur.ouverte();   /* v220 */
       try { var f = el.querySelector(".c-feuille"); f.scrollTop = 0; f.scrollLeft = 0; f.focus({ preventScroll: true }); } catch (e) {} }
     function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("carte192"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {} }
     K.ouvre = ouvre; K.ferme = ferme;
     // essai (rendu de test) : remplit la carte comme un travailleur ; reponses = { 1: "n", ... } (par defaut la case non ombree partout)
-    K.essai = function (reponses, signer) { Q.forEach(function (x) { if (x.t) K.txt[x.n] = x.n === 18 ? "Refuge du niveau" : "Poste de secours"; else K.rep[x.n] = (reponses && reponses[x.n]) || (x.a === "o" ? "n" : "o"); });
-      signalees().forEach(function (x) { K.plan[x.n] = K.plan[x.n] || { type: "", ctrl: "" }; }); if (!K.nom) K.nom = "Travailleur"; if (K.ouvert) dessine(); if (signer) signe(); return manque(); };
+    K.essai = function (reponses, signer) { Q.forEach(function (x) { if (x.t) K.txt[x.n] = x.n === 18 ? "Refuge du niveau" : "Poste de secours"; else K.rep[x.n] = (reponses && reponses[x.n]) || (x.n === 16 && !ficheFaite() ? "n" : x.a === "o" ? "n" : "o"); });
+      signalees().forEach(function (x) { K.plan[x.n] = K.plan[x.n] || (x.n === 16 && !(reponses && reponses[16]) ? { type: "Autres : inspection à faire", ctrl: "Autres : avant de démarrer" } : { type: "", ctrl: "" }); }); if (!K.nom) K.nom = "Travailleur"; if (K.ouvert) dessine(); if (signer) signe(); return manque(); };
 
     // ---- la pochette du power pack s'ouvre au clic
     I.prepare(function () { var C = window.__carteTravail; if (!C || C.etat === "erreur") { I.etat.carteRemplir = "carte absente"; return true; } if (!C.pose) return false;
@@ -24484,10 +24509,11 @@
   try { window.__garde = K; } catch (e) {}
   if (!K.ACTIF) return;
   var CARTE = ["remplie", "heure", "rep", "txt", "plan", "nom", "tache", "endroit", "initiales", "heureP", "ch", "cb"],
-    FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com", "avise"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false;
+    FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false;
   // app Android : la page tuee faute de memoire perd son sessionStorage avec elle ; l'app garde la partie en memoire (MainActivity.java, Partie)
   var A0 = window.VisitePartie, S0 = A0 && A0.lit && A0.garde ? { getItem: function (c) { return A0.lit(c) || null; }, setItem: function (c, v) { A0.garde(c, v); }, removeItem: function (c) { A0.garde(c, null); } } : null;
   function stock() { return S0 || sessionStorage; }
+  FICHE.push("avise");   // ronde 3 : heure de l'appel au superviseur (item rouge a X)
   function prend(o, L) { var r = {}; L.forEach(function (c) { r[c] = o[c]; }); return r; }
   function rend(o, L, v) { if (o && o.ACTIF && v) L.forEach(function (c) { if (v[c] !== undefined && v[c] !== null && typeof v[c] === typeof o[c]) o[c] = v[c]; }); }
   function etat() { var I = window.__inter71, P = window.__pointage, Q = window.__pratique, C = I.carteRemplir, F = I.ficheInspection, S = I.inspectionSSE, R = I.ronde, o = {};
