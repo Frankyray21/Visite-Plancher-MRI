@@ -6,10 +6,10 @@ const entre = (a, b, de = 0) => { const i = HTML.indexOf(a, de), j = HTML.indexO
 const leScript = (nom) => entre('// ---- ' + nom, '\n</script>'), simple = (t) => String(t).replace(/\u00a0/g, ' ').replace(/’/g, "'").toLowerCase();
 
 // textes affichés, écran par écran : étapes (avec leurs surcharges), écrans ajoutés, étapes du support à tiges
-const TEXTES = {}, PAGE = {}, chaines = (t) => (t.match(/"(?:[^"\\]|\\.)*"/g) || []).map((s) => JSON.parse(s)).join(' ');
+const TEXTES = {}, PAGE = {}, LIGNES = {}, chaines = (t) => (t.match(/"(?:[^"\\]|\\.)*"/g) || []).map((s) => JSON.parse(s)).join(' ');
 { const etapes = new Function(entre('var ETAPES = [', '\n  ') + ';return ETAPES;')(), F = new Function('grillageLa', entre('var FICHES = {\n      0: { texte: [', 'TN.FICHES = FICHES;') + ';return FICHES;')(() => true);
-  etapes.forEach((e, n) => { const f = F[n] || {}, t = (f.texte || e.texte).slice(); for (const k in f.puces || {}) t[k] = f.puces[k]; TEXTES[n] = simple([f.titre || e.titre, ...t, f.detail || ''].join(' ')); });
-  for (const [id, marque] of [['materiel', 'push({ id: "materiel", apres: 0'], ['avoir18', '{ id: "avoir18", apres: 18'], ['angle147', 'push({ id: "angle147", apres: 18'], ['demontage', 'push({ id: K.ID, apres: DER']]) TEXTES[id] = simple(chaines(entre(marque, 'cam:')));
+  etapes.forEach((e, n) => { const f = F[n] || {}, t = (f.texte || e.texte).slice(); for (const k in f.puces || {}) t[k] = f.puces[k]; LIGNES[n] = [...t, f.detail || '']; TEXTES[n] = simple([f.titre || e.titre, ...t, f.detail || ''].join(' ')); });
+  for (const [id, marque] of [['materiel', 'push({ id: "materiel", apres: 0'], ['avoir18', '{ id: "avoir18", apres: 18'], ['angle147', 'push({ id: "angle147", apres: 18'], ['demontage', 'push({ id: K.ID, apres: DER']]) { TEXTES[id] = simple(chaines(entre(marque, 'cam:'))); LIGNES[id] = entre(marque, 'cam:').match(/"(?:[^"\\]|\\.)*"/g).map((s) => JSON.parse(s)); }
   const glb = Buffer.from(fs.readFileSync(path.join(RACINE, 'rack_installation.txt'), 'utf8'), 'base64'), noeuds = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes;
   noeuds.find((n) => n.extras && n.extras.etapes).extras.etapes.forEach((e) => { TEXTES['r' + e.n] = simple(e.title + ' ' + e.text); PAGE['r' + e.n] = +e.page.slice(1) - 6; }); }   // P07 à P11 du dépôt = pages 1 à 5 imprimées
 const ORDRE = [0, 'materiel', ...Array.from({ length: 18 }, (_, k) => k + 1), 'avoir18', 'angle147', 'demontage', 'retenir'], RACK = Array.from({ length: 16 }, (_, k) => 'r' + k);
@@ -29,6 +29,10 @@ function monde(partie) {
   M.appuie = (rack, vrai = true) => { let pris = false; const e = { isTrusted: vrai, target: bouton(rack), preventDefault() {}, stopImmediatePropagation() { pris = true; } }; M.ecouteurs.forEach((f) => f(e)); if (!pris) M.clics++; return pris; };
   M.touche = (sel, val) => { const t = { className: sel, getAttribute: (k) => (k === 'data-c' && val !== undefined ? String(val) : null) }; t.closest = () => t; M.fiche().L.click({ isTrusted: true, target: t }); };
   return M; }
+
+test('textes des étapes et des écrans : phrases de 20 mots au plus', () => {
+  const mots = (p) => p.replace(/\([^)]*\)/g, '').split(/\s+/).filter((m) => /[a-zà-ÿœ0-9]/.test(m) && !/^\d+$/.test(m)).length;   // « 6 × 6 » ou « 16 pi » se lit d'un coup ; une parenthèse = une source ou une liste
+  const longues = Object.entries(LIGNES).flatMap(([ou, L]) => L.flatMap((t) => t.toLowerCase().replace(/art\. /g, 'art.').split(/(?<=[.!?]) /)).filter((p) => mots(p) > 20).map((p) => `écran ${ou}, ${mots(p)} mots : ${p}`)); assert.deepEqual(longues, []); assert.equal(Object.keys(LIGNES).length, 23); });
 
 test('pratique : au moins une décision par partie du bandeau, deux au support à tiges', () => {
   const { K } = monde(), P = new Function(entre('var PARTIES = [\n    { nom: "Avant de construire"', '\n  PV.PARTIES') + ';return PARTIES;')();

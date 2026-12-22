@@ -552,7 +552,7 @@
   charge("galerie.txt", "galerie", 7525672, function (racine) { /* patch_place_v131.js : mur du bout d'origine retire */ (function () { var L4 = racine.getObjectByName("Galerie_Roc_4"); if (L4 && L4.parent) L4.parent.remove(L4); try { window.__roc4Retire = !!L4; } catch (e) {} })(); racine.traverse(function (o) { if (/Grillage|Soutenement/.test(o.name)) grilles.push(o); if (o.isMesh && /Galerie_Sol/.test(o.name + " " + (o.parent ? o.parent.name : ""))) solGalerie.push(o); }); suiteGalerie(racine); });
   // Le fichier du plancher contient aussi une galerie simplifiee : on la masque, la galerie detaillee la remplace.
   // Titres, explications et cadrages repris de l'outil « Voir en 3D » du site des procedures (etapes.js).
-  var ETAPES = [{"titre":"Avant de commencer","texte":["Lieux inspectés par le superviseur : sol plat, sans débris.","Fonds de trous trouvés et marqués.","À l'entrée : barricade avec ruban jaune, premiers soins (2 lave-yeux), extincteur.","Grosses pièces de bois : toujours à deux."],"cam":{"tgt":[13.3,0.7,1.4],"dir":[-0.35,0.38,0.86],"r":1.7}},{"titre":"Marquer la position du plancher","texte":["Plan de forage en main : plancher placé selon la position de la foreuse.","Laser Bosch au sol : il projette la ligne de référence.","Tracer la ligne à la peinture sur la ligne du laser.","Dimensions : 16 × 32 pi."],"cam":{"tgt":[4.9,0,0],"dir":[0.35,0.85,0.4],"r":5.6}},{"titre":"Trouver le point le plus haut","texte":["Laser Bosch : trouve le point le plus haut du sol.","Le premier madrier repose directement sur le sol à cet endroit.","C'est le repère de niveau de tout le plancher."],"cam":{"tgt":[0.9,-0.05,-1.7],"dir":[-0.63,0.34,0.7],"r":2.2}},{"titre":"Structure de base en 6 × 6","texte":["Madriers 6 × 6 dans le sens contraire du forage : les patins de la foreuse les croisent.","Partir du point haut : plancher pas plus haut qu'il faut, moins de blocage."],"cam":{"tgt":[1.5,0.05,-1.3],"dir":[0.8,0.5,0.35],"r":2.4}},{"titre":"Cadrage 16 × 16 pi","texte":["1er madrier sur la ligne de peinture.","2e madrier à 16 pi : cadrage 16 × 16 pi bien droit.","Les autres 6 × 6 entre les deux, environ 32 po centre."],"cam":{"tgt":[2.44,-0.05,0],"dir":[0.38,0.63,0.68],"r":3.2}},{"titre":"Mettre de niveau","texte":["Niveau de 48 po sur un 3 × 8 d'au moins 8 pi.","Sous chaque 6 × 6 : blocage (3 × 8 ou 6 × 6) et coins, en sens contraire du madrier.","Au moins 6 appuis par madrier.","Au bout : le blocage de jonction porte aussi la section 2."],"cam":{"tgt":[2,0.02,0.3],"dir":[0.45,0.3,0.84],"r":1.7}},{"titre":"Couvrir en 3 × 8","texte":["Planches 3 × 8 brut, dans le sens contraire des 6 × 6.","1re planche : un tire-fond à chaque bout.","Marcher sur la partie couverte : jamais enjamber les 6 × 6."],"cam":{"tgt":[2.4,0.1,0.5],"dir":[-0.62,0.55,0.56],"r":2.6}},{"titre":"Resserrer les planches","texte":["Vers la moitié de la section : visser la dernière planche (tire-fond à chaque bout).","Enfoncer des coins : les planches se serrent.","Visser la planche devant les coins, puis retirer les tire-fonds de la dernière.","Sans ça, des écarts s'ouvrent."],"cam":{"tgt":[2.9,0.23,1.15],"dir":[0.3,0.78,0.55],"r":1.25}},{"titre":"Laisser deux planches libres","texte":["Au bout de la section 1 (centre du plancher) : laisser 2 planches libres.","Cet espace sert à partir la section 2.","On les visse à la fin pour joindre les deux sections."],"cam":{"tgt":[4.58,0.1,0.3],"dir":[0.52,0.37,0.77],"r":1.8}},{"titre":"Section 2 : hauteur au laser","texte":["Section 2 : le laser Bosch donne la hauteur sous les 6 × 6.","Ici, le sol descend vers l'entrée : il faut monter la structure."],"cam":{"tgt":[8.15,-0.25,1],"dir":[0.72,0.18,0.67],"r":2.2}},{"titre":"Madrier guide et soutiens","texte":["Madrier guide à 16 pi de la section 1 : il donne la hauteur.","Soutiens en 6 × 6 de 16 pi, dans le sens contraire des madriers.","Blocages et coins dessous pour les mettre de niveau."],"cam":{"tgt":[7.32,-0.25,0],"dir":[0.6,0.32,0.73],"r":3.2}},{"titre":"Madriers, bois de jonction et cage","texte":["Madriers de la section 2 sur les soutiens, dans le prolongement de la section 1, environ 32 po centre.","Au joint, de chaque côté : un 3 × 6 de 24 po vissé dans les deux sections.","Soutiens enlignés vis-à-vis des croisements.","Dans un creux : une cage, bouts de 24 à 36 po croisés."],"cam":{"tgt":[6.2,-0.15,0.9],"dir":[0.5,0.5,0.71],"r":3}},{"titre":"Couvrir la section 2","texte":["Couvrir du bout du plancher vers le centre, sans serrer.","Au centre : poser la planche libre contre la section 1 et la visser le temps du serrage.","Coins enfoncés : la section 2 se resserre vers le bout.","Retirer coins et tire-fonds, poser la 2e planche libre, visser le centre."],"cam":{"tgt":[7.07,0,0],"dir":[0.69,0.42,0.59],"r":3.4}},{"titre":"Couper au ras","texte":["Aucun bout de 6 × 6 ou de 3 × 8 ne dépasse.","Couper carré, égal avec le bord.","Un bout qui dépasse, c'est une chute."],"cam":{"tgt":[8.7,0.1,2.44],"dir":[-0.6,0.35,0.72],"r":1}},{"titre":"Marches","texte":["Plancher de plus de 12 po : des marches.","Giron de 16 po au moins (deux 3 × 8), largeur 36 à 60 po, hauteur 12 po au plus.","Mesurer depuis le dessus du plancher : une marche tous les 9 po.","Chaque module sur 2 appuis (les côtés) : 3 × 8 à plat en bas, bouts de 6 × 6 au-dessus."],"cam":{"tgt":[10,0,0.85],"dir":[0.74,0.36,-0.57],"r":1.15}},{"titre":"Garde-corps et coup de pied","texte":["Plus de 12 po avec un vide : garde-corps (RSST, art. 12).","Lisse du haut entre 1 et 1,2 m, lisse intermédiaire à mi-hauteur.","Un montant aux 4 pi ; lisses en 2 × 4 de 8 pi entiers.","Truc : un 2 × 4 de 8 pi coupé en deux donne 2 montants (poteaux) de 48 po. Les fixer sur le côté du plancher, environ 6 po plus bas que le dessus. Mesurer la lisse : 1 à 1,2 m.","Quatre 2 × 4 : une section de garde-corps de 8 pi.","Coup de pied : 2 × 4 sur chant, au ras du plancher."],"cam":{"tgt":[9.9,0.55,0.2],"dir":[0.74,0.36,-0.57],"r":2}},{"titre":"Mains courantes","texte":["Plus d'une marche : mains courantes des deux côtés.","Un montant en haut (bord du plancher) et un en bas (dernière marche).","Côté escalier : main courante à 36 po au-dessus des nez, lisse intermédiaire à mi-hauteur."],"cam":{"tgt":[10.15,0.35,0.96],"dir":[0.74,0.36,-0.57],"r":1.35}},{"titre":"Écart avec la paroi","texte":["Le plancher se monte près de la paroi, comme sous terre.","Écart de 12 po ou moins : rien à ajouter.","Plus de 12 po : garde-corps, comme au bout du plancher."],"cam":{"tgt":[6.6,0,-2.5],"dir":[-0.12,0.77,0.63],"r":1.3}},{"titre":"Plancher secondaire","texte":["À l'arrière de la tête de forage : là où l'on ajoute les tiges et sort le tube carottier.","Forage à l'horizontale : pas de plancher secondaire.","Forage montant : plancher de 9 po sans marche, puis 18 po avec 2 marches et garde-corps.","Au moins 32 × 72 po, collé à la foreuse (moins de 3 po : le pied ne passe pas), 2 planches vissées.","À chaque changement d'angle : ajuster. Pas de bois plané.","Ici : trou descendant à 30°. Plancher secondaire de 9 po, assez long pour deux, placé là où l'axe des tiges atteint la hanche : debout dessus, les tiges se manipulent à la hauteur de la hanche ou plus haut, jamais plus bas."],"cam":{"tgt":[1.2,1.1,-0.8500000000000001],"dir":[0.86,0.32,0.4],"r":2.1}}];
+  var ETAPES = [{"titre":"Avant de commencer","texte":["Lieux inspectés par le superviseur : sol plat, sans débris.","Fonds de trous trouvés et marqués.","À l'entrée : barricade avec ruban jaune, premiers soins (2 lave-yeux), extincteur.","Grosses pièces de bois : toujours à deux."],"cam":{"tgt":[13.3,0.7,1.4],"dir":[-0.35,0.38,0.86],"r":1.7}},{"titre":"Marquer la position du plancher","texte":["Plan de forage en main : plancher placé selon la position de la foreuse.","Laser Bosch au sol : il projette la ligne de référence.","Tracer la ligne à la peinture sur la ligne du laser.","Dimensions : 16 × 32 pi."],"cam":{"tgt":[4.9,0,0],"dir":[0.35,0.85,0.4],"r":5.6}},{"titre":"Trouver le point le plus haut","texte":["Laser Bosch : trouve le point le plus haut du sol.","Le premier madrier repose directement sur le sol à cet endroit.","C'est le repère de niveau de tout le plancher."],"cam":{"tgt":[0.9,-0.05,-1.7],"dir":[-0.63,0.34,0.7],"r":2.2}},{"titre":"Structure de base en 6 × 6","texte":["Madriers 6 × 6 dans le sens contraire du forage : les patins de la foreuse les croisent.","Partir du point haut : plancher pas plus haut qu'il faut, moins de blocage."],"cam":{"tgt":[1.5,0.05,-1.3],"dir":[0.8,0.5,0.35],"r":2.4}},{"titre":"Cadrage 16 × 16 pi","texte":["1er madrier sur la ligne de peinture.","2e madrier à 16 pi : cadrage 16 × 16 pi bien droit.","Les autres 6 × 6 entre les deux, environ 32 po centre (du milieu d'un madrier au milieu du suivant)."],"cam":{"tgt":[2.44,-0.05,0],"dir":[0.38,0.63,0.68],"r":3.2}},{"titre":"Mettre de niveau","texte":["Niveau de 48 po sur un 3 × 8 d'au moins 8 pi.","Sous chaque 6 × 6 : blocage (3 × 8 ou 6 × 6) et coins, en sens contraire du madrier.","Au moins 6 appuis par madrier.","Au bout : le blocage de jonction porte aussi la section 2."],"cam":{"tgt":[2,0.02,0.3],"dir":[0.45,0.3,0.84],"r":1.7}},{"titre":"Couvrir en 3 × 8","texte":["Planches 3 × 8 brut, dans le sens contraire des 6 × 6.","1re planche : un tire-fond (grosse vis à bois) à chaque bout.","Marcher sur la partie couverte : jamais enjamber les 6 × 6."],"cam":{"tgt":[2.4,0.1,0.5],"dir":[-0.62,0.55,0.56],"r":2.6}},{"titre":"Resserrer les planches","texte":["Vers la moitié de la section : visser la dernière planche (tire-fond à chaque bout).","Enfoncer des coins : les planches se serrent.","Visser la planche devant les coins, puis retirer les tire-fonds de la dernière.","Sans ça, des écarts s'ouvrent."],"cam":{"tgt":[2.9,0.23,1.15],"dir":[0.3,0.78,0.55],"r":1.25}},{"titre":"Laisser deux planches libres","texte":["Au bout de la section 1 (centre du plancher) : laisser 2 planches libres.","Cet espace sert à partir la section 2.","On les visse à la fin pour joindre les deux sections."],"cam":{"tgt":[4.58,0.1,0.3],"dir":[0.52,0.37,0.77],"r":1.8}},{"titre":"Section 2 : hauteur au laser","texte":["Section 2 : le laser Bosch donne la hauteur sous les 6 × 6.","Ici, le sol descend vers l'entrée : il faut monter la structure."],"cam":{"tgt":[8.15,-0.25,1],"dir":[0.72,0.18,0.67],"r":2.2}},{"titre":"Madrier guide et soutiens","texte":["Madrier guide à 16 pi de la section 1 : il donne la hauteur.","Soutiens en 6 × 6 de 16 pi, dans le sens contraire des madriers.","Blocages et coins dessous pour les mettre de niveau."],"cam":{"tgt":[7.32,-0.25,0],"dir":[0.6,0.32,0.73],"r":3.2}},{"titre":"Madriers, bois de jonction et cage","texte":["Madriers de la section 2 sur les soutiens, dans le prolongement de la section 1, environ 32 po centre.","Au joint, de chaque côté : un 3 × 6 de 24 po vissé dans les deux sections.","Soutiens enlignés vis-à-vis des croisements.","Dans un creux : une cage, bouts de 24 à 36 po croisés."],"cam":{"tgt":[6.2,-0.15,0.9],"dir":[0.5,0.5,0.71],"r":3}},{"titre":"Couvrir la section 2","texte":["Couvrir du bout du plancher vers le centre, sans serrer.","Au centre : poser la planche libre contre la section 1 et la visser le temps du serrage.","Coins enfoncés : la section 2 se resserre vers le bout.","Retirer coins et tire-fonds, poser la 2e planche libre, visser le centre."],"cam":{"tgt":[7.07,0,0],"dir":[0.69,0.42,0.59],"r":3.4}},{"titre":"Couper au ras","texte":["Aucun bout de 6 × 6 ou de 3 × 8 ne dépasse.","Couper carré, égal avec le bord.","Un bout qui dépasse, c'est une chute."],"cam":{"tgt":[8.7,0.1,2.44],"dir":[-0.6,0.35,0.72],"r":1}},{"titre":"Marches","texte":["Plancher de plus de 12 po : des marches.","Giron de 16 po au moins (deux 3 × 8), largeur 36 à 60 po, hauteur 12 po au plus.","Mesurer depuis le dessus du plancher : une marche tous les 9 po.","Chaque module sur 2 appuis (les côtés) : 3 × 8 à plat en bas, bouts de 6 × 6 au-dessus."],"cam":{"tgt":[10,0,0.85],"dir":[0.74,0.36,-0.57],"r":1.15}},{"titre":"Garde-corps et coup de pied","texte":["Plus de 12 po avec un vide : garde-corps (RSST, art. 12).","Lisse du haut (barre du garde-corps) entre 1 et 1,2 m, lisse intermédiaire à mi-hauteur.","Un montant aux 4 pi ; lisses en 2 × 4 de 8 pi entiers.","Truc : un 2 × 4 de 8 pi coupé en deux donne 2 montants (poteaux) de 48 po. Les fixer sur le côté du plancher, environ 6 po plus bas que le dessus. Mesurer la lisse : 1 à 1,2 m.","Quatre 2 × 4 : une section de garde-corps de 8 pi.","Coup de pied : 2 × 4 debout sur son côté mince (sur chant), au ras du plancher."],"cam":{"tgt":[9.9,0.55,0.2],"dir":[0.74,0.36,-0.57],"r":2}},{"titre":"Mains courantes","texte":["Plus d'une marche : mains courantes des deux côtés.","Un montant en haut (bord du plancher) et un en bas (dernière marche).","Côté escalier : main courante à 36 po au-dessus des nez (bord avant des marches). Lisse intermédiaire à mi-hauteur."],"cam":{"tgt":[10.15,0.35,0.96],"dir":[0.74,0.36,-0.57],"r":1.35}},{"titre":"Écart avec la paroi","texte":["Le plancher se monte près de la paroi, comme sous terre.","Écart de 12 po ou moins : rien à ajouter.","Plus de 12 po : garde-corps, comme au bout du plancher."],"cam":{"tgt":[6.6,0,-2.5],"dir":[-0.12,0.77,0.63],"r":1.3}},{"titre":"Plancher secondaire","texte":["À l'arrière de la tête de forage : là où l'on ajoute les tiges et sort le tube carottier.","Forage à l'horizontale : pas de plancher secondaire.","Forage montant : plancher de 9 po sans marche, puis 18 po avec 2 marches et garde-corps.","Au moins 32 × 72 po, collé à la foreuse (moins de 3 po : le pied ne passe pas), 2 planches vissées.","À chaque changement d'angle : ajuster. Pas de bois plané.","Ici : trou descendant à 30°. Plancher secondaire de 9 po, assez long pour deux, placé là où l'axe des tiges atteint la hanche : debout dessus, les tiges se manipulent à la hauteur de la hanche ou plus haut, jamais plus bas."],"cam":{"tgt":[1.2,1.1,-0.8500000000000001],"dir":[0.86,0.32,0.4],"r":2.1}}];
   var pieces = [], etape = 0, foreuse = null, anim = null, guide = null, suite = null, ETAPE_LEVAGE = -1;   /* patch_sans_levage_v146.js : plus de scene de manutention a l'etape 6 */
   function etapeDe(o) { if (o.userData && typeof o.userData.s === "number") return o.userData.s; var m = /_s(\d\d)_/.exec(o.name || ""); return m ? +m[1] : null; }
   // v255 : typo(t) = espaces insecables posees a l'affichage seulement (deux-points, guillemets, « 16 × 32 pi », « 3 po ») : plus de « : » ni d'unite seuls en debut de ligne ;
@@ -11540,7 +11540,7 @@
     var E = window.__ecransV19 = window.__ecransV19 || { liste: [], actif: null };
     E.liste.push({ id: "angle147", apres: 18, ordre: 2, titre: "Angle de forage et plancher secondaire", etiquette: "Angle",
       texte: ["Glisse le curseur pour changer l'angle de forage de la STM-1500.", "Chaque tranche d'angle a son plancher secondaire.", "Les règles cochées en vert sont respectées : celles de la procédure (p. 17) et celles du chantier (tranches d'angle, hauteur de hanche)."],
-      detail: "Descendant : 9 po · horizontal : aucun · montant jusqu'à 12° : 9 po · 12 à 45° : deux marches (18 po) · dernière planche à 3 po ou moins de la tour", cam: K.CAM, ouvre: ouvre, ferme: ferme });
+      detail: "Descendant : 9 po. Horizontal : aucun. Montant jusqu'à 12° : 9 po. De 12 à 45° : deux marches (18 po). Dernière planche à 3 po ou moins de la tour.", cam: K.CAM, ouvre: ouvre, ferme: ferme });
     // ronde 3 (VI-C16) : avec la DR1500-U, la fiche demandait de glisser un curseur absent. Elle garde ce qui vaut pour toute foreuse (etape 18, PRO-DD-ST-003 p. 17)
     if (typeof FOREUSE !== "undefined" && FOREUSE.quand) FOREUSE.quand(function () { if (FOREUSE.type !== "dr") return; var s = E.liste.filter(function (x) { return x.id === "angle147"; })[0];
       s.texte = ["Le curseur d'angle existe seulement avec la STM-1500.", "Avec la DR1500-U, la règle est la même : à chaque changement d'angle, ajuster les planches et les garde-corps.", "La planche reste collée à la foreuse, à moins de 3 po : le pied ne passe pas."];
@@ -11637,7 +11637,7 @@
     (function () { var L = window.__etiquettesV19 = window.__etiquettesV19 || [];
       [["marches", "Forage montant à 15° : plancher de 18 po, donc 2 marches"], ["poulies", "Côté poulies : une marche (16 po), jamais de garde-corps"],
        ["dessous", "Dessous : plancher 16 po plus long et plus large (88 × 48 po)"], ["garde", "Au bout sans marche : garde-corps (lisse à 1,07 m, intermédiaire) et coup de pied de 4 po"],
-       ["taillee", "Planche collée à la foreuse taillée selon la tour : le pied ne glisse ni dessous, ni entre la tour et le plancher"]].forEach(function (e) {
+       ["taillee", "Planche collée à la foreuse, taillée selon la tour. Le pied ne glisse ni dessous, ni entre la tour et le plancher"]].forEach(function (e) {
         var d = { id: "avoir18_" + e[0], cle: e[0], texte: e[1], pos: [0, -50, 0], genre: "note", etapes: [18], ecran: "avoir18", actif: function () { return R160.ouvert && d.pos[1] > -10; } }; L.push(d); R160.etiquettes.push(d); }); })();
     // ancres relues a chaque image sur le vrai plancher (planches : pieces de 3 po d'epaisseur et plus de 1,5 m de long) ; la planche taillee = ancre du module angle
     function ancre160() { var A = a147(), s = scenePage(); if (!R160.ouvert || !A || !s) return; cachePanneau160();
@@ -11655,9 +11655,9 @@
     var D = { id: "avoir18", apres: 18, ordre: 1, titre: "Deux marches et planche taillée selon la tour", etiquette: "À savoir",
       texte: [
         "Forage montant à 15° : plancher secondaire de 18 po, donc 2 marches.",
-        "Dessous : un plancher 16 po plus long et plus large (88 × 48 po) ; le standard (72 × 32 po) par-dessus. Pour une seule marche, on enlève celui du dessous.",
+        "Dessous : un plancher 16 po plus long et plus large (88 × 48 po). Par-dessus : le standard (72 × 32 po). Pour une seule marche, on enlève celui du dessous.",
         "Côté poulies : une marche, jamais de garde-corps. Au bout sans marche : garde-corps (lisse à 1,07 m, lisse intermédiaire) et coup de pied de 4 po, fixés solidement.",
-        "Au montage de 18 po, la planche collée à la foreuse est taillée selon la forme de la tour : le pied ne peut glisser ni sous la tour, ni entre la tour et le plancher.",
+        "Au montage de 18 po, la planche collée à la foreuse est taillée selon la forme de la tour. Le pied ne peut glisser ni sous la tour, ni entre la tour et le plancher.",
         "Les 6 × 6 avancent sous la planche taillée pour la porter."
       ],
       detail: "À chaque changement d'angle : planches et garde-corps ajustés. Pas de bois plané.",
@@ -13311,12 +13311,12 @@
       // correction b : les deux panneaux de la video (r65 « Démantèlement : dans l'ordre », r68 « Boue de forage sous le plancher »), en gardant le choix A
       // d'aujourd'hui pour l'ordre des 6 x 6 et « laver les madriers » (question Q7 de transversal_decisions.md, a trancher par l'utilisateur)
       texte: [
-        "Après le départ de la foreuse : on lave le plancher au boyau d'eau ; le plancher secondaire est retiré en premier, gardé tel quel : on le réutilise.",
-        "Plancher principal : une section de 16 × 16 à la fois ; ses planches (celles du fond en premier, clous et tire-fonds enlevés à mesure), puis ses 6 × 6. D'abord la section 2 (entrée), sur la pile 2 juste devant ; puis la section 1 (fond), sur la pile 1, à la place de la section 2.",
-        "Une pile par section de 16 × 16, les 6 × 6 dessus : pile 1 (section 1) : 24 planches 3 × 8 + 7 madriers 6 × 6 = 31 pièces ; pile 2 (section 2) : 24 planches 3 × 8 + 14 pièces 6 × 6 = 38 pièces ; total : 69 pièces de 16 pi, chacune sur son propre rack de transport (moins de distance à bras avec les madriers).",
-        "Structure de 6 × 6 d'une section : seulement quand toutes ses planches et tous ses tire-fonds sont enlevés ; sans jamais enjamber le bois. Grosses pièces à deux.",
+        "Après le départ de la foreuse : on lave le plancher au boyau d'eau. Le plancher secondaire est retiré en premier, gardé tel quel : on le réutilise.",
+        "Plancher principal : une section de 16 × 16 à la fois. D'abord ses planches, celles du fond en premier ; clous et tire-fonds enlevés à mesure. Puis ses 6 × 6. On commence par la section 2 (entrée), sur la pile 2 juste devant. Puis la section 1 (fond), sur la pile 1, à la place de la section 2.",
+        "Une pile par section, les 6 × 6 dessus. Pile 1 (section 1) : 24 planches 3 × 8 et 7 madriers 6 × 6. Pile 2 (section 2) : 24 planches 3 × 8 et 14 pièces 6 × 6. Chaque pile a son rack de transport : moins de distance à bras avec les madriers.",
+        "Structure de 6 × 6 d'une section : seulement quand toutes ses planches et tous ses tire-fonds sont enlevés. Ne jamais enjamber le bois. Grosses pièces à deux.",
         "Laver les madriers à l'eau.",
-        "Boue de forage sous le plancher : se placer dans la partie la plus solide et stable ; rester vigilant, les pieds solides au sol ; commencer au fond de la baie de forage ; faire glisser les pièces de bois les unes sur les autres pour les sortir.",
+        "Boue de forage sous le plancher : se placer dans la partie la plus solide et stable. Rester vigilant, les pieds solides au sol. Commencer au fond de la baie de forage. Faire glisser les pièces de bois les unes sur les autres pour les sortir.",
       ],
       detail: "Après le démantèlement : clôture orange et carte de ruban rouge (trou non arpenté et non cimenté, date de l'installation, nom du superviseur).",
       // correction b : vue d'ensemble visee au milieu du plancher, plus basse et plus proche (avec la fiche ouverte, r 3,0 envoyait la camera a 4 m de haut,
@@ -13328,14 +13328,14 @@
     // correction b : fenetres decalees de 2,6 s (etat de depart), consignes de la boue (r67-68) avec la structure, mots des panneaux de la video,
     // au plus 3 etiquettes a la fois ; etiquette « garde-corps et marches en dernier » retiree (hors procedure ; ordre de demonter())
     [["dem-secondaire", "1. Plancher secondaire retiré en premier : gardé tel quel, on le réutilise", [2.2, 0.95, 0.3], 600, 6000],
-     ["dem-planches", "2. Une section de 16 × 16 à la fois : d'abord la section 2 (entrée), ses planches (tire-fonds enlevés à mesure), puis ses 6 × 6, sur la pile 2 juste devant", [7.3, 0.6, -1.2], 6000, 16300],
-     ["dem-6x6", "3. Puis la section 1 (fond) : ses planches, puis ses 6 × 6, sur la pile 1, à la place de la section 2 ; ne jamais enjamber le bois", [2.4, 0.6, -1.2], 16300, 22000],
+     ["dem-planches", "2. Une section de 16 × 16 à la fois. D'abord la section 2 (entrée) : ses planches, tire-fonds enlevés à mesure, puis ses 6 × 6, sur la pile 2 juste devant", [7.3, 0.6, -1.2], 6000, 16300],
+     ["dem-6x6", "3. Puis la section 1 (fond) : ses planches, puis ses 6 × 6, sur la pile 1, à la place de la section 2. Ne jamais enjamber le bois", [2.4, 0.6, -1.2], 16300, 22000],
      ["dem-piles", "Une pile par section de 16 × 16", [9.8, 1.25, -1.3], 24500, 1e9],
      ["dem-pile1", "PILE 1 · section 1 · 31 pièces", [7.32, 0.95, -1.3], 24500, 1e9],
      ["dem-pile2", "PILE 2 · section 2 · 38 pièces", [12.30, 1.1, -1.3], 24500, 1e9],
      ["dem-boue", "Boue de forage sous le plancher : glissante", [6.4, 0.15, -1.05], 14000, 17000],
      ["dem-stable", "Se placer dans la partie la plus solide et stable ; rester vigilant, les pieds solides au sol", [8.4, 0.75, 1.3], 14000, 18000],
-     ["dem-glisser", "Commencer au fond de la baie de forage : faire glisser les pièces de bois les unes sur les autres pour les sortir", [3.0, 0.75, 1.4], 17000, 22000],
+     ["dem-glisser", "Commencer au fond de la baie de forage. Faire glisser les pièces de bois les unes sur les autres pour les sortir", [3.0, 0.75, 1.4], 17000, 22000],
      ["dem-deux", "Grosses pièces : toujours à deux", [5.5, 0.3, -1.2], 18000, 22000],
      // les 3 mentions de la carte, lisibles (contour noir des etiquettes)
      ["dem-cloture", "Clôture orange et carte de ruban rouge : trou non arpenté et non cimenté · date de l'installation · nom du superviseur", [0.8, 1.3, K.Z_CARTE], 22200, 1e9]
@@ -14558,7 +14558,7 @@
         var pt = new THREE.Mesh(new THREE.CircleGeometry(0.02, 20), peint); pt.position.copy(c); pt.lookAt(vise); pt.raycast = function () {}; pt.receiveShadow = true; g.add(pt);
         // v155 (utilisateur : « les fonds de trou bootleg doivent etre interactifs : on nomme ce que c est, le risque relie et la consigne : pas de forage a moins de 6 pouces, risque d explosion ») : une zone d information par marque (invite du jeu au survol ou au toucher)
         try { var za = new THREE.Object3D(); za.name = "Fond_de_trou_zone_v155"; za.position.copy(c); za.lookAt(vise); g.add(za); if (typeof I.zone === "function") I.zone({ o: za, prio: 2, marque: "fond de trou", b: new THREE.Box3(new THREE.Vector3(-0.17, -0.17, -0.06), new THREE.Vector3(0.17, 0.17, 0.1)),
-          actif: function () { return visible(g); }, texte: function () { return ["Fond de trou (bootleg) : il peut rester de l’explosif non sauté. Risque d’explosion : ne jamais forer à moins de 6 po (150 mm) d’un fond de trou, ni dedans, ni à moins de 1,5 m d’un raté (RSSM, art. 439). On le trouve et on le marque au front avant de commencer.", "Fond de trou (bootleg) : il peut rester de l’explosif non sauté. Risque d’explosion : ne jamais forer à moins de 6 po (150 mm) d’un fond de trou, ni dedans, ni à moins de 1,5 m d’un raté (RSSM, art. 439). On le trouve et on le marque au front avant de commencer."]; },
+          actif: function () { return visible(g); }, texte: function () { return ["Fond de trou (bootleg) : il peut rester de l’explosif non sauté. Risque d’explosion. Ne jamais forer dans un fond de trou, ni à moins de 6 po (150 mm). Ne jamais forer à moins de 1,5 m d’un raté (explosif qui n’a pas sauté) (RSSM, art. 439). On le trouve et on le marque au front avant de commencer.", "Fond de trou (bootleg) : il peut rester de l’explosif non sauté. Risque d’explosion. Ne jamais forer dans un fond de trou, ni à moins de 6 po (150 mm). Ne jamais forer à moins de 1,5 m d’un raté (explosif qui n’a pas sauté) (RSSM, art. 439). On le trouve et on le marque au front avant de commencer."]; },
           agit: function () { /* (version 179) utilisateur : « je nme veux pas de dooublons adapte le visuel au message » : la consigne complete est dans l'etiquette du marqueur, plus de bulle en bas */ } }); K.zonesFonds = (K.zonesFonds || 0) + 1; } catch (e) {}
         if (!premier) premier = c.clone(); });
       if (!premier) return false;
@@ -14923,7 +14923,7 @@
   // ont leur zone la-bas ; ici, les marques fluo du laser (Fond_de_trou_N, groupe Laser_outils_v19, chargees plus tard) recoivent la meme invite.
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
     var K = { ACTIF: true, faits: 0, essais: 0 }; I.fondsTrous = K; if (!K.ACTIF) return;
-    var TXT = "Fond de trou (bootleg) : il peut rester de l’explosif non sauté. Risque d’explosion : ne jamais forer à moins de 6 po (150 mm) d’un fond de trou, ni dedans, ni à moins de 1,5 m d’un raté (RSSM, art. 439). On le trouve et on le marque au front avant de commencer."   /* (version 179) consigne complete : un seul affichage, pas de bulle en double */, vus = [], n = 0;
+    var TXT = "Fond de trou (bootleg) : il peut rester de l’explosif non sauté. Risque d’explosion. Ne jamais forer dans un fond de trou, ni à moins de 6 po (150 mm). Ne jamais forer à moins de 1,5 m d’un raté (explosif qui n’a pas sauté) (RSSM, art. 439). On le trouve et on le marque au front avant de commencer."   /* (version 179) consigne complete : un seul affichage, pas de bulle en double */, vus = [], n = 0;
     function vu(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
     I.anime(function () { if (++n % 60 || K.essais > 600) return; K.essais++; try {
         scene.traverse(function (o) { if (!o.isMesh || !/^Fond_de_trou_\d+$/.test(o.name || "") || vus.indexOf(o) >= 0 || typeof I.zone !== "function") return; vus.push(o);
@@ -15390,7 +15390,7 @@
     // v199 (fiche d'inspection MA4657056, inter_fiche_inspection_v199.js) : aussi refuse tant que les verifications AVANT DEMARRAGE ne sont pas
     // toutes cochees, ou si un item rouge est non conforme (« arret des travaux et appel au superviseur »).
     function raison() { if (bloque()) return "carte"; var F = I.ficheInspection; return F && F.ACTIF && F.bloque ? F.bloque() : ""; }
-    var REFUS = { carte: ["Carte de travail : remplis-la et signe-la avant de démarrer le groupe", "Démarrage refusé : remplis d'abord la carte de travail, dans la pochette sur le power pack (question 16 : carte complétée avant utilisation)."],
+    var REFUS = { carte: ["Carte de travail : remplis-la et signe-la avant de démarrer le groupe", "Démarrage refusé : remplis et signe d'abord la carte de travail, dans la pochette sur le power pack (groupe hydraulique)."],
       avant: ["Fiche d'inspection : fais les vérifications avant démarrage", "Démarrage refusé : fais d'abord les vérifications avant démarrage de la fiche d'inspection, dans la 2e pochette sur le power pack."],
       rouge: ["Item rouge non conforme : arrêt des travaux", "Démarrage refusé : un item rouge de la fiche d'inspection est non conforme. Arrêt des travaux et appel au superviseur."] };
     var R = null;
@@ -17334,6 +17334,10 @@
     function horsJeu(sid, n) { return sid === "av" && (SANS.indexOf(n) >= 0 || (sansBouton() && SANS_DR.indexOf(n) >= 0)); }
     function restants(sid) { return parId[sid].L.filter(function (x) { return !K.t[cle(sid, x.n)] && !horsJeu(sid, x.n); }); }
     K.restants = restants; K.horsJeu = horsJeu;
+    // ronde 3 : mots du formulaire jamais expliques. Sens repris de la page (poignee d'homme mort, interverrouillage, pull corde, swivel) et du formulaire lui-meme
+    var MOTS = [["Power pack", "groupe hydraulique ; il envoie l’huile sous pression à la foreuse"], ["Foot clamp", "serre-tiges, au pied du mât"], ["Jaws", "mâchoires qui serrent les tiges"], ["Swivel", "tête d’injection d’eau, vissée au bout de la tige"],
+      ["Câble carottier", "câble qui remonte le tube carottier"], ["Flotte", "flotteur du réservoir d’eau"], ["Pop valve", "régulateur de pression de la pompe à eau"], ["Interlock", "interverrouillage ; porte ouverte, la rotation est coupée"],
+      ["Pull cord", "arrêt d’urgence à câble, le long du mât"], ["Deadman", "poignée d’homme mort, reliée à la console ; relâchée = arrêt"]];
     K.rouges = function () { return rougesX(); };
     // (ronde 3, VI-C11) item rouge a X : la suite ecrite sur la fiche est « arret des travaux et appel au superviseur ». Ce geste n'existait pas : la seule sortie
     // etait de changer le X pour ✔. Une fois l'appel dit, la fiche se signe avec son X ; les verifications apres demarrage tombent (le groupe reste arrete)
@@ -17399,7 +17403,7 @@
       "@media (max-width:480px){#fiche199 .f-feuille{padding:12px 10px 0}#fiche199 .f-tete,#fiche199 .f-l{grid-template-columns:26px 1fr 44px 30px}#fiche199 .f-ent{grid-template-columns:1fr}#fiche199 .f-pied{margin:12px -10px 0;padding:8px 10px 10px}#fiche199 .f-reste{flex-basis:100%}#fiche199 .f-signe{flex:1 1 auto}}@media (max-width:699px){#fiche199 .f-pied{background:#fbfaf5;border-top:1px solid #d9d6cb;z-index:1}#fiche199 .f-l{min-height:44px}#fiche199 .f-choix button{min-height:44px;min-width:64px}}",
       "#fiche199 .f-ronde{flex:none;border:0;background:transparent;color:#1f6fd0;font-weight:700;font-size:15px;padding:12px 8px;cursor:pointer;text-decoration:underline}",
       "#fiche199 .f-avise{flex:none;border:0;border-radius:999px;background:#d4202a;color:#fff;font-weight:700;font-size:15px;min-height:44px;padding:12px 18px;cursor:pointer}#fiche199 .f-avise[hidden]{display:none}",
-      "#fiche199 .f-vu{font-style:normal;font-size:11px;font-weight:600;color:#1f6fd0;white-space:nowrap}#fiche199 .f-nv{font-size:12px;color:#8a5a00}",   // v218 : item vu pendant la ronde d'entretien
+      "#fiche199 .f-vu{font-style:normal;font-size:11px;font-weight:600;color:#1f6fd0;white-space:nowrap}#fiche199 .f-nv{font-size:12px;color:#8a5a00}#fiche199 .f-mots{margin:0 0 10px;font-size:13px}#fiche199 .f-mots summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:#1f6fd0;cursor:pointer;text-decoration:underline}#fiche199 .f-mots ul{margin:0;padding:0 0 0 18px}#fiche199 .f-mots li{margin:0 0 4px}",   // v218 : item vu pendant la ronde d'entretien
       "@media (pointer:coarse){#fiche199 .f-l{min-height:42px}#fiche199 .f-l p{display:flex;align-items:center;flex-wrap:wrap;gap:0 4px}}",   // v255
       "html.fiche199 #hud88,html.fiche199 #hud88 *{visibility:hidden!important}"].join("\n");   /* v249 : idem */ document.head.appendChild(st);
 
@@ -17423,7 +17427,7 @@
         '<label><small>Heures : Début :</small><input type="text" data-c="debut" maxlength="10" value="' + esc(K.debut) + '"></label>' +
         '<label><small>Fin :</small><input type="text" data-c="fin" maxlength="10" value="' + esc(K.fin) + '"></label></div>' +
         '<p class="f-leg">LÉGENDE : Conforme = ✔<b>Non-conforme = X</b></p>' +
-        '<p class="f-note">Touche la case T : une fois ✔ conforme, deux fois X non conforme, trois fois pour l’effacer. T = Travailleur (toi) ; S = Superviseur, à remplir par ton superviseur.</p><p class="f-note"><b>Pas vérifiable ici</b> : dans le jeu, tu peux laisser la case vide. Sur le terrain, vérifie-le toujours.</p>' +
+        '<p class="f-note">Touche la case T : une fois ✔ conforme, deux fois X non conforme, trois fois pour l’effacer. T = Travailleur (toi) ; S = Superviseur, à remplir par ton superviseur.</p><p class="f-note"><b>Pas vérifiable ici</b> : dans le jeu, tu peux laisser la case vide. Sur le terrain, vérifie-le toujours.</p><details class="f-mots"' + (el.querySelector(".f-mots[open]") ? " open" : "") + "><summary>Mots de métier de la fiche</summary><ul>" + MOTS.map(function (m) { return "<li><b>" + m[0] + "</b> : " + m[1] + ".</li>"; }).join("") + "</ul></details>" +
         SEC.map(table).join("") +
         '<p class="f-regle' + (rougesX().length ? " on" : "") + '" data-r="regle">' + REGLE + "</p>" +
         '<div class="f-sig"><label><small><b>Signature de l’inspecteur :</b></small><div class="f-val">' + (K.signee ? esc(K.nom) : "") + '</div></label><label><small><b>Heure :</b></small><div class="f-val">' + esc(K.heure) + "</div></label>" +
@@ -17696,9 +17700,9 @@
       { t: "Équipement", L: [
         { id: "q1", p: 2, y: [364, 426], q: "Bouton d'arrêt d'urgence (Power Pack 600v )   (test)", r: 1, v: ["Groupe_hydraulique"], ref: [R56 + ", après démarrage 6 (item rouge) : « Vérifier fonctionnement des arrêts d'urgence »"] },
         { id: "q2", p: 2, y: [426, 488], q: "Bouton d'arrêt d'urgence (Table Contrôle-coupure hydraulique)   (test)", r: 1, ref: [R56 + ", après démarrage 6 (item rouge) : « Vérifier fonctionnement des arrêts d'urgence »"] },
-        { id: "q3", p: 2, y: [488, 550], q: "Pull corde ( bouton d'arrêt d'urgence à proximité de la foreuse) (test)", r: 1, v: ["Arret_urgence_cable_v185"], ref: [R56 + ", après démarrage 5 (item rouge) : « Essai de la pull cord et du bouton de réarmement »"] },
-        { id: "q4", p: 2, y: [550, 611], q: "Deadmen ( coupure hydraulique ) (test)", r: 1, v: ["Dead_man"], ref: [R56 + ", après démarrage 7 (item rouge) : « Fonctionnement de l'interlock de la porte et du deadman »"] },
-        { id: "q5", p: 2, y: [611, 673], q: "Interlock-porte  (coupure de la rotation) (test)", r: 1, v: ["Porte_1801020"], ref: [R56 + ", après démarrage 7 (item rouge) : « Fonctionnement de l'interlock de la porte et du deadman »"] },
+        { id: "q3", p: 2, y: [488, 550], q: "Pull corde ( bouton d'arrêt d'urgence à proximité de la foreuse) (test)", r: 1, v: ["Arret_urgence_cable_v185"], ref: ["Pull corde : arrêt d’urgence à câble, le long du mât", R56 + ", après démarrage 5 (item rouge) : « Essai de la pull cord et du bouton de réarmement »"] },
+        { id: "q4", p: 2, y: [550, 611], q: "Deadmen ( coupure hydraulique ) (test)", r: 1, v: ["Dead_man"], ref: ["Deadmen : poignée d’homme mort, reliée à la console ; relâchée = arrêt", R56 + ", après démarrage 7 (item rouge) : « Fonctionnement de l'interlock de la porte et du deadman »"] },
+        { id: "q5", p: 2, y: [611, 673], q: "Interlock-porte  (coupure de la rotation) (test)", r: 1, v: ["Porte_1801020"], ref: ["Interlock : interverrouillage ; porte ouverte, la rotation est coupée", R56 + ", après démarrage 7 (item rouge) : « Fonctionnement de l'interlock de la porte et du deadman »"] },
         { id: "q6", p: 2, y: [673, 735], q: "État général de l'unité de pompage (tub, pompe, etc.)", v: ["Piece_tubeEau"], ref: [R56 + ", avant démarrage 8, 9, 10 : huile de la pompe à eau, régulateur de pression (pop valve), flotte du réservoir ; après démarrage 8 : bruits de la pompe à eau"] },
         { id: "q7", p: 2, y: [735, 797], q: "Toutes les parties en rotation sont protégées par des gardes", v: ["Groupe_hydraulique"], ref: [R56 + ", avant démarrage 3 : « Garde sur powerpack en place »"] },
         { id: "q8", p: 2, y: [797, 858], abs: "Ces instruments ne sont pas montrés dans cette place de travail virtuelle.", q: "Reflex, Surveytech, Willy Waller etc... bien rangés", ref: [] },
@@ -17723,7 +17727,7 @@
       { id: "extincteur", item: "u3", cache: ["Poste_secours_18", "Poste_secours_24", "Poste_secours_25", "Poste_secours_26", "Poste_secours_27"], dit: "L’extincteur du poste de secours n’a ni manomètre (indicateur) ni étiquette d’inspection (dates).", pq: "Rien ne dit s’il est en état de servir.", faire: "Ne démarre pas : appelle le superviseur et fais mettre un extincteur en bon état." },
       { id: "trousse", item: "u5", cache: ["Poste_secours_4", "Poste_secours_5", "Poste_secours_6", "Poste_secours_7", "Poste_secours_8", "Poste_secours_9", "Poste_secours_10", "Poste_secours_11", "Poste_secours_12"], dit: "La trousse de premiers soins et les bouteilles lave-yeux manquent au poste de secours.", pq: "En cas de blessure ou d’éclaboussure dans les yeux, il les faut tout de suite.", faire: "Fais-les remettre au poste de secours avant de démarrer." },
       { id: "pullcord", item: "q3", cache: ["Arret_urgence_cable_v185"], dit: "L’arrêt d’urgence à câble (pull corde) le long du mât n’est pas installé. Item rouge : arrêt des travaux immédiat.", pq: "Sans lui, on ne peut pas arrêter la foreuse à partir du mât.", faire: "Arrête les travaux et appelle le superviseur." },
-      { id: "cloture", item: "q16", cache: ["Cloture_cage001"], dit: "Les panneaux de clôture de la cage, de chaque côté de la porte, ne sont pas en place : la cage est ouverte.", pq: "Par l’ouverture, quelqu’un peut s’approcher des pièces qui tournent.", faire: "Remets les panneaux avant de démarrer : aucune ouverture dans la clôture." }];
+      { id: "cloture", item: "q16", cache: ["Cloture_cage001"], dit: "Les panneaux de clôture, de chaque côté de la porte, ne sont pas en place. La cage est ouverte.", pq: "Par l’ouverture, quelqu’un peut s’approcher des pièces qui tournent.", faire: "Remets les panneaux avant de démarrer : aucune ouverture dans la clôture." }];
     K.ERREURS = ERREURS;
 
     // ---- grille de l'image (pixels de l'image recadree de 1930 de large ; page 1 : 2560 de haut, page 2 : 1660)
@@ -18087,7 +18091,7 @@
       h += '<div class="j-bs"><button type="button" class="j-suiv" data-j="rejoue">Rejouer (nouvelles erreurs)</button><button type="button" class="j-suiv gris" data-j="fiche">Voir le formulaire rempli</button></div><ul>';
       JEU.etapes.forEach(function (E) { var x = parId[E.id];
         h += '<li class="' + (E.ok ? "ok" : "ko") + '"><i>' + (E.ok ? "✓" : "✕") + "</i><div>" + esc(x.q) + "<small>" + esc(E.err ? E.err.dit : E.rep === "n" ? "Fausse alerte : conforme dans cette partie." : "Conforme.") + "</small></div><em>" + jSigne(E.pts) + "</em></li>"; });
-      h += "</ul><p style=\"margin:0 0 10px;font-size:12px;color:#b8c2cc\">Pointage du jeu (pas une norme) : conforme juste +5 ; erreur trouvée +20, item rouge +10 de plus ; erreur manquée −10, item rouge −20 ; fausse alerte −5.</p>";
+      h += "</ul><p style=\"margin:0 0 10px;font-size:12px;color:#b8c2cc\">Pointage du jeu (pas une norme). Conforme juste : +5. Erreur trouvée : +20, item rouge +10 de plus. Erreur manquée : −10, item rouge −20. Fausse alerte : −5.</p>";
       return h + "</div>"; }
     function jGain(p) { var s = document.createElement("span"); s.className = "j-gain " + (p > 0 ? "ok" : "ko"); s.textContent = jSigne(p); s.setAttribute("aria-hidden", "true"); je.appendChild(s); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 1400); }
     function jTic() { if (!JEU.on) return; if (!je.hidden) JEU.haut = je.getBoundingClientRect().top; if (JEU.dit || JEU.ici) return; var E = JEU.etapes[JEU.i]; if (!E) return; JEU.d = jDistance();
@@ -18543,7 +18547,7 @@
     var K = { ACTIF: true, ETAPE: 18, enMain: false, prises: 0, etat: "attente", erreurs: [], bilan: {},
       MAIN: [0.22, -0.27, -0.50], MAIN_DEBOUT: 0.08, BOITE: 0.045, RAYON_ECRAN: [30, 44], DECAL_ECRAN: 18,   /* v243 : l'epingle flotte 11 px plus haut (le graisseur allume reste visible sous sa pointe) ; le disque de clic couvre l'epingle ET le graisseur */   /* v233 : zone de clic de l'icone a l'ecran (px, souris / doigt), centre 12 px au-dessus du graisseur (epingle) */   // ecran debout (telephone) : le pistolet plus au centre, sinon hors champ
       // v189b, precise en v257 (utilisateur : pas de cadenassage ; la porte de la cage ouverte coupe la rotation seulement, comme l'item « Interlock-porte (coupure de la rotation) » du formulaire SSE)
-      MSG: "Graisseurs marqués en ambre. Ouvre la porte de la cage avant de graisser. Essuie le graisseur et le coupleur avant de brancher. Doigts loin du coupleur et du boyau : risque d'injection sous la peau ; si ça arrive, soins médicaux tout de suite, même sans douleur.",   /* v217 : essuyage et soins, Machinery Lubrication (Alemite) et alerte 469 du Queensland, 30 janv. 2026 */
+      MSG: "Graisseurs marqués en ambre. Ouvre la porte de la cage avant de graisser. Essuie le graisseur et le coupleur avant de brancher. Doigts loin du coupleur et du boyau : risque d'injection sous la peau. Si ça arrive : soins médicaux tout de suite, même sans douleur.",   /* v217 : essuyage et soins, Machinery Lubrication (Alemite) et alerte 469 du Queensland, 30 janv. 2026 */
       // [id, nom court, os, [positions dans le repere de la foreuse P010], consigne (coups, trop peu, trop), source]
       // consigne commune (guides de graissage d'equipement lourd : Vermeer, Conequip, AMSOIL, FieldFix, IsoHiTech ; aucun chiffre propre a la STM)
       G: "Pompe lentement jusqu'à voir la graisse propre sortir (1 à 5 coups selon les guides) ; arrête si ça résiste.",
@@ -21009,7 +21013,7 @@
     var FICHES = {
       0: { texte: [
           "Lieux inspectés par le superviseur avant d'amener l'équipement : sol plat, sans débris.",
-          "Front lavé à l'eau et examiné ; fonds de trous marqués d'un cercle de couleur ou d'un bâton (RSSM, art. 437 et 438).",
+          "Front (mur du fond) lavé à l'eau et examiné. Fonds de trous marqués d'un cercle de couleur ou d'un bâton (RSSM, art. 437 et 438) : il peut y rester de l'explosif.",
           "À l'entrée : barricade avec ruban jaune. Premiers soins (2 lave-yeux) et extincteur : sur place, au poste de secours.",
           "Grosses pièces de bois : toujours à deux.",
           // v213 (revue securite, 2026-11-27) : deux consignes du reglement des mines, lues sur LegisQuebec (RSSM, S-2.1, r. 14, a jour au 1er juillet 2026)
@@ -21019,34 +21023,35 @@
       // b : « puces » remplace seulement la puce de ce rang (les autres restent celles de la page)
       1: { puces: { 3: "Dimensions : 16 × 32 pi, construction droite sur toute la longueur." } },
       3: { puces: { 1: "Partir du point haut : pas plus haut qu'il faut, moins de blocage, moins de bois à forcer." },
-        detail: "Selon le plan et devis (azimut), sauf avis contraire du superviseur." },
-      5: { puces: { 3: "Au bout de la section 1 (futur centre) : le blocage de jonction porte aussi la section 2 ; 2 sections égales." } },
+        detail: "Selon le plan et devis (azimut : direction du trou), sauf avis contraire du superviseur." },
+      5: { puces: { 3: "Au bout de la section 1 (futur centre) : le blocage de jonction porte aussi la section 2 ; 2 sections égales." },
+        detail: "Blocage : bout de bois entre le sol et le madrier. Coin : bois en pointe ; on l'enfonce pour ajuster la hauteur." },
       10: { puces: { 1: "Quand la hauteur le permet : soutiens en 6 × 6 de 16 pi, dans le sens contraire des madriers." } },
-      11: { puces: { 0: "Madriers de la section 2 sur les soutiens, dans le prolongement de la section 1, environ 32 po centre, coins pour égaliser.",
+      11: { puces: { 0: "Madriers de la section 2 sur les soutiens, dans le prolongement de la section 1. Environ 32 po centre, coins pour égaliser.",
           3: "Dans un creux : une cage en 3 × 8 ou 6 × 6, bouts de 24 à 36 po croisés." },
         detail: "Jamais de morceaux de bois empilés l'un sur l'autre : un blocage avec ses coins, ou une cage croisée." },
       12: { texte: [
-          "Couvrir du bout du plancher vers le centre avec les 3 × 8, sans serrer : on marche dessus pour placer les planches.",
+          "Couvrir du bout du plancher vers le centre avec les 3 × 8, sans serrer. On marche dessus pour placer les planches.",
           "Rendu au centre : replacer chaque planche, en repartant de la section 1 vers le bout.",
           "En chemin, refaire l'étape 7 pour resserrer : planche vissée le temps du serrage, coins, planche devant les coins vissée.",
           "Visser les planches du centre et celle du bout."] },
       14: { texte: [
           "Plancher de plus de 12 po : des marches.",
-          "Giron de 16 po au moins (deux 3 × 8), largeur 36 à 60 po, hauteur 12 po au plus.",
+          "Giron (dessus de la marche, où l'on pose le pied) : 16 po au moins, deux 3 × 8. Largeur : 36 à 60 po. Hauteur : 12 po au plus.",
           "Mesurer depuis le dessus du plancher : une marche tous les 9 po.",
-          "De bas en haut, sur 2 appuis (les côtés) : 3 × 8 à plat au sol, de niveau ; un bout de 6 × 6 par appui, jamais de bois empilé ; dessus, deux planches de 3 × 8."] },
+          "De bas en haut, sur 2 appuis (les côtés). Au sol : 3 × 8 à plat, de niveau. Puis un bout de 6 × 6 par appui, jamais de bois empilé. Dessus : deux planches de 3 × 8."] },
       // correction (telephone couche 844 x 390) : fiche 17 resserree ; b : seulement si le grillage (chantier grillage17) est dans la page, sinon le texte d'avant
       17: { si: grillageLa, titre: "Grillage au bas du mur", texte: [
-          "Ouverture de 12 po ou moins entre le plancher et le mur, où le pied peut passer : grillage de 24 po de haut fixé au bas du mur.",
+          "Ouverture de 12 po ou moins entre le plancher et le mur : si le pied peut y passer, fixer un grillage. Il a 24 po de haut, au bas du mur.",
           "Plus de 12 po : garde-corps, comme au bout du plancher."] },
       18: { texte: [
-          "Collé à la foreuse (moins de 3 po), derrière la tête de forage : on y ajoute les tiges et on sort le tube carottier.",
-          "Planche côté tour : une ou deux coupes autour de la tour, juste assez pour s’approcher à 3 po ou moins ; le pied ne glisse pas dessous.",   // v152-v153 (utilisateur)
-          "Ici, trou descendant à 30° : plancher de 9 po, assez long pour deux ; tiges à la hauteur de la hanche ou plus haut, jamais plus bas.",
+          "Collé à la foreuse (moins de 3 po), derrière la tête de forage. On y ajoute les tiges et on y sort le tube carottier (tube qui contient la carotte de roche).",
+          "Planche côté tour : une ou deux coupes autour de la tour, juste assez pour s’approcher à 3 po ou moins. Le pied ne glisse pas dessous.",   // v152-v153 (utilisateur)
+          "Ici, trou descendant à 30° : plancher de 9 po, assez long pour deux. Tiges à la hauteur de la hanche ou plus haut, jamais plus bas.",
           "Une marche : plancher standard d'au moins 32 × 72 po, 9 po de haut. Côté poulies : une marche, jamais de garde-corps.",
-          "Deux marches : dessous, un plancher 16 po plus long et plus large, le standard par-dessus ; au bout sans marche, garde-corps avec coup de pied.",
-          "Planches vissées aux 2 bouts ; aucun bois ne dépasse ; 6 po entre le bout des planches et le 6 × 6 : on le dépose sans se coincer les doigts."],
-        detail: "Forage à l'horizontale : pas de plancher secondaire. Une seule marche : on enlève le plancher du dessous. À chaque changement d'angle : ajuster. Pas de bois plané." } };
+          "Deux marches : dessous, un plancher 16 po plus long et plus large ; le standard par-dessus. Au bout sans marche : garde-corps avec coup de pied.",
+          "Planches vissées aux 2 bouts ; aucun bois ne dépasse. 6 po entre le bout des planches et le 6 × 6 : on le dépose sans se coincer les doigts."],
+        detail: "Forage à l'horizontale : pas de plancher secondaire. Une seule marche : on enlève le plancher du dessous. À chaque changement d'angle : ajuster. Pas de bois plané (raboté)." } };
     TN.FICHES = FICHES; TN.sautees = [];
     // espaces insecables entre un nombre et son unite (« 3 po », « 6 × 6 ») : au telephone, « 3 » et « po » ne se separent plus d'une ligne a l'autre
     // (seulement dans les textes de ce module ; ceux des autres fiches et des autres chantiers ne sont pas touches)
@@ -21177,7 +21182,7 @@
         "Grosses pièces de bois : toujours à deux.",
         // (ronde 3) les deux regles de l'affiche « IMPORTANT » de la porte de la cage (inter_affiche_porte.js)
         "Interverrouillage de la porte défectueux : foreuse interdite. À moins de 1,5 m d’elle : seulement en mode « handling »."].map(insec),
-      detail: "Autres planchers (p. 19) : 10 × 8 pi de 0 à 49 m, sans changement de bit ; 10 × 16 pi avec support à tiges de 49 à 499 m. Procédure PRO-DD-ST-003 · Modèle 3D : reconstitution d'après la procédure",
+      detail: "Autres planchers (p. 19). Trou de 0 à 49 m, sans changement de bit : 10 × 8 pi. Trou de 49 à 499 m, avec support à tiges : 10 × 16 pi. Procédure PRO-DD-ST-003 · Modèle 3D : reconstitution d'après la procédure",
       // correction : r 5 envoyait la camera a l'entree (16 m, derriere la barricade) ; b : r 3,2 la posait encore a 33 cm du ruban (x 13,7) :
       // cible 5,6 et r 2,3 = au-dessus du bout du plancher, devant la barricade (x 14,05)
       cam: { tgt: [5.6, 0.3, 0], dir: [0.82, 0.50, 0.28], r: 2.3 },
@@ -21790,7 +21795,7 @@
       ECRAN: { id: "variante8", apres: 11, ordre: 1, titre: "Variante : 6 × 6 de 8 pi", etiquette: "Variante",
         texte: ["Deux 6 × 6 de 8 pi bout à bout par ligne, parfaitement de niveau.", "Joint toujours sur un blocage ou un soutien.",
           "Jonction des deux sections doublée : un 6 × 6 sous chaque section.",
-          "Aux joints des 8 pi : un 3 × 6 de 24 po seulement sur les madriers de rive et celui du milieu.",
+          "Aux joints des 8 pi : un bout de 3 × 6 de 24 po. Seulement sur les madriers de rive (les bords) et celui du milieu.",
           "Au serrage (étape 7), la planche temporaire se visse seulement dans ces 3 madriers."],
         detail: "Variante courante sur le chantier · les deux sections en 8 pi, soutiens compris · même cadrage 16 × 16 pi, 32 po centre",
         cam: CAM.ensemble },
@@ -22435,7 +22440,7 @@
     function lacheTouches() { ["KeyW", "KeyA", "KeyS", "KeyD", "KeyZ", "KeyQ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight", "Space"].forEach(function (c) { try { window.dispatchEvent(new KeyboardEvent("keyup", { code: c })); } catch (e) {} }); }
     function ouvre() { if (K.ouvert) return; lacheTouches(); K.bilan.ouvertures++;
       if (!K.CADRE) { K.bilan.onglet = (K.bilan.onglet || 0) + 1; var w = null; try { w = window.open(K.URL, "_blank", "noopener"); } catch (e) {}
-        I.message("L’app des procédures s’ouvre dans un nouvel onglet : ici, la page qui contient le jeu ne laisse pas la tablette l’afficher. Sur le site du jeu, elle s’ouvre dans la tablette, même hors ligne.", 7000); return; }
+        I.message("L’app des procédures s’ouvre dans un nouvel onglet. Ici, la tablette du jeu ne peut pas l’afficher. Sur le site du jeu, elle s’ouvre dans la tablette, même hors ligne.", 7000); return; }
       K.ouvert = true; el.hidden = false; document.documentElement.classList.add("tab226"); charge();
       try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
       try { if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: "hide" }).catch(function () {}); } catch (e) {} }
@@ -23913,8 +23918,8 @@
     { titre: "Se déplacer",
       img: souris ? '<div class="pm-clavier"><div>' + kbd("W", "pm-a1") + '</div><div>' + kbd("A", "pm-a4") + kbd("S", "pm-a3") + kbd("D", "pm-a2") + '</div></div><span class="pm-ou">ou</span><div class="pm-clavier"><div>' + kbd("↑", "pm-a1") + '</div><div>' + kbd("←", "pm-a4") + kbd("↓", "pm-a3") + kbd("→", "pm-a2") + "</div></div>"
                   : SVG_TABLETTE(true),
-      texte: souris ? "Marche avec les touches <b>W A S D</b> (ou <b>Z Q S D</b> sur un clavier français) ou avec les <b>flèches</b> : avancer, reculer et faire un pas de côté."
-                    : "Pose le pouce sur la <b>moitié gauche</b> de l'écran et glisse-le : un petit manche apparaît et te fait marcher dans cette direction.",
+      texte: souris ? "Marche avec les touches <b>W A S D</b> ou avec les <b>flèches</b> : avancer, reculer, faire un pas de côté. Clavier français : <b>Z Q S D</b>."
+                    : "Pose le pouce sur la <b>moitié gauche</b> de l'écran et glisse-le. Un petit manche apparaît et te fait marcher dans cette direction.",
       astuce: souris ? "Garde " + kbd("Maj", "pm-large") + " enfoncée pour marcher plus vite." : "Plus tu éloignes le pouce du centre, plus tu marches vite." },
     { titre: "Regarder autour",
       img: souris ? SVG_SOURIS : SVG_TABLETTE(false),
@@ -23923,13 +23928,13 @@
       astuce: "Perdu? Le menu <b>☰</b>, « Retour au départ », te ramène au point de départ." },   // v215 : la pastille Départ est passée dans le menu ☰ (v212)
     { titre: "Agir sur l'équipement",
       img: SVG_CADRE,
-      texte: souris ? "Pointe un équipement avec la souris : il s'illumine et une <b>invite</b> dit ce que tu peux faire. <b>Clique</b> pour agir : ouvrir le coffre ou la porte de la cage, prendre un outil, examiner une pièce."
-                    : "Place un équipement <b>au centre de l'écran</b>, sous le viseur : il s'illumine et une <b>invite</b> dit ce que tu peux faire. <b>Touche l'invite</b> pour agir : ouvrir le coffre ou la porte de la cage, prendre un outil, examiner une pièce.",
+      texte: souris ? "Pointe un équipement avec la souris. Il s'illumine et une <b>invite</b> (petit message) dit ce que tu peux faire. <b>Clique</b> pour agir : ouvrir le coffre ou la porte de la cage, prendre un outil, examiner une pièce."
+                    : "Place un équipement <b>au centre de l'écran</b>, sous le viseur. Il s'illumine et une <b>invite</b> (petit message) dit ce que tu peux faire. <b>Touche l'invite</b> pour agir : ouvrir le coffre ou la porte de la cage, prendre un outil, examiner une pièce.",
       astuce: souris ? "Pendant l'examen d'une pièce : molette ou boutons <b>+</b> et <b>−</b> pour zoomer, <b>Fermer</b> pour la reposer."
                      : "Pendant l'examen d'une pièce : boutons <b>+</b> et <b>−</b> pour zoomer, <b>Fermer</b> pour la reposer." },
     { titre: "Les boutons de l'écran", boutons: true,
       img: function () { return listeBoutons(); },
-      texte: "En haut à droite, les pastilles des commandes : leur nom paraît dans une bulle quand tu les survoles ou que tu appuies longtemps dessus. En bas, la <b>fiche de l'étape</b> donne les consignes, avec Précédente et Suivante.",
+      texte: "En haut à droite, les boutons ronds des commandes. Passe la souris dessus, ou appuie longtemps, pour lire leur nom. En bas, la <b>fiche de l'étape</b> donne les consignes, avec Précédente et Suivante.",
       astuce: "Pour revoir cette aide : menu <b>☰</b>, « Première page », puis « Revoir la prise en main ». Bonne visite!" }];   // v215 : le bouton est sur la première page
   // les pastilles du coin, lues sur la page au moment d'ouvrir (elles changent selon le mode) : pictogramme, mot court et a quoi elles servent
   var USAGE = { deplacer: "Bouger et tourner l'équipement sur le plancher.", termine: "Terminer le déplacement de l'équipement.", joue: "Voir un travailleur soulever et porter une charge.",
@@ -24377,7 +24382,7 @@
     var nR = b.reste.length, sous = b.vide ? "Aucune tâche évaluée" : (!b.erreurs ? (b.infos.length ? "Des erreurs à revoir" : nR ? "Aucune erreur" : "Partie sans erreur") : b.erreurs + (b.erreurs > 1 ? " erreurs" : " erreur") + (b.dangers ? " · " + b.dangers + " danger" + (b.dangers > 1 ? "s" : "") : "")) + (nR ? " · " + nR + (nR > 1 ? " tâches à faire" : " tâche à faire") : "");
     h += '<div class="bl-boite"><div class="bl-tete"><div class="bl-score ' + cls + '"><b>' + (b.vide ? "—" : b.points) + '</b><small>/ 100</small></div>' +
       '<div><div class="bl-kick">Fin de partie</div><h2 id="bl-h214">Bilan sécurité</h2><div class="bl-sous">' + sous + '</div></div></div><div class="bl-corps">';
-    if (b.vide) h += '<div class="bl-rien">Remplis la carte de travail, fais l\'inspection de la foreuse, démarre le groupe ou graisse la foreuse : chaque geste compte au bilan.</div>';
+    if (b.vide) h += '<div class="bl-rien">Remplis la carte de travail, fais l\'inspection, démarre le groupe ou graisse la foreuse. Chaque geste compte au bilan.</div>';
     if (!b.vide || b.infos.length || b.bien.length) {
       h += '<h3>À corriger</h3>';
       if (!b.groupes.length && !b.infos.length) h += '<div class="bl-rien">' + (nR ? "Aucune erreur jusqu'ici." : "Aucune erreur. Beau travail sécuritaire.") + '</div>';
