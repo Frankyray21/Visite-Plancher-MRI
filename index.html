@@ -24145,8 +24145,8 @@
   var vu = null;
   function cale() { var tel = window.innerWidth <= (window.innerHeight <= 500 ? 640 : 560), t = "";
     if (tel && !el.hidden) { var hd = document.getElementById("haut-droit"), b = hd && hd.getBoundingClientRect(); if (b && b.height) t = Math.round(b.bottom + 6) + "px"; }
-    if (el.style.top !== t) el.style.top = t;
-    if (vu !== el.hidden) { vu = el.hidden; var T = window.__texte96; if (T && T.place) setTimeout(T.place, 0); } }
+    var bouge = el.style.top !== t; if (bouge) el.style.top = t;   // la bande descend apres une rotation : la fiche se remesure sous elle
+    if (bouge || vu !== el.hidden) { vu = el.hidden; var T = window.__texte96; if (T && T.place) setTimeout(T.place, 0); } }
   (function boucle() { maj(); cale(); setTimeout(boucle, 200); })();
 })();
 </script>
