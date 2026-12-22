@@ -17196,7 +17196,7 @@
         .catch(function (e) { K.chargement = false; K.erreur = String(e && e.message || e); var a = el.querySelector(".c-attente"); if (a) a.textContent = "Carte introuvable (" + K.erreur + ")."; }); }
     K.FICHIER = "carte_p02.txt";
     function majPied() { var r = el.querySelector('[data-r="reste"]'), b = el.querySelector('[data-a="signe"]'); if (!r || !b) return; var m = manque(), t = el.querySelector(".c-tard");
-      if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + "." + esc(suite()) + "</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
+      if (K.remplie) { r.innerHTML = '<span class="c-sceau">Carte signée à ' + esc(K.heure) + ".</span>" + esc(suite()); b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
       r.textContent = m.length ? "Il reste " + m.length + (m.length > 1 ? " cases à remplir" : " case à remplir") + " (" + m[0].mot + (m.length > 1 ? ", …" : "") + "). Une croix dans une case ombrée se planifie dans la section «\u00a0Planification\u00a0»." : "Tout est rempli : signe la carte.";
       b.textContent = "Signer la carte"; b.classList.toggle("ok", !m.length); if (t) t.hidden = false; }
     // ce qui vient apres la signature, selon ce que le bouton vert accepte vraiment : il refuse aussi tant que les verifications avant demarrage de la fiche
