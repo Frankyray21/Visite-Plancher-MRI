@@ -17427,6 +17427,7 @@
     function marche() { return !!I.partage.groupeMarche || (sansBouton() && !K.bloque()); }
     // pourquoi le groupe ne peut pas demarrer : "" (il peut), "avant" (verifications avant demarrage incompletes) ou "rouge" (item rouge non conforme)
     K.bloque = function () { if (rougesX().length) return "rouge"; if (restants("av").length) return "avant"; return ""; };
+    K.attendGroupe = function () { return !K.bloque() && !marche() && restants("ap").length > 0; };   // avant demarrage fait : la suite se remplit groupe en marche (« Tes taches »)
     function manque() { var m = [];
       if (!K.nom.trim()) m.push({ id: "nom", mot: "nom" }); if (!K.foreuse.trim()) m.push({ id: "foreuse", mot: "no de la foreuse" }); if (!K.quart) m.push({ id: "quart", mot: "quart de travail" });
       (K.avise && rougesX().length ? ["av"] : ["av", "ap"]).forEach(function (sid) { restants(sid).forEach(function (x) { m.push({ id: sid + x.n, mot: parId[sid].titre.toLowerCase().replace("vérifications ", "") + " " + x.n }); }); });
@@ -19058,7 +19059,7 @@
     // (ronde 3, VI-C11) X rouge : le geste qui suit est l'appel au superviseur, ici ou plus tard au bas de la fiche
     function appel(b) { qz.innerHTML = '<p class="q-n">' + esc(b.nom) + ' · item rouge non conforme</p><p class="q-t">Arrêt des travaux : appelle ton superviseur.</p><div><button type="button" data-v="s">Superviseur appelé</button><button type="button" class="p" data-v="p">Plus tard</button></div>'; tQ = performance.now(); dessine(); }
     function fini(a) { var n = cocheFiche(a); if (a.items.some(function (k) { return item(k).r && F.t["av" + k] === "x"; })) return;   // le message d'arret des travaux reste
-      I.message(a.nom + " vu : " + (a.items.length > 1 ? "items " : "item ") + a.items.join(", ") + (a.items.length > 1 ? (n ? " cochés ✔" : " déjà remplis") : (n ? " coché ✔" : " déjà rempli")) + " sur la fiche.", 4000); }
+      I.message(a.nom + " vu : " + (a.items.length > 1 ? "items " : "item ") + a.items.join(", ") + (a.items.length > 1 ? (n ? " cochés ✔" : " déjà remplis") : (n ? " coché ✔" : " déjà rempli")) + " sur la fiche." + (finie() ? " " + finie() : ""), finie() ? 6500 : 4000); }
 
     // ---- suivi (« objectifs ») sous les pastilles du coin haut droit
     var st = document.createElement("style"); st.textContent = [
@@ -19092,18 +19093,22 @@
       "@media (max-width:699px){#ronde213{width:min(240px,calc(100vw - 24px));font-size:12px}#ronde213.replie{width:auto}#ronde213 .r-long{display:none}#ronde213 ul{max-height:min(42vh,calc(100vh - var(--y,96px) - 150px))}#ronde213 .r-x{position:relative}#ronde213 .r-x::before{content:'';position:absolute;inset:-9px}}"].join("\n"); document.head.appendChild(st);
     var el = document.createElement("div"); el.id = "ronde213"; el.hidden = true; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Ronde d'entretien");
     var ICO_T = '<svg viewBox="0 0 24 30" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="22.6" rx="3" fill="#2f74d0" stroke="#fff" stroke-width="1.6"/><path d="M8.6 3.2h6.8v3.2H8.6z" fill="#fff"/><path d="M7.4 14.6l3 3 6.2-6.4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    function compte() { var n = 0; ARRETS.forEach(function (a) { if (fait(a)) n++; }); return n; }
+    // VI-B10 : meme nombre d'arrets que « Tes taches » et le bilan. « Graisseurs de la foreuse » se fait au pistolet : sa ligne reste dans la liste, mais elle ne compte pas
+    // (la ronde affichait 0/10, finissait a 9/10 et ne se disait jamais finie)
+    function aVoir() { return ARRETS.filter(function (a) { return !a.auto; }); }
+    function compte() { return aVoir().filter(fait).length; }
     K.compte = compte;
+    function finie() { var g = nGraisse(); return compte() < aVoir().length ? "" : g[0] < g[1] ? "Ronde complète. Reste le graissage, au pistolet." : "Ronde complète : finis et signe la fiche."; }
     // v221 (pointage de fin de partie, inter_pointage_v216.js) : items de la fiche cochés ✔ dont l'arret de la ronde n'a pas ete vu
     K.nonVus = function () { var l = []; ARRETS.forEach(function (a) { if (a.auto || fait(a)) return; a.items.forEach(function (k) { if (F.t["av" + k] === "c") l.push(k); }); }); return l.sort(function (x, y) { return x - y; }); };
     var dernier = "";
-    function dessine() { if (!K.actif) return; var n = compte(), N = ARRETS.length, g = nGraisse();
+    function dessine() { if (!K.actif) return; var n = compte(), N = aVoir().length, g = nGraisse(), fin = finie();
       var h = '<button type="button" class="r-tete" data-a="plie" aria-expanded="' + !K.replie + '">' + ICO_T + "<b>Ronde<span class=\"r-long\"> d'entretien</span></b><em>" + n + "/" + N + '</em><span class="r-x" data-a="ferme" role="button" aria-label="Fermer la ronde">×</span></button>' +
         '<div class="r-barre"><i style="width:' + Math.round(100 * n / N) + '%"></i></div><ul>' +
         ARRETS.map(function (a) { var ok = fait(a), part = !ok && !a.auto && a.rep.some(function (r, i) { return K.vus[a.id + i]; });
           var nums = a.items.map(function (k) { return item(k).r ? '<span class="r">' + k + "</span>" : k; }).join(", ");
-          return '<li class="' + (ok ? "ok" : part ? "part" : "") + '"><span class="c"></span><span><span class="t">' + esc(a.nom) + (a.auto && g[1] ? " (" + g[0] + "/" + g[1] + ")" : "") + '</span><br><span class="n">Fiche ' + (a.items.length > 1 ? "items " : "item ") + nums + "</span></span></li>"; }).join("") +
-        (n === N ? '<li class="r-fin">Ronde complète : finis et signe la fiche.</li>' : "") + "</ul>";
+          return '<li class="' + (ok ? "ok" : part ? "part" : "") + '"><span class="c"></span><span><span class="t">' + esc(a.nom) + (a.auto && g[1] ? " (" + g[0] + "/" + g[1] + ")" : "") + '</span><br><span class="n">Fiche ' + (a.items.length > 1 ? "items " : "item ") + nums + (a.auto ? " · tâche à part, au pistolet" : "") + "</span></span></li>"; }).join("") +
+        (fin ? '<li class="r-fin">' + fin + "</li>" : "") + "</ul>";
       if (h !== dernier) { el.innerHTML = h; dernier = h; } el.classList.toggle("replie", K.replie); }
     ["pointerdown", "pointerup", "touchstart", "touchend", "wheel", "click", "dblclick", "contextmenu"].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "click" && t !== "contextmenu" }); });
     el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-a]") : null; if (!t) return;
@@ -30423,12 +30428,15 @@ REAL.zone("perf", function (Z) {
   // ---- ce qui reste a faire : [cle, titre, detail, bouton]
   // arrets de la ronde vus, sur combien. L'arret « Graisseurs de la foreuse » se coche au graissage : il est deja compte a la tache « Graissage » (ronde 3, VI-C17 : -10 deux fois)
   function arrets(R) { var L = R.ARRETS.filter(function (a) { return !a.auto; }); return [L.filter(function (a) { return R.fait(a.id); }).length, L.length]; }
-  K.reste = function () { var i = I() || {}, C = i.carteRemplir, F = i.ficheInspection, R = i.ronde, S = i.inspectionSSE, L = [], g = {}, n = 0, t = 0, v = Object.keys(K.vues).length;
-    if (C && C.ACTIF && !C.remplie) L.push(["carte", "Carte de travail", "Pas encore signée", "Remplir"]);
-    if (F && F.ACTIF && !F.signee) L.push(["fiche", "Fiche d'inspection", F.rouges && F.rouges().length ? (F.avise ? "Superviseur appelé : finis-la et signe-la" : "Item rouge non conforme : appelle ton superviseur") : "Pas encore signée", "Remplir"]);
+  // VI-C18 : dans l'ordre qui marche. La ronde coche la fiche et pose ses questions d'items rouges, le graissage est l'item 16, et la question 16 de la carte demande une fiche
+  // remplie avant demarrage. La fiche passe apres la carte quand la suite attend le groupe en marche : le bouton vert demande la carte signee.
+  K.reste = function () { var i = I() || {}, C = i.carteRemplir, F = i.ficheInspection, R = i.ronde, S = i.inspectionSSE, L = [], g = {}, n = 0, t = 0, v = Object.keys(K.vues).length, carte = C && C.ACTIF && !C.remplie, attend = F && F.attendGroupe && F.attendGroupe();
     var a = R && R.ACTIF && R.ARRETS ? arrets(R) : [0, 0]; if (a[0] < a[1]) L.push(["ronde", "Ronde d'entretien", a[0] + (a[0] > 1 ? " arrêts vus" : " arrêt vu") + " sur " + a[1], "Faire la ronde"]);
     (i.zones || []).forEach(function (z) { if (/^graissage .* fixe$/.test(z.marque || "")) g[z.marque] = g[z.marque] !== false && !!z.o.userData.fait; }); for (var k in g) { t++; if (g[k]) n++; }
     if (t && n < t) L.push(["graisse", "Graissage", n + (n > 1 ? " points graissés" : " point graissé") + " sur " + t, "Prendre le pistolet"]);
+    if (carte) L.push(["carte", "Carte de travail", "Pas encore signée", "Remplir"]);
+    if (F && F.ACTIF && !F.signee) L.splice(L.length - (carte && !attend ? 1 : 0), 0, ["fiche", "Fiche d'inspection", F.rouges && F.rouges().length ? (F.avise ? "Superviseur appelé : finis-la et signe-la" : "Item rouge non conforme : appelle ton superviseur") :
+      attend ? "Avant démarrage : fait. La suite se remplit groupe en marche." : "Pas encore signée." + (R && R.ACTIF ? " La ronde la remplit en partie." : ""), "Remplir"]);
     if (S && S.ACTIF && S.jeu && S.jeu.ACTIF && !S.jeu.dernier) L.push(["jeu", "Jeu « Trouve les erreurs »", "Pas encore joué", "Jouer"]);
     if (v < 19) L.push(["etapes", "Étapes du plancher", v ? v + (v > 1 ? " étapes vues" : " étape vue") + " sur 19" : "Pas encore vues", "Construire"]); return L; };
   // mene a la tache ; la place de travail prete se monte d'abord s'il le faut (carte et fiche s'ouvrent de partout)

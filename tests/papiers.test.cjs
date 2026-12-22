@@ -127,6 +127,17 @@ test('première page : dit ce qu’on va apprendre et l’ordre conseillé ; « 
   const P = pointage({ ACTIF: true, zones: [], carteRemplir: { ACTIF: true, remplie: false }, ficheInspection: { ACTIF: true, signee: false }, ronde: { ACTIF: true, ARRETS: [{ id: 'a' }], compte: () => 0, fait: () => false } }, null);
   P.taches(); const h = P.fenetre().innerHTML; assert.equal(P.fenetre().hidden, false); for (const mot of ['Carte de travail', 'Fiche d&#39;inspection|Fiche d\'inspection', 'Ronde d', 'Étapes du plancher', 'Explorer librement']) assert.match(h, new RegExp(mot)); });
 
+for (const type of ['stm', 'dr']) test(`« Tes tâches », faites dans l’ordre affiché : la ronde pose ses questions, la fiche se finit, la question 16 accepte « Oui » ; un seul nombre d’arrêts (${type})`, () => {
+  const { M, C, F, remplit, manque } = carte(type), stm = type === 'stm'; poseRonde(M, type); M.joue('inter_ronde_entretien_v218.js'); M.choisit(); const zone = { marque: 'graissage A fixe', o: { userData: {} } }; if (stm) M.zones.push(zone);
+  const R = M.window.__ronde, P = pointage(M.I, null), liste = () => P.reste().map((r) => r[0]).filter((k) => k !== 'etapes'), panneau = () => M.crees.find((e) => e.id === 'ronde213').innerHTML, question = () => M.crees.find((e) => e.id === 'ronde-q');
+  assert.deepEqual(liste(), stm ? ['ronde', 'graisse', 'fiche', 'carte'] : ['ronde', 'fiche', 'carte']); assert.match(P.reste()[stm ? 2 : 1][2], /ronde la remplit/); const N = stm ? 9 : 8;
+  assert.equal(P.reste()[0][2], `0 arrêt vu sur ${N}`); R.demarre(); assert.ok(panneau().includes(`<em>0/${N}</em>`), 'la ronde ne compte pas les mêmes arrêts que la liste');
+  M.zones.filter((z) => /^ronde /.test(z.marque) && z.actif()).forEach((z) => z.agit()); let q = 0; while (question() && !question().hidden && q < 9) { envoie(question(), 'click', cible({ 'data-v': 'c' })); q++; } assert.equal(q, stm ? 4 : 2, 'questions d’items rouges posées par la ronde');
+  assert.ok(panneau().includes(`<em>${N}/${N}</em>`)); assert.ok(panneau().includes(stm ? 'Reste le graissage' : 'finis et signe la fiche')); assert.ok(P.bilan().bien.includes(`Ronde d'entretien : ${N} arrêts sur ${N} vus`)); assert.equal(liste()[0], stm ? 'graisse' : 'fiche');
+  if (stm) { zone.o.userData.fait = true; for (let i = 0; i < 40; i++) M.images.forEach((f) => { try { f(0.016); } catch (e) { /* écran absent */ } }); assert.equal(F.t.av16, 'c', 'graissage fait : item 16 coché'); assert.ok(panneau().includes('finis et signe la fiche')); assert.equal(liste()[0], 'fiche'); }
+  F.restants('av').forEach((x) => F.coche('av', x.n)); assert.deepEqual(liste(), stm ? ['carte', 'fiche'] : ['fiche', 'carte'], 'la suite de la fiche attend le groupe, donc la carte signée');
+  remplit({ 16: 'o' }); assert.deepEqual(manque(), []); });
+
 // le vrai formulaire SSE (jeu et situation fictive), avec ses éléments posés dans la scène ; le bilan le lit
 function sse(type) { const M = monde(type), pose = (nom) => { if (M.scene.getObjectByName(nom)) return; const o = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial()); o.name = nom; M.scene.add(o); }; ERREURS.forEach((e) => e.cache.forEach(pose));
   const d = HTML.indexOf('// ---- inter_inspection_sse_v252.js'), code = HTML.slice(d, HTML.indexOf('\n  // ---- inter_inspection_etapes_v255.js', d)); M.FOREUSE.type = type; const cree = M.document.createElement; M.document.createElement = () => { const e = cree(); e.querySelector = () => element(); return e; };
