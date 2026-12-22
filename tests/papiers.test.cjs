@@ -71,3 +71,8 @@ test('carte signée : « tu peux démarrer le groupe » seulement si le bouton v
 test('fiche d’inspection : « tu peux démarrer le groupe » seulement si la carte est signée', () => {
   for (const signee of [false, true]) { const M = monde('stm'), lit = pied(M); M.I.carteRemplir = { ACTIF: true, bloque: () => !signee }; M.joue('inter_fiche_inspection_v199.js'); M.choisit(); const F = M.window.__ficheInspection; F.ouvre();
     for (let k = 1; k <= 25; k++) F.coche('av', k); assert.match(lit(), signee ? /tu peux démarrer le groupe/ : /signe d'abord la carte de travail/i); if (!signee) assert.doesNotMatch(lit(), /tu peux démarrer/i); } });
+
+test('fiche d’inspection : un item rouge non conforme est la raison du refus, pas l’avant-démarrage déjà fait', () => {
+  for (const type of ['stm', 'dr']) { const M = monde(type); M.joue('inter_fiche_inspection_v199.js'); M.choisit(); const F = M.window.__ficheInspection, el = M.crees.find((e) => e.id === 'fiche199'), touche = (s, n) => envoie(el, 'click', cible({ 'data-k': s, 'data-n': String(n) }));
+    F.ouvre(); touche('ap', 1); assert.match(M.messages.at(-1), type === 'dr' ? /avant démarrage/ : /groupe en marche/); for (let k = 1; k <= 25; k++) touche('av', k); touche('av', 4);   // item 4, rouge : ✔ puis X
+    assert.equal(F.bloque(), 'rouge'); touche('ap', 1); assert.equal(F.t.ap1, undefined); assert.match(M.messages.at(-1), /^Item rouge non conforme : arrêt des travaux et appel au superviseur/); assert.match(el.innerHTML, /f-off">Item rouge non conforme/); } });

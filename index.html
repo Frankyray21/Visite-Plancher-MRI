@@ -17286,7 +17286,7 @@
         "Vérifier le bon fonctionnement du compte-tour câble carottier"] }];
     SEC.forEach(function (s) { s.L = s.L.map(function (x, i) { return typeof x === "string" ? { n: i + 1, q: x } : { n: i + 1, q: x.q, r: !!x.r }; }); });
     K.SECTIONS = SEC; var parId = {}; SEC.forEach(function (s) { parId[s.id] = s; });
-    var REGLE = "SI UN ITEM ROUGE EST NON-CONFORME, ARRÊT DES TRAVAUX ET APPEL AU SUPERVISEUR";
+    var REGLE = "SI UN ITEM ROUGE EST NON-CONFORME, ARRÊT DES TRAVAUX ET APPEL AU SUPERVISEUR", ROUGE = "Item rouge non conforme : arrêt des travaux et appel au superviseur.";
     function cle(s, n) { return s + n; }
     function rougesX(sid) { var out = []; SEC.forEach(function (s) { if (sid && s.id !== sid) return; s.L.forEach(function (x) { if (x.r && K.t[cle(s.id, x.n)] === "x") out.push(x.q); }); }); return out; }
     function restants(sid) { return parId[sid].L.filter(function (x) { return !K.t[cle(sid, x.n)]; }); }
@@ -17358,7 +17358,7 @@
     function marque(v) { return v === "c" ? "✔" : v === "x" ? "X" : ""; }
     function table(s) { var off = s.id === "ap" && !marche() && restants("ap").length === s.L.length;
       return '<div class="f-tab' + (off ? " off" : "") + '" data-sec="' + s.id + '"><div class="f-tete"><span style="grid-column:span 2">' + esc(s.titre) + "</span><i title='Travailleur'>T</i><i title='Superviseur'>S</i></div>" +
-        (off ? '<p class="f-off">' + (sansBouton() ? "Termine d’abord les vérifications avant démarrage." : "Démarre le groupe (bouton vert) pour faire ces vérifications.") + "</p>"
+        (off ? '<p class="f-off">' + (rougesX().length ? ROUGE : sansBouton() ? "Termine d’abord les vérifications avant démarrage." : "Démarre le groupe (bouton vert) pour faire ces vérifications.") + "</p>"
           : s.id === "ap" && sansBouton() ? '<p class="f-off">Dans le jeu, le groupe de la DR1500-U n’a pas de bouton de démarrage : fais ces vérifications comme s’il tournait.</p>' : "") +
         s.L.map(function (x) { var v = K.t[cle(s.id, x.n)] || "";
           return '<div class="f-l' + (x.r ? " r" : "") + '" id="f199-' + s.id + x.n + '"><span>' + x.n + "-</span><p>" + esc(x.q) + (I.ronde && I.ronde.actif && I.ronde.vu(s.id, x.n) ? ' <em class="f-vu">vu en ronde</em>' : "") + '</p><button type="button" class="f-t" data-k="' + s.id + '" data-n="' + x.n + '" data-v="' + v + '" aria-label="' + esc(s.titre) + " " + x.n + ", colonne T (Travailleur) : " + (v === "c" ? "conforme" : v === "x" ? "non conforme" : "vide") + '">' + marque(v) + '</button><span class="f-s" aria-hidden="true"></span></div>'; }).join("") + "</div>"; }
@@ -17387,7 +17387,7 @@
       var R = rougesX(), m = manque(), rg = el.querySelector('[data-r="regle"]'); if (rg) rg.classList.toggle("on", !!R.length);
       if (K.signee) { r.innerHTML = '<span class="f-sceau">Fiche signée à ' + esc(K.heure) + ".</span>"; b.textContent = "Fermer"; b.classList.add("ok"); if (t) t.hidden = true; return; }
       if (t) t.hidden = false; b.textContent = "Signer la fiche";
-      if (R.length) { r.textContent = "Item rouge non conforme : arrêt des travaux et appel au superviseur."; b.classList.remove("ok"); return; }
+      if (R.length) { r.textContent = ROUGE; b.classList.remove("ok"); return; }
       var av = restants("av").length;
       r.textContent = av ? "Avant démarrage : il reste " + av + (av > 1 ? " vérifications." : " vérification.") :
         (!marche() && restants("ap").length) ? "Vérifications avant démarrage terminées" + (I.carteRemplir && I.carteRemplir.ACTIF && I.carteRemplir.bloque() ? ". Remplis et signe d'abord la carte de travail (1re pochette). Ensuite, démarre le groupe et fais les vérifications après démarrage." : " : tu peux démarrer le groupe, puis faire les vérifications après démarrage.") :
@@ -17414,7 +17414,7 @@
       if (t.hasAttribute("data-quart")) { if (K.quart === t.getAttribute("data-quart")) return; /* v256 : le quart déjà choisi : la signature reste */ K.quart = t.getAttribute("data-quart"); annuleSignature(); dessine(); return; }
       if (t.hasAttribute("data-conj")) { K.conj = K.conj === t.getAttribute("data-conj") ? "" : t.getAttribute("data-conj"); dessine(); return; }
       var sid = t.getAttribute("data-k"), n = +t.getAttribute("data-n");
-      if (sid === "ap" && !marche() && !K.t[cle(sid, n)] /* v256 : un seul item coche laissait remplir tous les autres groupe arrete ; un item deja rempli se corrige toujours */) { I.message(sansBouton() ? "Termine d'abord les vérifications avant démarrage." : "Les vérifications après démarrage se font groupe en marche.", 4000); return; }
+      if (sid === "ap" && !marche() && !K.t[cle(sid, n)] /* v256 : un seul item coche laissait remplir tous les autres groupe arrete ; un item deja rempli se corrige toujours */) { I.message(rougesX().length ? ROUGE : sansBouton() ? "Termine d'abord les vérifications avant démarrage." : "Les vérifications après démarrage se font groupe en marche.", 4000); return; }
       coche(sid, n); });
     el.addEventListener("input", function (e) { var t = e.target, c = t && t.getAttribute && t.getAttribute("data-c"); if (!c) return; K[c] = t.value; if (c === "nom" || c === "foreuse") annuleSignature(); majPied(); });
     document.body.appendChild(el);
