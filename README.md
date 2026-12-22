@@ -212,6 +212,18 @@ fabrication, sinon elles disparaîtront (`git log` donne le scénario de chacune
   `inter_rack_installation.js`, `inter_video_v206.js`, `patch_accueil_v123.js`, `patch_prise_en_main_v176.js`, `patch_socle_v46.js` et le module
   hors ligne : textes et petites corrections.
 
+Ajouts de la ronde 2 (même jour) :
+
+- `inter_pratique.js`, nouveau, dans son propre `<script>` juste avant `inter_garde_partie.js` : avant 10 étapes clés, « Suivante » demande la
+  prochaine action parmi trois. Les choix, l'ordre, la règle et la page viennent des écrans déjà affichés (`K.QUESTIONS`). Le bilan donne le compte,
+  sans points (`K.ACTIF = false` : comme avant) ;
+- `inter_video_v206.js` : le texte des règles est écrit par la page (`.vid-regle`), les sous-titres du lecteur servent seulement en plein écran ; de
+  0 min 27 à 0 min 33 il corrige la place du bois, que la voix dit encore à l'ancienne ;
+- `inter_ronde_entretien_v218.js` : `K.VOIR`, quoi regarder pour chaque item qui a une source ;
+- liste du coffre et panneau de l'angle (`placeQuai`, `place`) : plus rien dessous ;
+- `inter_garde_partie.js` et `android/…/MainActivity.java` : moteur d'affichage tué faute de mémoire (`onRenderProcessGone`), l'app le dit, ouvre une
+  page neuve et rend la partie, gardée en mémoire par `VisitePartie` (le `sessionStorage` disparaît avec la page).
+
 ## Vérifier
 
 ```sh
@@ -235,7 +247,8 @@ Captures, différences en rouge et `rapport.json` dans `tests/resultats/` (non v
 [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) (MIT).
 
 Sans navigateur, en quelques secondes : `node --test tests/sw-meme-version.test.cjs tests/hors-ligne.test.cjs
-tests/papiers.test.cjs` (cache, fichiers servis, fiche et ronde des deux foreuses) et `node tests/empreintes.mjs`.
+tests/papiers.test.cjs tests/pratique.test.cjs tests/garde-partie.test.cjs` (cache, fichiers servis, fiche et ronde des deux foreuses, questions
+« prochaine action », partie gardée au rechargement et dans l'app Android) et `node tests/empreintes.mjs`.
 
 ## Crédits et licences
 
