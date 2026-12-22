@@ -3400,7 +3400,7 @@
       "  courb = smoothstep(14.0, 60.0, length(fwidth(nW)) / max(length(fwidth(vMatW)), 1e-5));",  // aretes arrondies (normales lissees) seulement
       "#endif",
       "  float hb0 = vMatW.y - uBaseY, usage = max(courb, (1.0 - smoothstep(0.0, 0.45, hb0)) * step(-0.05, hb0) * step(uBaseY, 0.35));",       // eclats : aretes et bas des pieces (coups de pied, de tige)
-      // v258 : la peinture d'un bati de chantier : eclats plus nets bordes de rouille, aretes frottees jusqu'a l'acier, eraflures, crasse grasse et coulures ;
+      // v258 : la peinture d'un bati de chantier : eclats plus nets, aretes frottees jusqu'a l'acier (gris : machines un peu sales, jamais rouillees), eraflures, crasse grasse et coulures ;
       // sur le sol de la galerie, quelques projections de boue mouillee (sombres) au pied. Ni voile ni poussiere claire (demande du 2026-11-13).
       "  float n12 = mTri(mBruit, o, w, 12.0).a, pas = max(length(fwidth(o)), 1e-5), vue = 1.0 - smoothstep(0.004, 0.02, pas);",
       "  float crasse = smoothstep(0.42, 0.8, b.b * 0.62 + f.b * 0.38);",
@@ -3415,8 +3415,8 @@
       "    float lg = 0.001 + 0.0055 * smoothstep(0.4, 0.75, b.b * 0.5 + f.b * 0.5);",
       "    arete = (1.0 - smoothstep(lg * 0.5, lg + pas, da + (n12 - 0.5) * lg)) * smoothstep(0.34, 0.56, f.a * 0.55 + n12 * 0.45) * clamp(lg / pas, 0.0, 1.0);",
       "    bord = max(bord, (1.0 - smoothstep(lg, lg * 2.6 + pas, da)) * smoothstep(0.42, 0.62, f.a * 0.55 + n12 * 0.45) * 0.8 * uUsure); }",
-      "  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.35 + vec3(0.045, 0.017, 0.007), bord * 0.75);",
-      "  float nu = max(eclat, arete); vec3 fond = mix(vec3(0.055, 0.05, 0.046), vec3(0.12, 0.05, 0.02), smoothstep(0.5, 0.75, f.b)); fond = mix(fond, vec3(0.2, 0.19, 0.18), arete * smoothstep(0.5, 0.35, f.b));",
+      "  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.35 + vec3(0.02, 0.019, 0.018), bord * 0.75);",
+      "  float nu = max(eclat, arete); vec3 fond = mix(vec3(0.055, 0.05, 0.046), vec3(0.075, 0.07, 0.066), smoothstep(0.5, 0.75, f.b)); fond = mix(fond, vec3(0.2, 0.19, 0.18), arete * smoothstep(0.5, 0.35, f.b));",
       "  diffuseColor.rgb = mix(diffuseColor.rgb, fond, nu * 0.92); metalnessFactor = mix(metalnessFactor, 0.35, nu); roughnessFactor = mix(roughnessFactor, 0.55, nu); mH = -nu * 0.0005;",
       "#endif",
       "#ifdef MAT_PLAST",                                                                      // v258 : plastique moule : traces de mains, eraflures pales, bas sali
