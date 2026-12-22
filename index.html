@@ -18048,7 +18048,8 @@
     function jFin() { var err = JEU.etapes.filter(function (E) { return E.err; }), rec = jRecord(), secondes = Math.round((Date.now() - JEU.t0) / 1000);
       jRestaure(); G.arrete(); clearInterval(JEU.tic); JEU.on = false;
       JEU.dernier = { points: JEU.points, max: JEU.max, trouvees: err.filter(function (E) { return E.ok; }).length, sur: err.length, bons: JEU.etapes.filter(function (E) { return E.ok; }).length,
-        n: JEU.etapes.length, secondes: secondes, etoiles: jEtoiles(JEU.points, JEU.max), record: JEU.points > (rec ? rec.points : 0), ancien: rec ? rec.points : null };
+        n: JEU.etapes.length, secondes: secondes, etoiles: jEtoiles(JEU.points, JEU.max), record: JEU.points > (rec ? rec.points : 0) && err.some(function (E) { return E.ok; }), ancien: rec ? rec.points : null,
+        manquees: err.filter(function (E) { return !E.ok; }).map(function (E) { return { dit: E.err.dit, r: !!parId[E.id].r }; }), h: ("0" + new Date().getHours()).slice(-2) + ":" + ("0" + new Date().getMinutes()).slice(-2) };   // manquees : bilan de fin de partie (inter_pointage_v216.js)
       if (JEU.dernier.record) try { localStorage.setItem(JEU.CLE, JSON.stringify({ points: JEU.points, max: JEU.max, date: new Date().toISOString().slice(0, 10) })); } catch (e) {}
       // le formulaire garde les reponses du jeu ; repere ✓ / ! sur chaque ligne jouee (comme apres « Vérifier mes réponses »)
       K.res = { items: {}, trouvees: [], manquees: [], autres: [], jeu: true }; JEU.etapes.forEach(function (E) { K.res.items[E.id] = E.ok ? "ok" : "ko"; });
@@ -24092,7 +24093,10 @@
     "trop": { niv: "av", titre: "Trop de graisse (joint à surveiller)", src: "Guides de graissage : arrêter à la graisse propre" },
     "fiche-fin": { niv: "av", titre: "Groupe démarré sans finir ni signer la fiche d'inspection", src: "Fiche MA4657056 : vérifications après démarrage, signature" },
     // v221 : ronde d'entretien (inter_ronde_entretien_v218.js) : un item ne se coche qu'une fois la piece vue
-    "ronde": { niv: "av", titre: "Fiche signée avec des items cochés sans être allé les voir", src: "Fiche MA4657056 : vérifications avant démarrage, faites sur place (ronde d'entretien)" } };
+    "ronde": { niv: "av", titre: "Fiche signée avec des items cochés sans être allé les voir", src: "Fiche MA4657056 : vérifications avant démarrage, faites sur place (ronde d'entretien)" },
+    // jeu d'inspection SSE (v253) : les erreurs manquees de la derniere partie ; avant, on les manquait toutes et le bilan disait 100 / 100, « Partie sans erreur »
+    "jeu-rouge": { niv: "dg", titre: "Jeu d'inspection SSE : item rouge non conforme manqué", src: "Formulaire d'inspection SSE (février 2025) : item rouge non conforme = arrêt des travaux immédiat" },
+    "jeu": { niv: "av", titre: "Jeu d'inspection SSE : erreur manquée dans la place de travail", src: "Formulaire d'inspection SSE (février 2025)" } };
   K.TYPES = T;
   function I() { return window.__inter71 || null; }
   function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
@@ -24121,6 +24125,8 @@
     if (K.demarre && F && F.ACTIF && !F.signee) L.push({ type: "fiche-fin", detail: "", h: hhmm() });
     var R = i.ronde, nv = R && R.ACTIF && R.nonVus && F && F.signee ? R.nonVus() : [];   // v221
     if (nv.length) L.push({ type: "ronde", detail: (nv.length > 1 ? "Items " : "Item ") + nv.join(", "), h: F.heure || hhmm() });
+    var J253 = window.__inspection252 && window.__inspection252.jeu, D253 = J253 && J253.dernier;   // v253 : jeu d'inspection SSE
+    if (D253) (D253.manquees || []).forEach(function (m) { L.push({ type: m.r ? "jeu-rouge" : "jeu", detail: m.dit, h: D253.h }); });
     var g = {}, ordre = [], pts = 100, nD = 0;
     L.forEach(function (e) { var t = T[e.type], k = e.type; if (!g[k]) { g[k] = { type: k, niv: t.niv, titre: t.titre, src: t.src, n: 0, details: [], h: [] }; ordre.push(k); }
       g[k].n++; if (e.detail && g[k].details.indexOf(e.detail) < 0) g[k].details.push(e.detail); g[k].h.push(e.h); pts -= t.niv === "dg" ? K.DANGER : K.AVERT; if (t.niv === "dg") nD++; });
@@ -24131,8 +24137,7 @@
     if (R && R.ACTIF && R.actif && R.compte) bien.push("Ronde d'entretien : " + R.compte() + " arrêts sur " + R.ARRETS.length + " vus");   // v221
     if (K.demarre) bien.push("Groupe démarré");
     if (ok) bien.push(ok + (ok > 1 ? " graisseurs graissés" : " graisseur graissé") + " juste à la graisse propre");
-    var J253 = window.__inspection252 && window.__inspection252.jeu, D253 = J253 && J253.dernier;   // v253 : jeu d'inspection SSE
-    if (D253 && D253.points > 0) bien.push("Jeu d'inspection SSE : " + D253.points + " points sur " + D253.max + ", " + D253.trouvees + (D253.trouvees > 1 ? " erreurs trouvées" : " erreur trouvée") + " sur " + D253.sur);
+    if (D253 && D253.points > 0 && D253.trouvees) bien.push("Jeu d'inspection SSE : " + D253.points + " points sur " + D253.max + ", " + D253.trouvees + (D253.trouvees > 1 ? " erreurs trouvées" : " erreur trouvée") + " sur " + D253.sur);
     return { points: Math.max(0, pts), erreurs: L.length, dangers: nD, groupes: ordre.map(function (k) { return g[k]; }), bien: bien, vide: !L.length && !bien.length }; };
 
   // ---- fenetre de fin de partie
@@ -24179,7 +24184,7 @@
       if (!b.groupes.length) h += '<div class="bl-rien">Aucune erreur. Beau travail sécuritaire.</div>';
       b.groupes.forEach(function (g) { var p = (g.niv === "dg" ? K.DANGER : K.AVERT) * g.n;
         h += '<div class="bl-l ' + g.niv + '"><i class="bl-ic">' + IC[g.niv] + '</i><div class="bl-tx"><b>' + esc(g.titre) + '</b>' + (g.n > 1 ? '<span class="bl-n">× ' + g.n + '</span>' : "") +
-          (g.details.length ? '<small>' + esc(g.details.join(", ")) + '</small>' : "") + '<small>' + esc(g.src) + '</small></div><span class="bl-pts">−' + p + '</span></div>'; });
+          (g.details.length ? '<small>' + esc(g.details.join(/\.$/.test(g.details[0]) ? " " : ", ")) + '</small>' : "") + '<small>' + esc(g.src) + '</small></div><span class="bl-pts">−' + p + '</span></div>'; });
       if (b.bien.length) { h += '<h3>Bien fait</h3>'; b.bien.forEach(function (t) { h += '<div class="bl-l ok"><i class="bl-ic">' + IC.ok + '</i><div class="bl-tx">' + esc(t) + '</div></div>'; }); } }
     h += '</div><div class="bl-bar">Danger (rouge) : −' + K.DANGER + ' points. Avertissement (orange) : −' + K.AVERT + ' points.</div>' +
       '<div class="bl-bt"><button type="button" class="bl-cont">Continuer la partie</button><button type="button" class="bl-neuf">Nouvelle partie</button></div></div>';
