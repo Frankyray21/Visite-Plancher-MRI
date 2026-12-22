@@ -296,6 +296,11 @@ async function essaie(nomProfil) {
     rapport.secondesAvantJeu = Math.round((Date.now() - t0) / 1000);
     ok(`jeu chargé en ${rapport.secondesAvantJeu} s (prise en main affichée)`);
     await p.evaluate(() => document.getElementById('pm-passer').click());
+    // La liste des tâches s'ouvre à l'entrée dans la place prête : elle nomme les tâches, et « Explorer librement » la ferme
+    await p.waitForSelector('#bilan214 .bl-taches', { state: 'visible', timeout: 60000 }).then(async () => {
+      const L = await p.evaluate(() => [...document.querySelectorAll('#bilan214 .bl-va')].map((b) => b.getAttribute('data-va')).join(' '));
+      if (L === 'carte fiche ronde graisse jeu etapes') ok('liste des tâches à l\u2019entrée : ' + L); else echec(nomProfil, 'liste des tâches à l\u2019entrée incomplète : ' + L);
+      await p.evaluate(() => document.querySelector('#bilan214 .bl-cont').click()); }, () => echec(nomProfil, 'la liste des tâches ne s\u2019ouvre pas à l\u2019entrée dans la place prête'));
     await p.waitForTimeout(3000);
     await fermePlaque(p);
     // Caméra figée au point de départ (la « vue guidée » bouge sinon la caméra et l'image change d'un essai à l'autre)

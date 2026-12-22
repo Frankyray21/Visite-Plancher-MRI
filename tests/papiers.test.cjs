@@ -72,3 +72,13 @@ test('affiche de la porte : se touche, s’ouvre avec ses deux règles et se fer
   for (const mot of ['interverrouillage', '1,5 m', 'handling', 'congédiement', '<img']) assert.ok(el.innerHTML.includes(mot), mot + ' absent');
   envoie(el, 'click', cible({ 'data-a': 'ferme' })); assert.equal(el.hidden, true);
   const retenir = /titre: "À retenir", etiquette[\s\S]*?\]\.map\(insec\)/.exec(HTML)[0]; assert.ok(/interverrouillage/i.test(retenir) && retenir.includes('1,5 m') && retenir.includes('handling')); });
+
+// bilan de fin de partie : le vrai script, sans sa fenêtre ; I = les modules simulés que la partie a remplis
+function pointage(I, sse) { const debut = HTML.indexOf('// ---- inter_pointage_v216.js'), crees = [], el = () => { const e = element(); e.querySelector = () => element(); crees.push(e); return e; };
+  const document = { createElement: el, head: element(), body: element(), documentElement: element(), getElementById: () => null, querySelector: () => null }, window = { __inter71: I, __inspection252: sse, __graissage: { ACTIF: false } };
+  new Function('window', 'document', 'setTimeout', 'setInterval', HTML.slice(debut, HTML.indexOf('\n</script>', debut)))(window, document, () => 0, () => 0); return Object.assign(window.__pointage, { fenetre: () => crees.find((e) => e.id === 'bilan214') }); }
+
+test('première page : dit ce qu’on va apprendre et l’ordre conseillé ; « Tes tâches » les nomme dès l’entrée', () => {
+  const but = /<p class="acc-but">([\s\S]*?)<\/p>/.exec(HTML)[1].replace(/&nbsp;/g, ' '); assert.match(but, /apprendre/); assert.match(but, /1\. Regarde la vidéo.*2\. Construis le plancher.*3\. Entre dans la place/);
+  const P = pointage({ ACTIF: true, zones: [], carteRemplir: { ACTIF: true, remplie: false }, ficheInspection: { ACTIF: true, signee: false }, ronde: { ACTIF: true, ARRETS: [{ id: 'a' }], compte: () => 0, fait: () => false } }, null);
+  P.taches(); const h = P.fenetre().innerHTML; assert.equal(P.fenetre().hidden, false); for (const mot of ['Carte de travail', 'Fiche d&#39;inspection|Fiche d\'inspection', 'Ronde d', 'Étapes du plancher', 'Explorer librement']) assert.match(h, new RegExp(mot)); });
