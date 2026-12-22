@@ -243,6 +243,15 @@ async function joueFormulaires(p, profil, rapport) {
     `jeu : joué jusqu'au bilan (${g.titre}, ${g.bilan})`, JSON.stringify(g));
   juge(!g.remis.length, 'jeu : les objets retirés sont revenus dans la place de travail', g.remis.join(', '));
   juge(g.ficheJeu === g.n && g.maFiche === 46 && g.action === 'Remettre le couvercle', 'jeu : « Reprendre ma fiche » rend les 46 réponses du joueur', JSON.stringify(g));
+
+  // d) après le jeu : l'erreur manquée compte au bilan sécurité ; la fiche d'un inspecteur fictif arrive toute conforme (« Signe de fuite? » : Non) ;
+  //    les papiers sont gardés si la page se recharge (sans recharger ici : le chargement prend plusieurs minutes sans carte graphique)
+  const h = await p.evaluate(() => { const S = window.__inspection252, b = window.__pointage.bilan(), m = b.groupes.filter((x) => /^jeu/.test(x.type)), R = { manquees: m.map((x) => x.n), points: b.points };
+    S.ouvre(); S.demarreSit('corrige'); R.fuite = S.rep.l2; R.autres = S.verifie().autres; S.finSit(true); S.ferme(); R.rendue = Object.keys(S.rep).length;
+    window.__garde.garde(); const e = JSON.parse(sessionStorage.getItem('visite-partie-stm') || '{}').e || {}; R.garde = [!!(e.carte && e.carte.remplie), !!(e.fiche && e.fiche.signee), e.sse ? Object.keys(e.sse.rep).length : 0]; return R; });
+  juge(h.manquees.length === 1 && h.manquees[0] === 1 && h.points < 100, "bilan sécurité : l'erreur manquée au jeu est comptée", JSON.stringify(h));
+  juge(h.fuite === 'n' && h.autres === 0, 'fiche SSE à corriger : « Signe de fuite? Non » est une réponse conforme', JSON.stringify(h));
+  juge(h.rendue === 46 && h.garde[0] && h.garde[1] && h.garde[2] === 46, 'carte, fiche et formulaire SSE gardés en cas de rechargement', JSON.stringify(h));
   rapport.secondesFormulaires = Math.round((Date.now() - t0) / 1000);
   console.log(`    (formulaires et jeu : ${rapport.secondesFormulaires} s)`);
 }
