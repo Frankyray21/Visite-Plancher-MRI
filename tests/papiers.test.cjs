@@ -110,6 +110,16 @@ test('jeu, erreur « clôture » : un seul panneau part, et il ne porte rien ; l
   assert.equal(touche(1.755, -0.69, true), m.name, 'la lisse haute ne passe plus au-dessus de l’ouverture'); assert.equal(touche(1, -0.69), p.name); assert.equal(touche(1, 1.45), m.name); assert.equal(touche(1, -1.12), m.name);
   p.visible = false; assert.equal(touche(1, -0.69), null, 'panneau enlevé : on doit pointer au travers'); assert.equal(touche(1, 1.45), m.name); });
 
+test('jeu, erreur « trousse » : l’extincteur reste entier, de près comme de loin', async () => {
+  const ps = await modele('poste_secours.txt'), suivis = [], o = (n) => ps.getObjectByName(n), bloc = /    Z\.quand\(trouve, function \(\) \{ var ro = ps[\s\S]*?\n(?=\n)/.exec(HTML)[0];
+  new Function('THREE', 'Z', 'ps', 'trouve', bloc)(THREE, { quand: (t, f) => f(), suit: (a, m, opt) => { suivis.push({ m, opt }); return m; }, chaque() {}, auRetrait() {} }, ps, () => true);
+  const { m, opt } = suivis[0], rouge = o('Poste_secours_8'), P = rouge.geometry.attributes.position, I = rouge.geometry.index.array, B = new THREE.Box3(), v = new THREE.Vector3(); for (const s of m.geometry.index.array) B.expandByPoint(v.fromBufferAttribute(P, s));
+  let n = 0; for (let i = 0; i < I.length; i += 3) if (P.getX(I[i]) > 0.12) n++; assert.equal(m.geometry.index.count / 3, n); assert.ok(B.min.x > 0.1 && B.max.y - B.min.y > 0.25, 'le corps de l’extincteur n’est pas complet');
+  assert.equal(opt.proche, 0, 'passé 8 m (4,8 m au téléphone), l’extincteur perd son corps rouge : il ne reste que sa bande blanche et ses cartons'); assert.match(HTML, /if \(v && s\.d > 0\) \{ var d = vC\.distanceTo/);
+  assert.equal(opt.si(), false, 'dessiné en double'); const E = ERREURS.find((e) => e.id === 'trousse'); E.cache.forEach((k) => { assert.ok(o(k), k); o(k).visible = false; }); assert.equal(opt.si(), true);
+  for (const k of ['Poste_secours_15', 'Poste_secours_18', 'Poste_secours_24', 'Poste_secours_27']) assert.ok(o(k).visible, k + ' : une pièce de l’extincteur part avec la trousse');
+  E.cache.forEach((k) => { o(k).visible = true; }); assert.equal(opt.si(), false); });
+
 test('affiche de la porte : se touche, s’ouvre avec ses deux règles et se ferme ; « À retenir » les reprend', () => {
   const M = monde('stm'), prets = []; M.I.prepare = (f) => prets.push(f); globalThis.AFFICHE_V169 = { LISTE: [{ nom: 'Affiche_Important_Interverrouillage', L: 0.216, H: 0.299, COULEUR: 'data:,' }] }; M.joue('inter_affiche_porte.js'); const K = M.window.__affichePorte, el = M.crees.find((e) => e.id === 'affiche-porte');
   assert.equal(prets[0](), false, 'l’affiche n’est pas encore posée'); const g = new THREE.Group(); g.name = K.NOM; M.scene.add(g); assert.equal(prets[0](), true);
