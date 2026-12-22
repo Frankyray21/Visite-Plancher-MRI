@@ -18595,7 +18595,8 @@
     // foreuse fixe (STM a -30 degres) : repere de l'os a -30 en monde, ramene dans le repere de la foreuse
     var fixeFait = false;
     function essaieFixe() { if (fixeFait) return; var I = window.__inter71, A = I && I.angleStm;
-      if (typeof FOREUSE === "undefined" || !FOREUSE.type) { setTimeout(essaieFixe, 1000); return; } if (FOREUSE.type !== "stm") { K.bilan.fixe = "foreuse " + FOREUSE.type + " : pas de points"; return; }
+      if (typeof FOREUSE === "undefined" || !FOREUSE.type) { setTimeout(essaieFixe, 1000); return; } if (FOREUSE.type !== "stm") { K.bilan.fixe = "foreuse " + FOREUSE.type + " : pas de points";
+        K.MSG = "Dans le jeu, la DR1500-U n'a pas de graisseurs marqués : il n'y a rien à brancher ici. Sur la vraie machine, graisse tous les points de graissage (fiche d'inspection, item 16). Appuie sur RANGER pour reposer le pistolet."; return; }
       if (!foreuse || !A || !A.matOs || !I.zone) { setTimeout(essaieFixe, 1000); return; } fixeFait = true;
       try { foreuse.updateMatrixWorld(true); var inv = new M4().copy(foreuse.matrixWorld).invert();
         K.POINTS.forEach(function (d) { pose(foreuse, new M4().copy(inv).multiply(A.matOs(-30, d[2])), d, "fixe"); }); K.bilan.fixe = zones.length; } catch (e) { erreur("fixe", e); } }
