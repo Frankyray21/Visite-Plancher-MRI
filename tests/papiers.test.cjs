@@ -259,6 +259,13 @@ for (const type of ['stm', 'dr']) test(`ronde fermée avec son × : le bilan gar
   p.G.garde(); const q = page(); assert.equal(q.R.actif, false); assert.deepEqual([q.dit().note, q.dit().bien, q.dit().marques], [ouverte.note, ouverte.bien, ouverte.marques], 'perdue en rechargeant la page'); q.G.efface(); assert.deepEqual(page().dit(), { note: null, bien: [], marques: [] }, '« Nouvelle partie » n’efface pas la ronde');
   if (type === 'stm') { const graisse = (x) => { x.M.zones.push({ marque: 'graissage A fixe', o: { userData: { fait: 'ok' } } }); return x.dit().marques; }; assert.deepEqual(graisse(page()), [], 'graissé sans jamais faire la ronde : item 16 « vu en ronde »'); assert.ok(graisse(p).includes(16)); } });
 
+test('étapes du plancher : 18 partout ; « Avant de commencer » (étape 0) ne compte pas, et l’étape 4 donne « 4 étapes vues » (VI-C20)', () => {
+  const etapes = JSON.parse(/\n  var ETAPES = (\[.*\]);/.exec(HTML)[1]), N = etapes.length - 1, P = pointage({ ACTIF: true, zones: [] }, null), toutes = Array.from({ length: N }, (_, k) => k + 1); assert.equal(etapes[0].titre, 'Avant de commencer');
+  const ligne = (...n) => { P.vues = Object.fromEntries(n.map((k) => [k, 1])); const r = P.reste().find((x) => x[0] === 'etapes'); return r ? r[2] : 'faite'; };
+  assert.deepEqual([ligne(), ligne(0), ligne(0, 1), ligne(0, 1, 2, 3, 4), ligne(0, ...toutes.slice(1))], ['Pas encore vues', 'Pas encore vues', `1 étape vue sur ${N}`, `4 étapes vues sur ${N}`, `${N - 1} étapes vues sur ${N}`]);
+  assert.deepEqual([ligne(0, ...toutes), ligne(...toutes)], ['faite', 'faite'], 'toutes les étapes vues, mais la tâche reste à faire'); assert.equal(P.bilan().reste.length, 0);
+  assert.ok(HTML.includes(`Les ${N} étapes, de la galerie vide`), 'première page'); assert.ok(HTML.includes(`id="etape-num">Étape 0 sur ${N}<`), 'fiche'); assert.doesNotMatch(HTML, /sur 19\b|19 étapes/); });
+
 test('bilan : un graissage oublié n’enlève des points qu’une fois', () => {
   const ARRETS = [{ id: 'a' }, { id: 'b' }, { id: 'gr', auto: true }], zone = { marque: 'graissage A fixe', o: { userData: {} } }, ronde = { ACTIF: true, actif: true, ARRETS, compte: () => 2, fait: (id) => id !== 'gr' };
   const P = pointage({ ACTIF: true, zones: [zone], ronde }, null), cles = () => P.bilan().reste.map((r) => r[0]); assert.deepEqual(cles(), ['graisse', 'etapes']); assert.ok(P.bilan().bien.includes("Ronde d'entretien : 2 arrêts sur 2 vus"));
