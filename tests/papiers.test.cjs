@@ -167,6 +167,18 @@ test('carte de travail : au téléphone, la liste d’office debout ou couché ;
   K = telephone(800, 1280, true); assert.equal(liste(K), false, 'tablette : la page imprimée, comme avant'); taille(K, 1280, 800); assert.equal(liste(K), false);
   K = telephone(1280, 800, false); assert.equal(liste(K), false); taille(K, 600, 800); assert.equal(liste(K), true, 'fenêtre rétrécie : Oui et Non hors de l’écran'); taille(K, 1280, 800); assert.equal(liste(K), false); delete globalThis.screen; delete globalThis.E0; });
 
+test('première page : les trois choix dans l’ordre du conseil, avec ses numéros : vidéo, construire, place prête (VI-D10)', () => {
+  const choix = HTML.slice(HTML.indexOf('id="acc-choix-depart"'), HTML.indexOf('id="acc-choix-foreuse"')); assert.ok(choix.indexOf('id="acc-construire"') > 0 && choix.indexOf('id="acc-construire"') < choix.indexOf('id="acc-pret"'), 'construire avant la place prête');
+  assert.match(HTML, /acc\.insertBefore\(rang, document\.getElementById\("acc-choix-depart"\) \|\| pied\);/, 'la vidéo avant les deux cartes');
+  assert.match(HTML, /#acc-video \.vid-sur::before[^{]*\{ content: "1";/); assert.match(HTML, /#acc-construire \.acc-sur::before \{ content: "2"; \}/); assert.match(HTML, /#acc-pret \.acc-sur::before \{ content: "3"; \}/);
+  for (const r of ['acc-video', 'acc-fin214']) assert.ok(HTML.includes('#accueil:has(#acc-choix-depart[hidden]) .' + r + '{display:none}'), r + ' : placée avant les cartes, elle se cache au choix de la foreuse'); });
+
+test('« Tes tâches » : le titre dit combien il y en a, et la liste dit quand elle continue sous le bord de l’écran (VI-E07)', () => {
+  const P = pointage({ ACTIF: true, zones: [], carteRemplir: { ACTIF: true, remplie: false }, ficheInspection: { ACTIF: true, signee: false }, ronde: { ACTIF: true, ARRETS: [{ id: 'a' }], compte: () => 0, fait: () => false } }, null), F = (P.taches(), P.fenetre()), n = F.innerHTML.split('class="bl-l reste"').length - 1, vus = {}; assert.ok(n > 2);
+  F.querySelector = (s) => vus[s] || (vus[s] = Object.assign(element(), { focus() {} })); let bas = 60; const suite = { parentNode: { getBoundingClientRect: () => ({ top: 200 }) } }, lignes = Array.from({ length: n }, (_, i) => ({ getBoundingClientRect: () => ({ bottom: bas * (i + 1) }) }));
+  vus['.bl-taches'] = Object.assign(element(), { querySelector: () => suite, querySelectorAll: () => lignes }); P.taches(); assert.equal(vus.h2.textContent, `Tes ${n} tâches`); assert.equal(suite.hidden, false, 'la suite est sous le bord, et rien ne le dit');
+  bas = 200 / n; P.taches(); assert.equal(suite.hidden, true, 'toute la liste est à l’écran'); });
+
 // bilan de fin de partie : le vrai script, sans sa fenêtre ; I = les modules simulés que la partie a remplis
 function pointage(I, sse) { const debut = HTML.indexOf('// ---- inter_pointage_v216.js'), crees = [], el = () => { const e = element(); e.querySelector = () => element(); crees.push(e); return e; };
   const document = { createElement: el, head: element(), body: element(), documentElement: element(), getElementById: () => null, querySelector: () => null }, window = { __inter71: I, __inspection252: sse, __graissage: { ACTIF: false } };

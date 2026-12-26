@@ -264,6 +264,21 @@ Ajouts de la ronde 3, écran et reprise (même jour) :
   à l'étape où la personne était, les points graissés sont gardés ; `inter_pointage_v216.js` : « Nouvelle partie » en deux touchers, nom effacé ;
 - `sw.js` et le module hors ligne : mise à jour sur un appareil plein, copies en double rendues, et la page le dit.
 
+Ajouts de la ronde 4, écran et reprise (même jour) :
+
+- `inter_garde_partie.js` (`phrases`, `annonce`) et `inter_pointage_v216.js` (`K.avis`) : dans la place prête, « Tes tâches » dit elle-même que la
+  partie est reprise, que le groupe est arrêté et comment tout effacer ; la liste donne son compte, des numéros, et « La liste continue plus bas »
+  (`suite`) ; deux colonnes au téléphone couché ;
+- `inter_carte_remplir_v193.js` (`petit`, `serre`, `K.vueChoisie`) : la liste d'office au téléphone, debout ou couché ; la vue suit l'écran qu'on tourne ;
+- liste du coffre (`placeQuai`, `laisse`) et dernier `<style>` : les messages du jeu se posent au-dessus ou à côté d'elle ;
+- `inter_angle_stm_v147.js` (`suitLEcran`), `inter_plans_etapes_v156.js` (`poseCle`) et dernier `<style>` : à 640 × 360, le réglage de l'angle à gauche et
+  la fiche à droite ; le panneau se replace dès qu'on tourne l'écran ;
+- première page (balises, `patch_accueil_v123.js`, `inter_video_v206.js`, `inter_pointage_v216.js`, `inter_garde_partie.js`, module hors ligne) : vidéo,
+  construire, place prête, dans cet ordre et numérotées ; « Reprendre la construction » au-dessus des cartes ; plaques hors ligne sous la rangée de la vidéo ;
+- zone `objets_photo` : les clés du râtelier attendent leur image de rugosité ; `inter_pointage_v216.js` : « Étapes vues » relevé toutes les 0,3 s, plus aux 30 images ;
+- `sw.js` (`ANCIENS`, `menage`) et module hors ligne (`PWA.depassee`) : un onglet resté ouvert pendant une mise à jour garde ses fichiers ;
+- `tests/essai-visite.cjs` : attend des états de la page (plaque, message, tours de boucle), plus des durées.
+
 ## Réalisme et détails (version 261, 22 décembre 2026)
 
 Un bloc de 33 modules ajouté juste avant `patch_version.js`, hors de la chaîne de construction : de la ligne `inter_realisme_v261.js` jusqu'à
