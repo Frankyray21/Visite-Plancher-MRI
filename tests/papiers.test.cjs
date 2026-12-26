@@ -306,6 +306,9 @@ test('machines et outils : acier gris un peu sale, jamais rouillé (choix de Fra
   const zones = {}; HTML.split(/(?=REAL\.zone\(")/).slice(1).forEach((t) => { zones[/^REAL\.zone\("(\w+)"/.exec(t)[1]] = t; });
   for (const nom of ['groupe', 'pompe', 'eau', 'foreuse_mat', 'foreuse_tete', 'dr1500', 'outils', 'table', 'tiges', 'cloture']) { assert.ok(zones[nom], 'zone ' + nom + ' introuvable');
     for (const q of zones[nom].matchAll(/vec3\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/g)) assert.ok(!rouille(...q.slice(1, 4).map((x) => ecran(+x))), 'zone ' + nom + ' : ' + q[0] + ' est une teinte de rouille'); }
+  // tiges du rack et de son installation : brunes dans les modèles, grises dès leur arrivée, avant les détails de la zone « tiges »
+  const acier = HTML.match(/var TIGE_ACIER = \{ ([^}]+) \};/)[1]; for (const nom of ['rodRust', 'rodRustDark', 'rodWorn']) assert.ok(acier.includes(nom + ': 0x'), nom + ' garde la couleur du modèle');
+  for (const c of acier.matchAll(/0x(\w{2})(\w{2})(\w{2})/g)) assert.ok(!rouille(...c.slice(1).map((x) => parseInt(x, 16) / 255)), c[0] + ' est une teinte de rouille'); assert.equal(HTML.split('acierTige(m);').length, 3, 'le rack et son installation');
   // image des clés à tuyau : le brun devient gris, la peinture rouge et le gris restent
   const p = new Uint8ClampedArray([90, 55, 32, 255, 205, 48, 46, 255, 150, 158, 164, 255]), t = { image: { width: 0 } }, plusTard = [], toile = { getContext: () => ({ drawImage() {}, getImageData: () => ({ data: p }), putImageData() {} }) };
   new Function('document', 'K', 'm', 'setTimeout', leModule('inter_cle.js').match(/function acierPropre\(m, n\) \{[\s\S]*?K\.acier = true; \}/)[0] + '; acierPropre(m);')({ createElement: () => toile }, {}, { map: t }, (f) => plusTard.push(f));

@@ -1118,10 +1118,14 @@
   if (RACK_FRONT.ACTIF) PIECES.forEach(function (P) { if (P.nom !== "rackOutils") return; var R = RACK_FRONT; P.pos = [R.X, R.Y, R.Z]; P.lacet = Math.PI / 2; P.lim = [R.X, R.X, R.Z, R.Z]; P.appui = function () { return R.Y; }; });
   if (PIECES_ACTIVES && COFFRE_NEUF) EQUIPEMENTS.forEach(function (E) { if (E.nom === "coffre") { E.f = "coffre_jeu.txt"; E.n = 1563344; E.pos = [6.215, HAUT_EQ, 1.9] /* patch_place_v131.js : espace entre le coffre et la table */; } });   // dessin 087 : 1,331 x 1,006 m hors tout, 1,918 m de haut
   var chargeEquipementsBase = chargeEquipements; chargeEquipements = function () { chargeEquipementsBase(); chargePieces(); };
+  // Ronde 4, choix de François : acier neuf et un peu sale. Les tiges du rack (et le boulon de son installation) arrivent du modèle en brun rouille : gris acier dès le
+  // chargement, sans attendre les détails de la zone « tiges » (et sur l'appareil lent, qui les pose tard)
+  var TIGE_ACIER = { rodRust: 0x6a6863, rodRustDark: 0x4a4845, rodWorn: 0x5c5a56, boulonForge: 0x7a7772 };
+  function acierTige(m) { if (m && TIGE_ACIER[m.name]) m.color.setHex(TIGE_ACIER[m.name]).convertSRGBToLinear(); }
   var piecesT0 = performance.now();
   function chargePieces() { if (!PIECES_ACTIVES) return; if (PIECES_APRES_MESURE && !fluidite.fait && performance.now() - piecesT0 < 30000) { setTimeout(chargePieces, 400); return; } PIECES.forEach(function (P) { if (!PIECES_LISTE[P.nom]) return; telecharge(P.f, P.n, function () {}).then(function (gltf) {
       var r = gltf.scene; r.name = "Piece_" + P.nom; r.position.set(P.pos[0], P.pos[1], P.pos[2]); r.rotation.y = P.lacet;
-      r.traverse(function (o) { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; var m = o.material; if (m && m.metalness > 0.35) { m.metalness = 0.35; m.roughness = Math.max(m.roughness, 0.45); } });
+      r.traverse(function (o) { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; var m = o.material; acierTige(m); if (m && m.metalness > 0.35) { m.metalness = 0.35; m.roughness = Math.max(m.roughness, 0.45); } });
       scene.add(r); r.updateMatrixWorld(true); var e = { o: r, b: new THREE.Box3().setFromObject(r) }; r.visible = etape >= ETAPE_EQ; chantier.push(r); boites.push(e); equipements[P.nom] = e;
       mobiles[P.nom] = { nom: P.titre, o: r, boite: e, lim: P.lim || LIM_PIECES, appui: P.appui || appuiRack, etape: ETAPE_EQ, sansTour: !!P.sansTour };
       r.traverse(function (o) { if (o.isMesh && o.material && o.material.clearcoat > 0) vernisPieces.push(o.material); }); allegePieces();
@@ -19677,7 +19681,7 @@
     function ouvre() { if (K.ouvert) return; if (K.groupe) { entre(); return; } if (K.etat === "charge") return; if (typeof telecharge !== "function") { K.etat = "telecharge absent"; return; }
       K.etat = "charge"; I.message("Installation du rack : chargement…", 2500);
       telecharge(K.f, K.n, function () {}).then(function (gltf) { var g = gltf.scene.getObjectByName("Rack_installation") || gltf.scene.children[0];
-        g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; var m = o.material; if (m && m.metalness > 0.35) { m.metalness = 0.35; m.roughness = Math.max(m.roughness, 0.45); } } });
+        g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; var m = o.material; acierTige(m); if (m && m.metalness > 0.35) { m.metalness = 0.35; m.roughness = Math.max(m.roughness, 0.45); } } });
         g.children.forEach(function (c) { c.userData.base = c.position.clone(); c.visible = false; });
         K.etapes = (g.userData && g.userData.etapes) || []; K.notes = (g.userData && g.userData.notes) || []; g.userData = { etapesNb: K.etapes.length };
         sprites = K.notes.map(etiquette); sprites.forEach(function (sp) { g.add(sp); sp.userData.base = sp.position.clone(); });
