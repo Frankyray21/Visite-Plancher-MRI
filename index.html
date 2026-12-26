@@ -313,7 +313,7 @@
 
 <div class="coin" id="haut-gauche">
   <div class="plaque">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 264</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 265</span></p>
     <h1>Visite du plancher</h1>
     <p class="mesure">Position : <b id="pos-x">10,0</b> m dans la galerie, <b id="pos-z">0,8</b> m de l'axe</p>
   </div>
@@ -358,7 +358,7 @@
 
 <div id="chargement">
   <div class="boite">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 264</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 265</span></p>
     <h1>Visite du plancher</h1>
     <p>Chargement de la galerie, du plancher et de la roche, environ 17 Mo.</p>
     <div>
@@ -379,7 +379,7 @@
 
 <div id="accueil" class="acc-s1" role="dialog" aria-modal="true" aria-labelledby="acc-h1">
   <div class="acc-tete">
-    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 264</span></p>
+    <p class="ref">PRO-DD-ST-003 <span class="version-page" style="opacity:.75;white-space:nowrap">· version 265</span></p>
     <h1 id="acc-h1">Visite du plancher</h1>
     <p class="acc-question">Par où veux-tu commencer?</p>
     <button id="acc-retour" type="button" hidden>‹ Retour à la visite</button>
@@ -29544,7 +29544,7 @@ REAL.zone("perf", function (Z) {
   //     « ✓ » n'est ecrit que quand le service worker a VERIFIE que chaque fichier est dans le cache.
   //  3. nouvelle version : une plaque « Nouvelle version : recharger » quand elle est prete.
   // PWA.ACTIF = false : rien de tout cela.
-  (function () { var PWA = { ACTIF: true, VERSION: "264-964610d8", T_PRET: 16, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
+  (function () { var PWA = { ACTIF: true, VERSION: "265-964610d8", T_PRET: 16, etat: "attente", fait: 0, total: 0, invite: null, erreur: null, installee: false, avis: 0, vuCharge: false }; try { window.__pwa = PWA; } catch (e) {}
     if (!PWA.ACTIF) return;
     var ua = navigator.userAgent || "";
     var autonome = !!((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches && /Android/.test(ua)) || navigator.standalone);
@@ -30579,14 +30579,14 @@ REAL.zone("perf", function (Z) {
     L.forEach(function (e) { var t = T[e.type], k = e.type; if (!g[k]) { g[k] = { type: k, niv: t.niv, titre: t.titre, src: t.src, n: 0, details: [], h: [] }; ordre.push(k); }
       g[k].n++; if (e.detail && g[k].details.indexOf(e.detail) < 0) g[k].details.push(e.detail); g[k].h.push(e.h); pts -= t.niv === "dg" ? K.DANGER : K.AVERT; if (t.niv === "dg") nD++; });
     ordre.sort(function (a, b) { return (g[a].niv === "dg" ? 0 : 1) - (g[b].niv === "dg" ? 0 : 1); });
-    var bien = [], ok = 0, k; for (k in K.graisse) if (K.graisse[k] === "ok") ok++;
+    var bien = [], ok = 0, k, gz = {}; (i.zones || []).forEach(function (z) { if (/^graissage .* fixe$/.test(z.marque || "")) gz[z.marque] = gz[z.marque] !== false && K.graisse[String(z.o.name).replace(/_(fixe|articulee)$/, "")] === "ok"; }); for (k in gz) if (gz[k]) ok++;   // un point par lettre, comme la ronde et « Tes tâches » : le bilan en disait 15 pour 10 (VI-C22)
     if (C && C.remplie) bien.push("Carte de travail signée" + (C.heure ? " à " + C.heure : ""));
     if (F && F.signee) bien.push("Fiche d'inspection signée" + (F.heure ? " à " + F.heure : ""));
     if (F && F.avise && F.rouges && F.rouges().length) bien.push("Défaut signalé, travaux arrêtés, superviseur appelé à " + F.avise + " : " + F.rouges().join(" ; "));   // ronde 3, VI-C11
     var aR = R && R.ACTIF && R.ARRETS ? arrets(R) : [0, 0];   // v221 ; ronde 5 (VI-C21) : les arrêts vus, que la liste soit ouverte ou fermée avec son × (la fermer effaçait la ronde du bilan, et la note avec)
     if (aR[0]) bien.push("Ronde d'entretien : " + aR[0] + (aR[0] > 1 ? " arrêts" : " arrêt") + " sur " + aR[1] + (aR[0] > 1 ? " vus" : " vu"));
     if (K.demarre) bien.push("Groupe démarré");
-    if (ok) bien.push(ok + (ok > 1 ? " graisseurs graissés" : " graisseur graissé") + " juste à la graisse propre");
+    if (ok) bien.push(ok + (ok > 1 ? " points graissés" : " point graissé") + " juste à la graisse propre");
     if (D253 && D253.points > 0 && D253.trouvees && !(D253.fausses > D253.trouvees)) bien.push("Jeu d'inspection SSE : " + D253.points + " points sur " + D253.max + ", " + pl(D253.trouvees, "erreurs? trouvées?") + " sur " + D253.sur + (D253.fausses ? ", " + pl(D253.fausses, "fausses? alertes?") : ""));
     var vide = !L.length && !bien.length && !D253;   // une situation fictive seule ne donne pas de note
     if (S3 && S3.trouvees && !(S3.autres > S3.trouvees)) bien.push("Situation fictive : " + pl(S3.trouvees, "erreurs? trouvées?") + " sur " + S3.sur + (S3.autres ? ", " + pl(S3.autres, "fausses? alertes?") : ""));
