@@ -12620,8 +12620,11 @@
       ["haut-droit", "haut-gauche"].forEach(function (id) { var q = boiteVue(id); if (q && q.right > x0 && q.left < x1 && q.top < Hh * 0.4) top = Math.max(top, Math.round(q.bottom + 8)); });
       if (fi && fi.right > x0 - 8 && fi.left < x1 + 8 && fi.bottom > top + 40) bas = Math.min(bas, Math.round(fi.top - 8));
       var h = bas - top, ok = h >= V.QUAI_MIN; V.quaiVu = ok; s.visibility = ok ? "" : "hidden";
-      if (etroit) { var hh = Math.min(Math.round(Hh * 0.26), Math.max(0, h)); s.left = "8px"; s.right = "8px"; s.width = "auto"; s.top = "auto"; s.bottom = (Hh - bas) + "px"; s.height = hh + "px"; s.maxHeight = hh + "px"; limites(ok ? { bas: bas - hh - 6 } : null); }
-      else { s.height = ""; s.left = "auto"; s.right = "12px"; s.width = "270px"; s.bottom = "auto"; s.top = top + "px"; s.maxHeight = Math.max(0, h) + "px"; limites(ok ? { droite: x0 - 4 } : null); } }
+      if (etroit) { var hh = Math.min(Math.round(Hh * 0.26), Math.max(0, h)); s.left = "8px"; s.right = "8px"; s.width = "auto"; s.top = "auto"; s.bottom = (Hh - bas) + "px"; s.height = hh + "px"; s.maxHeight = hh + "px"; limites(ok ? { bas: bas - hh - 6 } : null); laisse(ok ? "quai-bas" : "", { "--quai-b": Hh - bas + hh + 8 + "px" }); }
+      else { s.height = ""; s.left = "auto"; s.right = "12px"; s.width = "270px"; s.bottom = "auto"; s.top = top + "px"; s.maxHeight = Math.max(0, h) + "px"; limites(ok ? { droite: x0 - 4 } : null);
+        var m = 2 * (x0 - 12) - W, la = ok && (tir.getBoundingClientRect().bottom > Hh * 0.6 || boiteVue("jeu253")); laisse(la ? "quai-cote" : "", m < 420 ? { "--quai-l": x0 / 2 + "px", "--quai-m": x0 - 24 + "px" } : { "--quai-l": "50%", "--quai-m": m + "px" }); } }
+    // ronde 4 (VI-E03) : place que la liste a quai laisse aux messages du jeu (#inter-aide, dernier <style>), qui passaient derriere elle : au-dessus (ecran etroit) ou a sa gauche
+    function laisse(c, v) { var B = document.body, k; ["quai-bas", "quai-cote"].forEach(function (x) { B.classList.toggle(x, x === c); }); for (k in v) B.style.setProperty(k, v[k]); }
     function metQuai(oui) { oui = !!oui; if (oui === !!V.quai) return; V.quai = oui; if (oui) { cree(); V.sel = null; V.quais = (V.quais || 0) + 1; } if (!barre) return; classes(); tiroir(false); if (oui) { if (V.PANNEAU && K) rend(); place(); } else limites(null); }
     function placeEtiq() { if (!etqs.length || V.STYLE !== "etiquettes") return; var r = canvas.getBoundingClientRect(), pos = [];
       etqs.forEach(function (e) { if (e.p.cHD) ve.copy(e.p.cHD); else ve.set(0, 0, 0); e.p.o.localToWorld(ve); ve.applyMatrix4(cam.matrixWorldInverse); var derriere = ve.z > -0.1; ve.applyMatrix4(cam.projectionMatrix);
@@ -17187,6 +17190,8 @@
       "#carte192 .c-liste input{display:block;width:100%;min-height:40px;box-sizing:border-box;border:0;border-bottom:1px solid #9a988f;border-radius:0;background:transparent;color:#1c3d8f;font:500 16px/1.25 var(--f-texte);padding:4px 2px;outline:none}#carte192 .c-liste input:focus{border-color:#0a8fd0;background:rgba(10,143,208,.06)}",
       "#carte192 .l-ch{padding:8px 12px;border-top:1px solid #dedcd3;font-size:12px;color:#3a3a36}#carte192 .l-ch label{display:block;margin-top:4px}#carte192 .l-ch b{font-size:14px;color:#1d1d1b}#carte192 .l-note{margin:0;padding:10px 12px;font-size:13px;color:#3a3a36}",
       "@media (max-width:699px){#carte192{padding:0}#carte192 .c-feuille{height:100%;box-sizing:border-box;border-radius:0;padding-top:0}#carte192 .c-haut{padding-top:max(8px,env(safe-area-inset-top))}#carte192 .c-pages{min-width:0;width:820px;flex-direction:column}#carte192 .c-page{flex:none;width:100%}#carte192 .c-pages.ext .c-page.d{order:-1}#carte192 .c-pied{padding-bottom:max(12px,env(safe-area-inset-bottom));z-index:4}}",
+      // ronde 4 (VI-E09) : telephone couche, en liste : bandeau et pied plus bas, plein ecran
+      "@media (max-height:500px) and (min-width:700px) and (pointer:coarse){#carte192{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}#carte192 .c-feuille{height:100%;box-sizing:border-box;border-radius:0;padding-top:0}#carte192 .c-haut{padding-top:4px;padding-bottom:4px;margin-bottom:6px}#carte192 .c-pied{padding-top:6px;padding-bottom:8px;margin-top:6px}}",
       "html.carte192 #hud88,html.carte192 #hud88 *{visibility:hidden!important}"].join("\n");   /* v249 : les enfants aussi (le texte d'une invite ouverte restait visible) */ document.head.appendChild(st);
 
     var el = document.createElement("div"); el.id = "carte192"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Carte de travail MA4657078 : inspection et planification");
@@ -17297,8 +17302,14 @@
         h += "</div>"; });
       return h + '</div><div class="l-sec"><h3>PLANIFICATION</h3><div data-r="plan">' + planListe() + '</div></div><div class="l-sec"><h3>SIGNATURES</h3><div class="l-ch" id="c192-sig"><label>Travailleur<input type="text" maxlength="30" data-c="nom" autocomplete="name" value="' + esc(K.nom) + '"></label><p style="margin:6px 0 0">Heure : <b data-r="heure">' + esc(K.heure) + '</b></p></div><p class="l-note">« Vue formulaire » montre la carte imprimée, avec les colonnes du superviseur et les autres lignes.</p></div></div>'; }
     function enListe() { return !!K.vueListe && K.face !== "ext"; }
+    // ronde 4 (VI-E09) : la liste d'office au telephone, debout OU couche ; ouverte couchee (740 px de large) en page imprimee, la carte redressee laissait Oui et Non hors de
+    // l'ecran, sans bouton « Vue liste ». Taille de l'ecran et non de la fenetre : le clavier du telephone reduit innerHeight. Tablettes et ordinateurs : page imprimee, comme avant
+    var serre = null; function petit() { return innerWidth < 700 || matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 500; }
+    // fenetre retrecie ou agrandie, carte ouverte : la vue et le bandeau suivent, sauf la vue que la personne a choisie elle-meme ; memes reponses, meme question a l'ecran
+    if (window.addEventListener) window.addEventListener("resize", function () { if (!K.ouvert || petit() === serre) return; var id = "", d = 1e9; [].forEach.call(el.querySelectorAll('[id^="c192-"]'), function (x) { var r = x.getBoundingClientRect(), e = Math.abs(r.top - 80); if (r.height && e < d) { d = e; id = x.id; } });
+      if (!K.vueChoisie) K.vueListe = petit(); dessine(); var c = id && document.getElementById(id); if (c) c.scrollIntoView({ block: "center", inline: "nearest" }); });
     function dessine() { var ext = K.FACE_EXT && K.face === "ext", pret = ext ? K.img1 : K.img;
-      if (K.vueListe === undefined) K.vueListe = innerWidth < 700; var li = enListe(), haut = innerWidth < 700 || K.vueListe;   // v255
+      serre = petit(); if (K.vueListe === undefined) K.vueListe = serre; var li = enListe(), haut = serre || K.vueListe;   // v255
       el.innerHTML = '<div class="c-feuille" tabindex="-1">' + (haut ? '<div class="c-haut"><h2>Carte de travail MA4657078</h2>' + (ext ? "" : '<button type="button" class="c-vue" data-a="vue">' + (li ? "Vue formulaire" : "Vue liste") + "</button>") : "") + '<button type="button" class="c-x" data-a="ferme" aria-label="Fermer la carte">×</button>' + (haut ? "</div>" : "") + (li ? listeCarte() : '<div class="c-pages' + (ext ? " ext" : "") + '">' +
         '<div class="c-page g"' + fond(K.face) + ' aria-label="' + (ext ? "Extérieur : description du travail" : "Intérieur : inspection") + '">' + (pret ? (ext ? dos() : inspection()) : '<p class="c-attente">Chargement de la carte…</p>') + "</div>" +
         '<div class="c-page d"' + fond(K.face) + ' aria-label="' + (ext ? "Extérieur : couverture" : "Intérieur : planification, décision, exécution") + '">' + (pret ? (ext ? couverture() : droite()) : "") + "</div></div>") +
@@ -17331,7 +17342,7 @@
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
     function resigner() { if (!K.remplie) return; K.remplie = false; K.heure = ""; var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = ""; }   // carte modifiee : a resigner
     function signe() { if (K.remplie) { ferme(); return; } var m = manque(); if (m.length && K.face === "ext") tourne("int");   /* v224 */
-      if (m.length && /^p/.test(m[0].id) && !document.getElementById("c192-" + m[0].id)) { K.vueListe = true; dessine(); }   // 10e risque et suivants : pas de ligne sur la page
+      if (m.length && /^p/.test(m[0].id) && !document.getElementById("c192-" + m[0].id)) { K.vueListe = K.vueChoisie = true; dessine(); }   // 10e risque et suivants : pas de ligne sur la page
       if (m.length) { var c = document.getElementById("c192-" + m[0].id); if (c) { try { c.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash");
           var L1 = [], i = c; if (enListe()) L1 = [].slice.call(c.querySelectorAll("input,select")); else while ((i = i.nextElementSibling) && !(i.classList && i.classList.contains("c-rang"))) L1.push(i);
           i = L1.filter(function (x) { return x.tagName === "SELECT" ? !x.value : x.tagName === "INPUT" && x.getAttribute("data-k") !== "t" && !bon(x.value); })[0]; if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
@@ -17344,7 +17355,7 @@
     el.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-a],[data-q],[data-cb]") : null; if (!t) { if (e.target === el) ferme(); return; }
       if (t.getAttribute("data-a") === "ferme") { ferme(); return; } if (t.getAttribute("data-a") === "signe") { signe(); return; }
       if (t.getAttribute("data-a") === "tourne") { tourne(); return; }   // v224
-      if (t.getAttribute("data-a") === "vue") { K.vueListe = !K.vueListe; tourne("int"); return; }   // v255
+      if (t.getAttribute("data-a") === "vue") { K.vueListe = !K.vueListe; K.vueChoisie = true; tourne("int"); return; }   // v255
       if (t.getAttribute("data-a") === "guide") { if (K.guideur) K.guideur.va(+t.getAttribute("data-g")); return; }   // v220
       if (t.hasAttribute("data-cb")) { var k = t.getAttribute("data-cb"), w = t.getAttribute("data-v"); K.cb[k] = K.cb[k] === w ? "" : w;   // v220 : un 2e clic efface
         var bb = el.querySelectorAll('[data-cb="' + k + '"]'); for (var j = 0; j < bb.length; j++) bb[j].setAttribute("aria-pressed", bb[j].getAttribute("data-v") === K.cb[k] ? "true" : "false"); return; }
@@ -26794,7 +26805,7 @@ REAL.zone("objets_photo", function (Z) {
         rack: true, couche: true, usure: 0.45, arete: 0.0011, raies: 0.8, crasse: 0.75, rouille: 0.7, acier: ROUGE_NU, z: [[-0.2524, 0.004, 0.073, -0.055], [-0.2524, 0.066, 0.06, -0.045], [-0.3445, 0.0635, 0.072, 0.02], [0.3493, 0.056, 0.05, 0.03], [0.35, 0.33, 0, -0.05]] }); });
     // ---- cles a tuyau : la meme photo, moins lilas ; dents et mors polis par les tubes, molette noire de graisse (copies de l'image et de sa carte de rugosite)
     var DENTS = [[424, 4, 22, 92], [453, 4, 28, 92], [376, 7, 16, 88], [400, 7, 16, 88], [486, 2, 22, 120], [463, 111, 17, 64], [490, 126, 16, 65], [353, 106, 81, 28]], MOLETTE = [346, 446, 109, 33];
-    Z.quand(function () { var o = pret() && maille("Cle_rack_18po", mobiles.rackOutils.o), t = o && o.material.map; return t && t.image && t.image.width && o.material.roughnessMap && o.material.roughnessMap.image; }, function () { var m = maille("Cle_rack_18po", mobiles.rackOutils.o).material, al = Z.alea;
+    Z.quand(function () { var o = pret() && maille("Cle_rack_18po", mobiles.rackOutils.o), t = o && o.material.map; var r = o && o.material.roughnessMap; return t && t.image && t.image.width && r && r.image && r.image.width; /* ronde 4 : sans sa largeur, copie() echouait et le travail etait perdu */ }, function () { var m = maille("Cle_rack_18po", mobiles.rackOutils.o).material, al = Z.alea;
       function copie(t, fond, molette, dent) { var im = t.image, W = im.width, H = im.height, c = document.createElement("canvas"), g, n; c.width = W; c.height = H; g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0); var D = DENTS.map(function (r, rang) { var X = Math.round(r[0] * W / 512), Y = Math.round(r[1] * H / 512), d = g.getImageData(X, Y, Math.round(r[2] * W / 512), Math.round(r[3] * H / 512)), i, v; for (i = 0; i < d.data.length; i += 4) { v = dent(0.3 * d.data[i] + 0.59 * d.data[i + 1] + 0.11 * d.data[i + 2], al(), rang < 2); d.data[i] = v[0]; d.data[i + 1] = v[1]; d.data[i + 2] = v[2]; } return [d, X, Y]; });
         g.globalCompositeOperation = "multiply"; g.fillStyle = fond; g.fillRect(0, 0, W, H); g.fillStyle = molette; g.fillRect(MOLETTE[0] * W / 512, MOLETTE[1] * H / 512, MOLETTE[2] * W / 512, MOLETTE[3] * H / 512); D.forEach(function (d) { g.putImageData(d[0], d[1], d[2]); });
         n = new THREE.CanvasTexture(c); ["flipY", "encoding", "wrapS", "wrapT", "anisotropy", "minFilter", "magFilter"].forEach(function (k) { n[k] = t[k]; }); t.dispose(); Z.auRetrait(function () { n.dispose(); }); return n; }
@@ -29556,7 +29567,7 @@ REAL.zone("perf", function (Z) {
     // 3. nouvelle version prete
     var maj = document.createElement("p"); maj.className = "plaque"; maj.id = "pwa-maj"; maj.hidden = true; maj.innerHTML = '<button type="button">Nouvelle version : recharger</button>'; if (hg) hg.appendChild(maj);
     maj.addEventListener("click", function () { var r = PWA.reg; if (r && r.waiting) { PWA.recharge = true; try { r.waiting.postMessage({ pwa: "active" }); } catch (e) {} setTimeout(function () { location.reload(); }, 4000); } else location.reload(); });
-    function attente(reg) { var oui = !!(reg && reg.waiting && navigator.serviceWorker.controller); if (maj.hidden === !oui) return; maj.hidden = !oui; if (oui) PWA.avis++; retaille(); }
+    function attente(reg) { var oui = !!PWA.depassee || !!(reg && reg.waiting && navigator.serviceWorker.controller); if (maj.hidden === !oui) return; maj.hidden = !oui; if (oui) PWA.avis++; retaille(); }
 
     // ---- (v157) l ecran d accueil (« Par ou veux-tu commencer ? ») couvre toute la page : tant qu il est la, la pastille « Installer » et les
     // plaques (telechargement hors ligne, nouvelle version) passent dans une couche a elles, au-dessus de l accueil : pastille en haut a droite,
@@ -29588,7 +29599,8 @@ REAL.zone("perf", function (Z) {
       else if (d.pwa === "etat") { PWA.verif = d; if (d.complet) { PWA.etat = "pret"; PWA.total = d.total; PWA.fait = d.total; affiche();
           try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(function (p) { PWA.persistant = p; }, function () {}); } catch (e) {} }
         else if (PWA.etat !== "charge") { PWA.etat = "echec"; PWA.fait = d.fait; PWA.total = d.total; affiche(); } } });
-    SW.addEventListener("controllerchange", function () { if (PWA.recharge) location.reload(); else demande(); });
+    // ronde 4 : « recharger » touche dans un autre onglet : cette page-ci est restee a l'ancienne version (sw.js lui garde ses fichiers) ; elle offre aussi de recharger
+    var suivie = !!SW.controller; SW.addEventListener("controllerchange", function () { if (PWA.recharge) { location.reload(); return; } if (suivie) { PWA.depassee = true; attente(PWA.reg); } suivie = true; demande(); });
     function suit(reg) { var w = reg.installing; attente(reg); if (!w) return; if (!SW.controller) { PWA.etat = "charge"; affiche(); }
       w.addEventListener("statechange", function () { attente(reg); if (w.state === "activated" || w.state === "installed") demande(); if (w.state === "redundant" && PWA.etat !== "pret" && !SW.controller) { PWA.etat = "echec"; affiche(); } }); }
     var ecoute = false;
@@ -30451,8 +30463,9 @@ REAL.zone("perf", function (Z) {
   (function groupe() { var i = I(); if (!i || !i.anime || !i.partage) { setTimeout(groupe, 500); return; } var avant = null;
     i.anime(function () { var m = !!i.partage.groupeMarche; if (avant === false && m) K.demarre = true; avant = m;
       // etapes du plancher vues (« Construire le plancher », ou en reculant depuis la place prete)
-      if (tic++ % 30) return; var A = window.__accueil, n = numEtape(); if (n !== null && A && !A.ouvert && A.entrees && (n < 18 || Object.keys(K.vues).length > 1)) K.vues[n] = 1; }); })();
-  var tic = 0; function numEtape() { var e = document.getElementById("etape-num"), m = e && /(\d+) sur 18/.exec(e.textContent || ""); return m ? +m[1] : null; }
+      // ronde 4 : releve au temps et non aux 30 images : sur un appareil lent (5 images par seconde), une etape lue en moins de 6 s n'etait pas comptee
+      var t = performance.now(); if (t - tVu < 300) return; tVu = t; var A = window.__accueil, n = numEtape(); if (n !== null && A && !A.ouvert && A.entrees && (n < 18 || Object.keys(K.vues).length > 1)) K.vues[n] = 1; }); })();
+  var tVu = 0; function numEtape() { var e = document.getElementById("etape-num"), m = e && /(\d+) sur 18/.exec(e.textContent || ""); return m ? +m[1] : null; }
 
   // ---- ce qui reste a faire : [cle, titre, detail, bouton]
   // arrets de la ronde vus, sur combien. L'arret « Graisseurs de la foreuse » se coche au graissage : il est deja compte a la tache « Graissage » (ronde 3, VI-C17 : -10 deux fois)
@@ -30528,6 +30541,13 @@ REAL.zone("perf", function (Z) {
     "#bilan214 .bl-rien{color:var(--texte-doux,#9aa5ae);padding:6px 0}" +
     "#bilan214 .bl-bar{font-size:12px;color:var(--texte-doux,#9aa5ae);padding:12px 20px 0}" +
     "#bilan214 .bl-taches .bl-l:first-child{border-top:0}#bilan214 .bl-taches .bl-bt{position:sticky;bottom:0;background:#14171b}" +   // telephone couche : « Explorer librement » reste visible
+    "#bilan214 .bl-avis{margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(242,183,5,.13);font-size:14px}#bilan214 .bl-avis div+div{margin-top:4px}#bilan214 .bl-avis+.bl-l{border-top:0}" +
+    // ronde 4 (VI-E07) : téléphone couché, 2 tâches sur 6 se voyaient et rien ne disait qu'il y en avait d'autres : tâches numérotées, sur deux colonnes, et une ligne tant que la liste continue plus bas
+    "#bilan214 .bl-taches .bl-corps{counter-reset:tache}#bilan214 .bl-taches .bl-l b::before{counter-increment:tache;content:counter(tache) '. '}" +
+    "#bilan214 .bl-suite{position:absolute;left:0;right:0;bottom:100%;padding:22px 0 5px;text-align:center;font:600 13px/1 var(--f-texte,sans-serif);color:var(--signal,#f2b705);background:linear-gradient(rgba(20,23,27,0),#14171b 55%);pointer-events:none}" +
+    "@media (max-height:500px) and (min-width:561px){#bilan214:has(.bl-taches){padding:8px 16px}#bilan214 .bl-taches{width:min(720px,100%)}#bilan214 .bl-taches .bl-tete{padding:10px 16px 8px}#bilan214 .bl-taches h2{font-size:22px}#bilan214 .bl-taches .bl-sous{margin-top:4px;font-size:13px}" +
+    "#bilan214 .bl-taches .bl-corps{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;padding:0 16px}#bilan214 .bl-taches .bl-avis,#bilan214 .bl-taches .bl-rien{grid-column:1/-1}#bilan214 .bl-taches .bl-l{padding:5px 0;border-top:0;border-bottom:1px solid rgba(255,255,255,.06)}#bilan214 .bl-taches .bl-l .bl-va{padding:8px 12px}" +
+    "#bilan214 .bl-taches .bl-bar{padding:6px 16px 0}#bilan214 .bl-taches .bl-bt{padding:8px 16px 10px}}" +
     "#bilan214 .bl-bt{display:flex;gap:10px;padding:14px 20px 18px;flex-wrap:wrap}#bilan214 .bl-bt button{flex:1 1 150px;min-height:44px;border-radius:999px;font:700 15px/1 var(--f-texte,sans-serif);cursor:pointer;padding:10px 16px}" +
     "#bilan214 .bl-cont{background:var(--signal,#f2b705);color:var(--signal-encre,#1a1500);border:0}#bilan214 .bl-neuf{background:none;color:var(--texte,#e9edf0);border:1px solid rgba(255,255,255,.25)}" +
     "#accueil .acc-fin214{flex:none;display:flex;justify-content:center;padding:14px 20px 0}#accueil .acc-fin214[hidden],#accueil #acc-choix-depart[hidden]~.acc-fin214{display:none}" +
@@ -30573,13 +30593,21 @@ REAL.zone("perf", function (Z) {
 
   // ---- « Tes taches » (ronde 3, VI-C13) : la liste de ce qu'il y a a faire n'etait dite qu'au bilan, donc a la fin. Elle s'ouvre une fois, a l'entree
   // dans la place de travail prete (apres la prise en main), puis reste dans le menu ☰ : meme fenetre et memes boutons que « Reste a faire »
+  // ronde 4 (VI-B07) : phrases d'une partie reprise (inter_garde_partie.js les donne avant l'entree) : la fenetre couvrait la bulle qui les disait. Dites une fois
+  K.avis = [];
+  function avis() { var T = K.avis; K.avis = []; el.setAttribute("aria-describedby", "bl-avis214");
+    return T.length ? '<div class="bl-avis" id="bl-avis214">' + T.map(function (t) { return "<div>" + esc(t).replace(/^[^:]+(?= :)/, "<b>$&</b>").replace(/ (?=[:»])/g, "\u00a0").replace(/« /g, "«\u00a0") + "</div>"; }).join("") + "</div>" : ""; }
   K.taches = function () { var L = K.reste();
     el.innerHTML = '<div class="bl-boite bl-taches"><div class="bl-tete"><div><div class="bl-kick">Place de travail</div><h2 id="bl-h214">Tes tâches</h2><div class="bl-sous">But : vérifier la place de travail avant de démarrer la foreuse. Commence par le haut de la liste.</div></div></div><div class="bl-corps">' +
+      avis() +
       (L.length ? listeReste(L) : '<div class="bl-rien">Tout est fait. Menu ☰, « Terminer la partie », pour voir ton bilan.</div>') +
-      '</div><div class="bl-bar">Pour revoir cette liste : menu ☰, « Mes tâches ».</div><div class="bl-bt"><button type="button" class="bl-cont">Explorer librement</button></div></div>';
+      '</div><div class="bl-bar">Pour revoir cette liste : menu ☰, « Mes tâches ».</div><div class="bl-bt"><div class="bl-suite" hidden>La liste continue plus bas ↓</div><button type="button" class="bl-cont">Explorer librement</button></div></div>';
+    if (L.length > 1) el.querySelector("h2").textContent = "Tes " + L.length + " tâches";
     el.querySelector(".bl-cont").addEventListener("click", function () { K.ferme(true); });
     [].forEach.call(el.querySelectorAll(".bl-va"), function (x) { x.addEventListener("click", function () { K.va(x.getAttribute("data-va")); }); });
-    el.hidden = false; K.ouvert = true; K.tachesVues = true; try { el.querySelector(".bl-cont").focus({ preventScroll: true }); el.querySelector(".bl-boite").scrollTop = 0; } catch (e) {} return L; };
+    el.hidden = false; K.ouvert = true; K.tachesVues = true; try { el.querySelector(".bl-cont").focus({ preventScroll: true }); el.querySelector(".bl-boite").scrollTop = 0; suite(); } catch (e) {} return L; };
+  function suite() { var b = el.querySelector(".bl-taches"), s = b && b.querySelector(".bl-suite"), t = b && b.querySelectorAll(".bl-l"); if (s) s.hidden = !t.length || t[t.length - 1].getBoundingClientRect().bottom < s.parentNode.getBoundingClientRect().top + 8; }
+  el.addEventListener("scroll", suite, true); if (window.addEventListener) window.addEventListener("resize", suite);
   // rien d'autre n'occupe l'ecran : prise en main lue, premiere page fermee, aucune tache deja choisie (K.va), aucun formulaire ouvert
   setInterval(function () { if (K.tachesVues || K.ouvert) return; var A = window.__accueil, P = window.__priseEnMain, i = I(); if (!i || !A || A.banc || A.ouvert || !A.entrees || !document.body.classList.contains("acc-mode-pret")) return;
     if (P && P.ACTIF && (P.ouvert || !P.vu())) return; if ([i.carteRemplir, i.ficheInspection, i.inspectionSSE, i.tablette, i.affichePorte].some(function (x) { return x && x.ouvert; })) return;
@@ -30734,11 +30762,14 @@ REAL.zone("perf", function (Z) {
     dernier = JSON.stringify(etat()); K.repris = true;
     if (e.carte && (plein(e.carte.rep) || plein(e.carte.txt))) L.push("carte de travail"); if (e.fiche && plein(e.fiche.t)) L.push("fiche d'inspection");
     if (e.sse && plein(e.sse.rep)) L.push("formulaire SSE"); if (e.ronde && plein(e.ronde.vus)) L.push("ronde"); if (plein(e.graisse)) L.push("graissage"); if (plein(e.pratique)) L.push("pratique"); return L; }
-  // une fois entre dans la visite : la ronde reprend et la personne sait que ses papiers sont la, et comment les effacer
-  function annonce(L) { var A = window.__accueil, I = window.__inter71; if (!A || A.ouvert || !A.entrees) { setTimeout(function () { annonce(L); }, 500); return; }
+  // une fois entre dans la visite : la ronde reprend et la personne sait que ses papiers sont la, et comment les effacer. Place prete : « Tes taches »
+  // (inter_pointage_v216.js) s'ouvre a l'entree et couvrait la bulle ; elle dit ces phrases elle-meme, donnees avant l'entree (ronde 4, VI-B07)
+  function phrases(L) { return !L.length ? [] : ["Repris où tu étais : " + L.join(", ") + "."].concat(marchait ? ["Le groupe est arrêté : redémarre-le au bouton vert."] : [], ["Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie »."]); }
+  function annonce(T) { var A = window.__accueil, I = window.__inter71, P = window.__pointage; if (!A || A.ouvert || !A.entrees) { setTimeout(function () { annonce(T); }, 500); return; }
     if (reprendRonde && I.ronde && !I.ronde.actif) try { I.ronde.demarre(); } catch (e) { K.erreur = String(e); }
     if (ecran) setTimeout(function () { try { window.__textesNavV19.ouvre(ecran); } catch (e) { K.erreur = String(e); } }, 400);   // apres l'entree : filet() (inter_textes_nav_v19.js) ferme l'ecran ouvert a l'image de l'entree
-    if (L.length) I.message("Repris où tu étais : " + L.join(", ") + "." + (marchait ? " Le groupe est arrêté : redémarre-le au bouton vert." : "") + " Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie ».", 11000); }
+    if (!T.length || P && P.ACTIF && document.body.classList.contains("acc-mode-pret")) return;
+    if (P) P.avis = []; I.message(T.join(" "), 11000); }
   // construction : apres un rechargement, tout repartait de l'etape 0 sans un mot. La premiere page offre d'y revenir ; « Commencer » repart du debut
   try { (function () { var F = window.__foreuse, A = window.__accueil, e = lit(F && (F.type || F.memo) || "stm"), p = e && e.lieu; if (!p || !A || !A.ouvert) return;
     var c = document.getElementById("acc-choix-depart"), d = document.createElement("div"), b = document.createElement("button"); d.className = "acc-fin214"; b.type = "button"; b.id = "acc-reprend"; b.textContent = "Reprendre la construction : étape " + p.n + " sur 18"; d.appendChild(b); c.parentNode.insertBefore(d, c.nextSibling);
@@ -30747,7 +30778,7 @@ REAL.zone("perf", function (Z) {
   K.garde = function () { if (!T0 || K.fini) return; try { var e = etat(), s = JSON.stringify(e); if (s === dernier) return; stock().setItem(K.CLE + T0, JSON.stringify({ q: Date.now(), e: e })); dernier = s; } catch (x) { K.erreur = String(x && x.message || x); } };
   K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { stock().removeItem(K.CLE + t); }); } catch (e) {} try { localStorage.removeItem("visite-carte-nom"); } catch (e) {} };   // le nom aussi : la personne suivante signait sous celui d'avant
   (function attend() { var F = window.__foreuse, I = window.__inter71; if (!F || !F.type || !I || !I.carteRemplir) { setTimeout(attend, 300); return; }   // la foreuse est fixee au choix de la premiere page
-    try { T0 = F.type; annonce(reprend()); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
+    try { T0 = F.type; var T = phrases(reprend()); if (window.__pointage) window.__pointage.avis = T; annonce(T); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
     setInterval(K.garde, 3000); window.addEventListener("pagehide", K.garde); document.addEventListener("visibilitychange", function () { if (document.hidden) K.garde(); }); })();
 })();
 </script>
@@ -30762,6 +30793,10 @@ REAL.zone("perf", function (Z) {
   /* jeu « Trouve les erreurs » : son panneau (en bas) cachait les messages du jeu (a 62 % de l'ecran), dont la consigne du pistolet a graisse : messages en haut */
   @media (min-width: 700px) { body:not(.coffre88-ecran):has(#jeu253:not([hidden])) #inter-aide { top: calc(96px + env(safe-area-inset-top, 0px)) !important; } }
   @media (min-width: 700px) and (max-width: 959px) { body:not(.coffre88-ecran):has(#jeu253:not([hidden])) #inter-aide { left: 16px !important; transform: none !important; max-width: calc(100vw - 312px) !important; } }
+  /* ronde 4 (VI-E03) : coffre laisse ouvert, sa liste a quai : les messages du jeu passaient derriere elle (refus du bouton vert, depart de la ronde). placeQuai() dit ou se mettre.
+     Formulaire ouvert, ou jeu au telephone : leurs propres regles */
+  html:not(.carte192):not(.fiche199):not(.insp252):not(.jeu253) body.coffre88-quai.quai-bas #inter-aide { top: auto !important; bottom: var(--quai-b) !important; }
+  html:not(.carte192):not(.fiche199):not(.insp252) body.coffre88-quai.quai-cote #inter-aide#inter-aide { left: var(--quai-l) !important; transform: translateX(-50%) !important; max-width: min(88vw, var(--quai-m)) !important; box-sizing: border-box; }
   /* v256 : telephone, outil en main : la consigne de securite du pistolet passait sous le bouton RANGER */
   @media (max-width: 699px) { body:has(#btn-ranger229:not([hidden])) #inter-aide { left: 12px !important; transform: none !important; max-width: calc(100vw - 154px) !important; } }
   /* panneau « Angle de forage » ouvert et fiche de l'etape rouverte (ecran couche) : la fiche se range a droite du panneau au lieu de passer dessous */

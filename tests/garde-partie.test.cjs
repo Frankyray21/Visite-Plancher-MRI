@@ -7,10 +7,10 @@ const stock = (m = {}) => ({ m, getItem: (k) => (k in m ? m[k] : null), setItem:
 const app = (m = {}) => ({ m, lit: (k) => (k in m ? m[k] : null), garde: (k, v) => { if (v === null) delete m[k]; else m[k] = v; } });
 
 /** Une page qui s'ouvre : foreuse choisie, on est entré dans la visite. */
-function page(session, pont, local = stock(), accueil = { ouvert: false, entrees: 1 }) {
+function page(session, pont, local = stock(), accueil = { ouvert: false, entrees: 1 }, plus = {}, classe = '') {
   const dit = [], crees = [], minuteries = [], I = { carteRemplir: { ACTIF: true, remplie: false, heure: '', rep: {}, txt: {}, nom: '' }, ronde: { ACTIF: true, vus: {}, actif: false, demarre() { this.actif = true; } }, message: (t) => dit.push(t) };
-  const window = { __inter71: I, __foreuse: { type: 'stm' }, __accueil: accueil, __graissage: { faits: {}, remet(m) { this.faits = m; } }, addEventListener() {} }; if (pont) window.VisitePartie = pont;
-  const document = { addEventListener() {}, getElementById: () => ({ parentNode: { insertBefore() {} } }), createElement: () => { const e = { appendChild() {}, addEventListener(t, f) { e[t] = f; } }; crees.push(e); return e; } };
+  const window = { __inter71: I, __foreuse: { type: 'stm' }, __accueil: accueil, __graissage: { faits: {}, remet(m) { this.faits = m; } }, addEventListener() {}, ...plus }; if (pont) window.VisitePartie = pont;
+  const document = { body: { classList: { contains: (c) => c === classe } }, addEventListener() {}, getElementById: () => ({ parentNode: { insertBefore() {} } }), createElement: () => { const e = { appendChild() {}, addEventListener(t, f) { e[t] = f; } }; crees.push(e); return e; } };
   new Function('window', 'document', 'sessionStorage', 'localStorage', 'setTimeout', 'setInterval', GARDE)(window, document, session, local, (f) => { minuteries.push(f); }, () => {}); assert.equal(window.__garde.erreur, null);
   return { I, dit, crees, minuteries, window, G: window.__garde }; }
 const remplit = (p) => { p.I.carteRemplir.rep.q1 = 'oui'; p.I.carteRemplir.nom = 'Essai'; p.I.ronde.vus.pp0 = true; p.I.ronde.actif = true; p.G.garde(); assert.equal(p.G.erreur, null); };
@@ -48,3 +48,14 @@ test('construction : la page rechargée offre de reprendre à l’étape où la 
 test('garde : le graissage revient, et le message dit que le groupe est arrêté', () => {
   const s = stock(), p = page(s); remplit(p); p.window.__graissage.faits = { Graisseur_A_0: 'ok' }; p.I.partage = { groupeMarche: true }; p.G.garde();
   const q = page(s); assert.deepEqual(q.window.__graissage.faits, { Graisseur_A_0: 'ok' }); assert.match(q.dit.join(' '), /carte de travail, ronde, graissage\. Le groupe est arrêté : redémarre-le/); });
+
+test('reprise dans la place prête : « Tes tâches », qui s’ouvre à l’entrée, dit que le groupe est arrêté et comment effacer ; en construction, la bulle', () => {
+  const s = stock(), p = page(s); remplit(p); p.I.partage = { groupeMarche: true }; p.G.garde();
+  // le vrai module du bilan ; la fenêtre garde son texte
+  const i = HTML.indexOf('// ---- inter_pointage_v216.js'), BILAN = HTML.slice(i, HTML.indexOf('\n</script>', i)), E = [];
+  const el = () => { const e = { style: {}, classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, appendChild() {}, focus() {}, addEventListener() {}, querySelector: el, querySelectorAll: () => [] }; E.push(e); return e; };
+  const document = { createElement: el, head: el(), body: el(), getElementById: () => null, querySelector: () => null }, W = { __inter71: { ACTIF: true }, addEventListener() {} }; new Function('window', 'document', 'setTimeout', 'setInterval', BILAN)(W, document, () => {}, () => {});
+  const texte = () => { W.__pointage.taches(); return E.find((e) => e.id === 'bilan214').innerHTML.replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' '); }, relance = (q) => { for (let k = 0; k < 2; k++) q.minuteries.splice(0).forEach((f) => f()); };
+  for (const mode of ['pret', 'construire']) { const A = { ouvert: true, entrees: 0 }, q = page(s, null, stock(), A, { __pointage: W.__pointage }, mode === 'pret' ? 'acc-mode-pret' : ''); assert.match(W.__pointage.avis.join(' '), /groupe est arrêté/, 'pas prêt avant l’entrée'); A.ouvert = false; A.entrees = 1;
+    if (mode === 'pret') { assert.match(texte(), /Repris où tu étais : carte de travail, ronde\..*Le groupe est arrêté : redémarre-le au bouton vert\..*Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie »\./); assert.doesNotMatch(texte(), /Repris/, 'redit à la deuxième ouverture'); relance(q); assert.deepEqual(q.dit, [], 'aussi dans la bulle, derrière la fenêtre'); }
+    else { relance(q); assert.match(q.dit.join(' '), /groupe est arrêté.*Nouvelle partie/); assert.doesNotMatch(texte(), /Repris/); } assert.equal(q.G.erreur, null); } });

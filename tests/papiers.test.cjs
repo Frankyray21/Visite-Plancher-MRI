@@ -158,6 +158,15 @@ test('carte de travail : la 10e case ombrée est demandée comme les autres, dan
   L.slice(0, 9).forEach((id) => { K.C.plan[+id.slice(1)] = { type: 'Coincé', ctrl: 'Travail d’équipe' }; }); assert.deepEqual(K.manque(), L.slice(9)); assert.equal(K.C.vueListe, false); assert.equal(K.signe(), false); assert.equal(K.C.vueListe, true); assert.ok(K.el.innerHTML.includes('id="c192-' + L[9] + '"'));
   K.C.plan[+L[9].slice(1)] = { type: 'ancien texte', ctrl: 'écrit à la main' }; assert.equal(K.signe(), true, 'un texte écrit avant les listes reste bon'); });
 
+test('carte de travail : au téléphone, la liste d’office debout ou couché ; tournée, la vue suit, sauf celle que la personne a choisie', () => {
+  const taille = (K, w, h) => { K.w = w; K.h = h; K.ev.resize(); }, liste = (K) => K.el.innerHTML.includes('class="c-liste"'), bouton = (K) => /data-a="vue">([^<]+)</.exec(K.el.innerHTML)?.[1];
+  const telephone = (w, h, doigt, ecran = [w, h]) => { const K = { w, h, ev: {} }; globalThis.screen = { width: ecran[0], height: ecran[1] }; const M = monde('stm'); M.window.addEventListener = (t, f) => { K.ev[t] = f; }; M.window.matchMedia = () => ({ matches: doigt });
+    const E = Object.defineProperties({}, { innerWidth: { get: () => K.w }, innerHeight: { get: () => K.h } }); const code = leModule('inter_carte_remplir_v193.js').replace(/\binnerWidth\b/g, 'E0.innerWidth'); globalThis.E0 = E; M.joue('// ---- ' + code.slice(8)); M.choisit(); K.el = M.crees.find((e) => e.id === 'carte192'); K.C = M.I.carteRemplir; K.C.ouvre(); return K; };
+  let K = telephone(740, 360, true); assert.equal(liste(K), true, 'couché : la page imprimée'); assert.equal(bouton(K), 'Vue formulaire'); envoie(K.el, 'click', cible({ 'data-q': '1', 'data-v': 'n' })); taille(K, 360, 740); assert.equal(liste(K), true); assert.deepEqual(K.C.rep, { 1: 'n' });
+  envoie(K.el, 'click', cible({ 'data-a': 'vue' })); assert.equal(liste(K), false); taille(K, 740, 360); assert.equal(liste(K), false, 'le choix de la personne est perdu'); assert.equal(bouton(K), 'Vue liste', 'aucun retour à la liste');
+  K = telephone(800, 1280, true); assert.equal(liste(K), false, 'tablette : la page imprimée, comme avant'); taille(K, 1280, 800); assert.equal(liste(K), false);
+  K = telephone(1280, 800, false); assert.equal(liste(K), false); taille(K, 600, 800); assert.equal(liste(K), true, 'fenêtre rétrécie : Oui et Non hors de l’écran'); taille(K, 1280, 800); assert.equal(liste(K), false); delete globalThis.screen; delete globalThis.E0; });
+
 // bilan de fin de partie : le vrai script, sans sa fenêtre ; I = les modules simulés que la partie a remplis
 function pointage(I, sse) { const debut = HTML.indexOf('// ---- inter_pointage_v216.js'), crees = [], el = () => { const e = element(); e.querySelector = () => element(); crees.push(e); return e; };
   const document = { createElement: el, head: element(), body: element(), documentElement: element(), getElementById: () => null, querySelector: () => null }, window = { __inter71: I, __inspection252: sse, __graissage: { ACTIF: false } };
