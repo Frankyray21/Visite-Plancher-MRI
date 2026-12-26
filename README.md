@@ -222,7 +222,8 @@ Ajouts de la ronde 5, graissage, ronde et bilan (26 décembre 2026) :
 - `inter_ronde_entretien_v218.js` (`K.vu`, `coche16`), `inter_fiche_inspection_v199.js`, `inter_pointage_v216.js` : la ronde fermée avec son × garde ses
   arrêts au bilan et ses marques « vu en ronde » sur la fiche ; l'item 16 se coche aussi liste fermée. Un écran qui lit la ronde regarde `R.vus` ou
   `R.fait(id)`, jamais `R.actif`, qui dit seulement si la liste est ouverte ;
-- `inter_pointage_v216.js` (`K.reste`) : 18 étapes partout ; l'étape 0 « Avant de commencer » est notée dans `K.vues`, sans compter ;
+- `inter_pointage_v216.js` (`K.reste`) : 18 étapes partout ; `K.vues` note aussi l'étape 0 « Avant de commencer », qui ne compte pas, et l'étape 18,
+  affichée par la place prête, qui compte une fois la 17 vue ;
 - `tests/papiers.test.cjs` : `pistolet()` monte le vrai pistolet, les vrais boutons du groupe et le vrai bilan, image par image.
 
 Ajouts de la ronde 4, contenu et règles (même jour) :
