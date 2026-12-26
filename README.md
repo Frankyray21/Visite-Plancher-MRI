@@ -302,7 +302,8 @@ Ajouts de la ronde 5, écran et reprise (26 décembre 2026) :
 
 - `inter_retour.js` (`carte-voir`, `sse-voir`, `finsit`, `cherche`) et `inter_inspection_sse_v252.js` (`G.revient`) : un formulaire fermé pour aller voir
   (repère de la carte, « Voir dans la place de travail », situation fictive) reste ouvert dessous. Retour y ramène, réponses et exercice intacts. Pendant une
-  situation fictive, un Retour qui suit un Retour demande d'abord, puis la termine ; la page ne se quitte jamais d'un coup ;
+  situation fictive, un Retour qui suit un Retour demande d'abord, puis la termine ; la page ne se quitte jamais d'un coup. Fenêtre fermée juste avant
+  « Nouvelle version : recharger » (`depart`) : l'entrée en trop attend, sinon le recul annulait le rechargement sur un réseau lent ;
 - nom de la personne (`inter_garde_partie.js`, `ouvre` de la carte et de la fiche) : il suit la partie (onglet, 4 heures), plus l'appareil. Un papier au
   nom vide prend celui de l'autre ; l'autre foreuse aussi, dans le même onglet ;
 - dernier `<style>` : en vue à vol d'oiseau, les boutons de l'outil en main ne couvrent plus « Monter » et « Descendre » ;

@@ -30847,10 +30847,11 @@ REAL.zone("perf", function (Z) {
   function fermeDerniere() { var n = K.pile.pop(); CHOSES.forEach(function (c) { if (c[0] === n) try { c[2](); } catch (e) { K.erreur = n + " : " + String(e && e.message || e); } }); }
   // geste : la personne a touché l'écran depuis le dernier Retour ; pos : entrée où l'on est ; vol : recul demandé, pas encore arrivé
   var geste = false, pos = ici(), vol = null, calme = 0, essais = 0;
+  var depart = -1e9; window.addEventListener("beforeunload", function () { depart = Date.now(); });   // la page se recharge : sur un réseau lent, un recul lancé avant l'arrivée de la nouvelle annule ce départ (ronde 5)
   function accorde(tic) { var n = K.pile.length, m = ici();
     if (vol) { if (!tic || ++vol.tours < (document.querySelector("#tab226 iframe") ? 3 : 10)) return; vol = null; }   // pas arrivé : c'est une entrée de l'app de la tablette qui est partie ; on recule encore
     if (n >= m) { calme = essais = 0; pos = m; if (n > m && geste) try { while (m < n) H.pushState({ visite: ++m }, ""); pos = m; } catch (e) { K.erreur = String(e && e.message || e); } return; }
-    if (!tic || ++calme < K.CALME || essais > 60) return;   // une seconde environ : une fenêtre qui en suit une autre reprend son entrée
+    if (!tic || ++calme < K.CALME || essais > 60 || Date.now() - depart < 10000) return;   // une seconde environ : une fenêtre qui en suit une autre reprend son entrée
     calme = 0; essais++; vol = { vers: n, tours: 0 }; try { H.go(n - m); } catch (e) { K.erreur = String(e && e.message || e); } }
   function tour(tic) { releve(); accorde(tic === true); }
   window.addEventListener("popstate", function () { var m = ici(), de = vol ? vol.vers : pos, n; vol = null; pos = m; releve();

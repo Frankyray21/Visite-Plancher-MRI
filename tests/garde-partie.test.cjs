@@ -78,7 +78,7 @@ function telephone(h = { L: [null], i: 0 }) {
   new Function('window', 'document', 'setTimeout', 'setInterval', RETOUR)(window, document, (f) => { suite.push(f); }, (f) => { tics.push(f); }); T.R = window.__retour; T.window = window;
   const arrive = () => { while (sauts.length) { const n = sauts.shift(); if (h.i + n < 0) { T.quittee = true; continue; } h.i += n; ecoute.popstate.forEach((f) => f({})); } };
   T.touche = () => { T.R.touche({ isTrusted: true, type: 'click' }); suite.splice(0).forEach((f) => f()); }; T.retour = () => { sauts.push(-1); arrive(); }; T.passe = (s) => { for (let k = 0; k < s * 5; k++) { tics.forEach((f) => f()); arrive(); } };
-  T.entrees = () => h.i; T.ouvre = (nom) => { T.I[nom].ouvert = true; T.touche(); }; return T; }
+  T.evenement = (t) => (ecoute[t] || []).forEach((f) => f({})); T.entrees = () => h.i; T.ouvre = (nom) => { T.I[nom].ouvert = true; T.touche(); }; return T; }
 
 test('bouton Retour : ferme une chose à la fois, la dernière ouverte d’abord, puis quitte la page', () => {
   const T = telephone(); T.ouvre('carteRemplir'); T.ouvre('ficheInspection'); assert.equal(T.entrees(), 2); T.passe(5); assert.equal(T.entrees(), 2, 'une entrée de plus à chaque tour');
@@ -89,6 +89,10 @@ test('bouton Retour : une fenêtre fermée par son bouton ou par Échap retire s
   T = telephone({ L: [null, { visite: 1 }, { visite: 2 }], i: 2 }); T.passe(3); assert.deepEqual([T.entrees(), T.quittee], [0, false], 'rechargée avec deux fenêtres ouvertes');
   T = telephone(); T.I.carteRemplir.ouvert = true; T.passe(3); assert.equal(T.entrees(), 0, 'entrée ajoutée sans geste : le navigateur la sauterait, et un Retour ferait quitter');
   T.touche(); assert.equal(T.entrees(), 1); T.R.touche({ isTrusted: true, type: 'keydown', key: 'Escape' }); T.retour(); assert.equal(T.quittee, false); });
+
+test('bouton Retour, réseau lent : une fenêtre fermée juste avant « Nouvelle version : recharger » n’annule pas le rechargement', () => {
+  const T = telephone(), vrai = Date.now; T.ouvre('carteRemplir'); T.I.carteRemplir.ferme(); T.evenement('beforeunload'); T.passe(5); assert.equal(T.entrees(), 1, 'un recul lancé avant l’arrivée de la nouvelle page annule le départ');
+  try { Date.now = () => vrai() + 11000; T.passe(3); } finally { Date.now = vrai; } assert.equal(T.entrees(), 0, 'départ raté (pas de réseau) : l’entrée de trop reste, Retour pour rien'); });
 
 test('bouton Retour avant que la prise en main s’ouvre : elle est passée, jamais ouverte sans son entrée', () => {
   const T = telephone(), P = { ACTIF: true, ouvert: false, vue: false, vu() { return this.vue; }, saute() { this.vue = true; } }; T.window.__priseEnMain = P; T.touche(); assert.deepEqual([T.R.pile.join(), T.entrees()], ['pm', 1]); T.retour(); assert.deepEqual([P.vue, T.R.pile.length, T.entrees(), T.quittee], [true, 0, 0, false]);
