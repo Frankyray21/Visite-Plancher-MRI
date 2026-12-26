@@ -192,8 +192,8 @@ test('« Tes tâches » : le titre dit combien il y en a, et la liste dit quand 
   bas = 200 / n; P.taches(); assert.equal(suite.hidden, true, 'toute la liste est à l’écran'); });
 
 // bilan de fin de partie : le vrai script, sans sa fenêtre ; I = les modules simulés que la partie a remplis
-function pointage(I, sse) { const debut = HTML.indexOf('// ---- inter_pointage_v216.js'), crees = [], el = () => { const e = element(); e.querySelector = () => element(); crees.push(e); return e; };
-  const document = { createElement: el, head: element(), body: element(), documentElement: element(), getElementById: () => null, querySelector: () => null }, window = { __inter71: I, __inspection252: sse, __graissage: { ACTIF: false } };
+function pointage(I, sse, graissage = { ACTIF: false }) { const debut = HTML.indexOf('// ---- inter_pointage_v216.js'), crees = [], el = () => { const e = element(); e.querySelector = () => element(); crees.push(e); return e; };
+  const document = { createElement: el, head: element(), body: element(), documentElement: element(), getElementById: () => null, querySelector: () => null }, window = { __inter71: I, __inspection252: sse, __graissage: graissage };
   new Function('window', 'document', 'setTimeout', 'setInterval', HTML.slice(debut, HTML.indexOf('\n</script>', debut)))(window, document, () => 0, () => 0); return Object.assign(window.__pointage, { fenetre: () => crees.find((e) => e.id === 'bilan214') }); }
 
 test('première page : dit ce qu’on va apprendre et l’ordre conseillé ; « Tes tâches » les nomme dès l’entrée', () => {
@@ -208,7 +208,7 @@ for (const type of ['stm', 'dr']) test(`« Tes tâches », faites dans l’ordre
   assert.equal(P.reste()[0][2], `0 arrêt vu sur ${N}`); R.demarre(); assert.ok(panneau().includes(`<em>0/${N}</em>`), 'la ronde ne compte pas les mêmes arrêts que la liste');
   M.zones.filter((z) => /^ronde /.test(z.marque) && z.actif()).forEach((z) => z.agit()); let q = 0; while (question() && !question().hidden && q < 9) { envoie(question(), 'click', cible({ 'data-v': 'c' })); q++; } assert.equal(q, stm ? 4 : 2, 'questions d’items rouges posées par la ronde');
   assert.ok(panneau().includes(`<em>${N}/${N}</em>`)); assert.ok(panneau().includes(stm ? 'Reste le graissage' : 'finis et signe la fiche')); assert.ok(P.bilan().bien.includes(`Ronde d'entretien : ${N} arrêts sur ${N} vus`)); assert.equal(liste()[0], stm ? 'graisse' : 'fiche');
-  if (stm) { zone.o.userData.fait = true; for (let i = 0; i < 40; i++) M.images.forEach((f) => { try { f(0.016); } catch (e) { /* écran absent */ } }); assert.equal(F.t.av16, 'c', 'graissage fait : item 16 coché'); assert.ok(panneau().includes('finis et signe la fiche')); assert.equal(liste()[0], 'fiche'); }
+  if (stm) { zone.o.userData.fait = true; for (let i = 0; i < 40; i++) M.images.forEach((f) => { try { f(0.016); } catch (e) { /* écran absent */ } }); assert.equal(F.t.av16, 'c', 'graissage fait : item 16 coché'); assert.ok(panneau().includes('finis la partie « avant démarrage » de la fiche'), 'signer la fiche demande encore la carte et le groupe'); assert.doesNotMatch(panneau(), /signe la fiche/); assert.equal(liste()[0], 'fiche'); }
   F.restants('av').forEach((x) => F.coche('av', x.n)); assert.deepEqual(liste(), stm ? ['carte', 'fiche'] : ['fiche', 'carte'], 'la suite de la fiche attend le groupe, donc la carte signée');
   remplit({ 16: 'o' }); assert.deepEqual(manque(), []); });
 
@@ -245,6 +245,32 @@ test('jeu d’inspection : « Non » partout, le bilan compte les fausses alerte
   const non = joue(() => 'n'); assert.equal(non.d.trouvees, 3); assert.equal(non.d.fausses, non.d.n - 3); assert.ok(non.d.fausses > 3); assert.ok(!non.b.bien.some((t) => /Jeu d'inspection/.test(t)), JSON.stringify(non.b.bien)); assert.ok(non.b.infos.some((x) => x.titre.includes(non.d.fausses + ' fausses alertes')));
   non.P.ouvre(); assert.doesNotMatch(non.P.fenetre().innerHTML, /Aucune erreur|Partie sans erreur/);
   const juste = joue((E) => (E.err ? 'n' : 'o')); assert.equal(juste.d.fausses, 0); assert.deepEqual(juste.b.infos, []); assert.ok(juste.b.bien.some((t) => /3 erreurs trouvées sur 3$/.test(t))); });
+
+// la vraie ronde, la vraie fiche, le vrai bilan et la vraie garde ; s = ce que l'appareil garde d'une page à l'autre
+for (const type of ['stm', 'dr']) test(`ronde fermée avec son × : le bilan garde les arrêts vus et la note, la fiche garde « vu en ronde » ; « Nouvelle partie » efface (VI-C21, ${type})`, () => {
+  const N = type === 'stm' ? 9 : 8, s = { getItem: (k) => (k in s.m ? s.m[k] : null), setItem: (k, v) => { s.m[k] = String(v); }, removeItem: (k) => { delete s.m[k]; }, m: {} }, d = HTML.indexOf('// ---- inter_garde_partie.js');
+  const page = () => { const M = monde(type); poseRonde(M, type); M.joue('inter_fiche_inspection_v199.js'); M.joue('inter_ronde_entretien_v218.js'); M.choisit(); M.I.carteRemplir = { ACTIF: false }; Object.assign(M.window, { __foreuse: { type }, addEventListener() {} }); M.document.addEventListener = () => {};
+    new Function('window', 'document', 'sessionStorage', 'localStorage', 'setTimeout', 'setInterval', HTML.slice(d, HTML.indexOf('\n</script>', d)))(M.window, M.document, s, s, () => 0, () => 0); const F = M.window.__ficheInspection, R = M.window.__ronde, P = pointage(M.I, null), cree = (id) => M.crees.find((e) => e.id === id);
+    const reperes = () => M.zones.filter((z) => /^ronde /.test(z.marque) && z.actif()), voit = (z) => { z.agit(); for (let g = 0; cree('ronde-q') && !cree('ronde-q').hidden && g < 9; g++) envoie(cree('ronde-q'), 'click', cible({ 'data-v': 'c' })); };
+    const dit = () => { const b = P.bilan(); F.ouvre(); const h = cree('fiche199').innerHTML; F.ferme(); return { note: b.vide ? null : b.points, bien: b.bien, marques: [...h.matchAll(/id="f199-av(\d+)">(.*?)<\/div>/g)].filter((l) => /vu en ronde/.test(l[2])).map((l) => +l[1]) }; };
+    return { M, R, G: M.window.__garde, reperes, voit, dit, ferme: () => { envoie(cree('ronde213'), 'click', cible({ 'data-a': 'ferme' })); assert.equal(R.actif, false); } }; };
+  const p = page(); p.R.demarre(); assert.deepEqual(p.dit(), { note: null, bien: [], marques: [] }, 'liste ouverte, rien vu : rien à féliciter'); p.voit(p.reperes()[0]); let ouverte = p.dit(); assert.deepEqual(ouverte.bien, [`Ronde d'entretien : 1 arrêt sur ${N} vu`]); assert.ok(ouverte.marques.length); p.ferme(); assert.deepEqual(p.dit(), ouverte, 'fermée à moitié : comptée à moitié');
+  p.R.demarre(); p.reperes().forEach(p.voit); assert.equal(p.reperes().length, 0); ouverte = p.dit(); assert.deepEqual(ouverte.bien, [`Ronde d'entretien : ${N} arrêts sur ${N} vus`]); assert.deepEqual(ouverte.marques, p.R.ARRETS.filter((a) => !a.auto).flatMap((a) => a.items).sort((a, b) => a - b)); p.ferme(); assert.deepEqual(p.dit(), ouverte, 'fermer la liste efface la ronde');
+  p.G.garde(); const q = page(); assert.equal(q.R.actif, false); assert.deepEqual([q.dit().note, q.dit().bien, q.dit().marques], [ouverte.note, ouverte.bien, ouverte.marques], 'perdue en rechargeant la page'); q.G.efface(); assert.deepEqual(page().dit(), { note: null, bien: [], marques: [] }, '« Nouvelle partie » n’efface pas la ronde');
+  if (type === 'stm') { const graisse = (x) => { x.M.zones.push({ marque: 'graissage A fixe', o: { userData: { fait: 'ok' } } }); for (let i = 0; i < 40; i++) x.M.images.forEach((f) => { try { f(0.016); } catch (e) { /* écran absent */ } }); return [x.dit().marques.includes(16), x.M.window.__ficheInspection.t.av16]; };
+    assert.deepEqual(graisse(page()), [false, undefined], 'graissé sans jamais faire la ronde : item 16 « vu en ronde » ou coché'); assert.deepEqual(graisse(p), [true, 'c'], 'ronde finie et fermée, puis graissage : item 16 resté vide'); } });
+
+test('étapes du plancher : 18 partout ; « Avant de commencer » (étape 0) ne compte pas, et l’étape 4 donne « 4 étapes vues » (VI-C20)', () => {
+  const etapes = JSON.parse(/\n  var ETAPES = (\[.*\]);/.exec(HTML)[1]), N = etapes.length - 1, P = pointage({ ACTIF: true, zones: [] }, null), toutes = Array.from({ length: N }, (_, k) => k + 1); assert.equal(etapes[0].titre, 'Avant de commencer');
+  const ligne = (...n) => { P.vues = Object.fromEntries(n.map((k) => [k, 1])); const r = P.reste().find((x) => x[0] === 'etapes'); return r ? r[2] : 'faite'; };
+  assert.deepEqual([ligne(), ligne(0), ligne(0, 1), ligne(0, 1, 2, 3, 4), ligne(0, ...toutes.slice(1))], ['Pas encore vues', 'Pas encore vues', `1 étape vue sur ${N}`, `4 étapes vues sur ${N}`, `${N - 1} étapes vues sur ${N}`]);
+  assert.equal(ligne(0, 1, 2, 3, 4, N), `4 étapes vues sur ${N}`, 'arrêté à l’étape 4, puis « Entrer dans la place » (elle affiche l’étape 18) : 5 étapes');
+  assert.deepEqual([ligne(0, ...toutes), ligne(...toutes)], ['faite', 'faite'], 'toutes les étapes vues, mais la tâche reste à faire'); assert.equal(P.bilan().reste.length, 0);
+  assert.ok(HTML.includes(`Les ${N} étapes, de la galerie vide`), 'première page'); assert.ok(HTML.includes(`id="etape-num">Étape 0 sur ${N}<`), 'fiche'); assert.doesNotMatch(HTML, /sur 19\b|19 étapes/); });
+
+test('bilan sans rien de fait : renvoie au haut de la liste, sans dire de démarrer le groupe avant de graisser', () => {
+  const zone = { marque: 'graissage A fixe', o: { userData: {} } }, P = pointage({ ACTIF: true, zones: [zone], carteRemplir: { ACTIF: true, remplie: false }, ficheInspection: { ACTIF: true, signee: false }, ronde: { ACTIF: true, ARRETS: [{ id: 'a' }], fait: () => false } }, null);
+  P.ouvre(); const h = P.fenetre().innerHTML.replace(/\u00a0/g, ' '), i = h.indexOf('Commence par le haut de la liste « Reste à faire »'); assert.ok(i > 0 && h.indexOf('<h3>Reste à faire</h3>') > i); assert.doesNotMatch(h, /démarre le groupe/); assert.deepEqual([...h.matchAll(/data-va="(\w+)"/g)].map((m) => m[1]), ['ronde', 'graisse', 'fiche', 'carte', 'etapes']); });
 
 test('bilan : un graissage oublié n’enlève des points qu’une fois', () => {
   const ARRETS = [{ id: 'a' }, { id: 'b' }, { id: 'gr', auto: true }], zone = { marque: 'graissage A fixe', o: { userData: {} } }, ronde = { ACTIF: true, actif: true, ARRETS, compte: () => 2, fait: (id) => id !== 'gr' };
@@ -306,7 +332,28 @@ test('fiche d’inspection : un item rouge non conforme est la raison du refus, 
 test('pistolet à graisse : la DR1500-U ne promet pas de graisseurs en ambre', () => {
   for (const type of ['stm', 'dr']) { const M = monde(type), cree = M.document.createElement, encre = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }); M.document.createElement = () => Object.assign(cree(), { getContext: () => encre });
     const K = (M.joue('inter_graissage_v189.js'), M.window.__graissage); M.FOREUSE.type = type; for (let k = 0; k < 4; k++) M.minuteries.splice(0).forEach((f) => f());
-    assert.equal(/marqués en ambre/.test(K.MSG), type === 'stm'); if (type === 'dr') { assert.match(K.MSG, /pas de graisseurs/); assert.match(K.MSG, /item 16/); } } });
+    assert.equal(/marqués en ambre/.test(K.MSG), type === 'stm'); assert.match(K.MSG, /groupe arrêté \(avant démarrage\), porte de cage ouverte/); if (type === 'dr') { assert.match(K.MSG, /pas de graisseurs/); assert.match(K.MSG, /item 16/); }
+    assert.equal(K.prend(), false); assert.match(M.messages.at(-1) || '', /pistolet à graisse arrive.*Réessaie/, '« Prendre le pistolet » pendant le chargement : rien ne se passe, rien ne le dit'); } });
+
+// le vrai pistolet, les vrais boutons du groupe et le vrai bilan ; image() = une image de la page
+function pistolet() { const M = monde('stm'), R = {}, prets = [], cree = M.document.createElement, encre = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }), bloc = (nom, pere = M.scene) => { const o = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshStandardMaterial()); o.name = nom; pere.add(o); return o; };
+  M.document.createElement = () => Object.assign(cree(), { dataset: {}, getContext: () => encre, querySelector: (s) => (R[s] = R[s] || element()) }); M.document.addEventListener = () => {}; M.FOREUSE.type = 'stm'; const bulle = { hidden: false, get textContent() { return M.messages.at(-1) || ''; } }; M.document.getElementById = (id) => (id === 'inter-aide' ? bulle : null);
+  Object.assign(M.I, { prepare: (f) => prets.push(f), cage: { veut: true }, viseEcran: () => null, actionne() {}, angleStm: { matOs: () => new THREE.Matrix4() } }); bloc('Piece185_pistolet_graisse', bloc('Rack')); const autre = M.I.zone({ o: bloc('Console'), actif: () => true, texte: () => ['console', 'console'], agit() {} });
+  M.window.__g63 = { groupe: { details: bloc('details'), racine: M.scene }, COMMANDES: [{ n: 'vert', y: 1 }, { n: 'rouge', y: 0.9 }] }; M.joue('inter_groupe.js'); prets.forEach((f) => f());
+  M.joue('inter_graissage_v189.js', { canvas: element(), foreuse: bloc('foreuse') }); const K = M.window.__graissage, P = pointage(M.I, null, K); for (let k = 0; k < 4; k++) M.minuteries.splice(0).forEach((f) => f()); assert.deepEqual([K.etat, K.erreurs.join()], ['pret', '']);
+  const zone = (re) => M.zones.find((z) => !/^graissage/.test(z.marque) && re.test(z.texte()[0])), image = (ms = 16) => { M.maintenant += ms; M.window.__avantRendu.forEach((f) => f()); M.images.forEach((f) => f(0.016)); }; image();
+  return { M, K, P, image, autre, prise: zone(/prendre le pistolet/), rouge: zone(/bouton rouge/), vert: zone(/bouton vert/), F: M.zones.find((z) => z.marque === 'graissage F fixe'), dit: () => M.messages.at(-1), panneau: () => R['.etat'].innerHTML.replace(/<[^>]+>/g, ' ') }; }
+
+test('graissage : groupe arrêté ET porte ouverte ; groupe en marche, le pistolet ne se branche pas et le dit, et le bouton rouge répond (VI-A17)', () => {
+  const AVANT = /groupe arrêté \(avant démarrage\), porte de cage ouverte/i, { M, K, P, image, autre, prise, rouge, vert, F, dit, panneau } = pistolet(), pompe = () => { image(500); assert.equal(K.pomper(), true); image(800); };
+  prise.agit(); assert.match(dit(), AVANT); image(); F.agit(); assert.ok(K.branche, 'groupe arrêté, porte ouverte : le pistolet se branche'); assert.match(panneau(), AVANT); assert.doesNotMatch(dit() + panneau(), /rotation/, 'la porte ouverte présentée comme suffisante');
+  K.branche.propre = 3; pompe(); assert.equal(K.branche.n, 1); M.I.groupeMarche(true); image(); assert.equal(K.branche, null, 'le groupe démarre : le pistolet reste branché'); assert.match(dit(), /groupe a démarré.*débranché/i); assert.deepEqual(P.liste, [], '« trop peu de graisse » compté à la personne : c’est le groupe qui a démarré'); assert.equal(F.o.userData.fait, undefined);
+  image(); F.agit(); assert.equal(K.branche, null, 'groupe en marche : branché quand même'); assert.match(dit(), /arrête-le avant de graisser/); assert.match(dit(), /porte de la cage ne suffit pas/); assert.deepEqual([P.liste.length, P.bilan().bien.filter((t) => /graiss/.test(t)).length], [0, 0]);
+  assert.deepEqual([rouge.actif(), vert.actif(), autre.actif()], [true, false, false], 'pistolet en main : le bouton rouge demandé doit répondre, lui seul'); rouge.agit(); image(); assert.equal(M.I.partage.groupeMarche, false); assert.equal(dit(), '', '« groupe en marche » reste à l’écran, groupe arrêté'); assert.equal(rouge.actif(), false);
+  F.agit(); assert.ok(K.branche); K.branche.propre = 2; pompe(); pompe(); K.debrancher(); assert.equal(F.o.userData.fait, 'ok'); assert.ok(P.bilan().bien.includes('1 graisseur graissé juste à la graisse propre'));
+  // la même règle partout où la page parle de la porte pour graisser ; aucun cadenassage demandé (règle de François)
+  assert.match(P.TYPES.porte.src, /porte ouverte, groupe arrêté/); assert.doesNotMatch(P.TYPES.porte.src, /rotation/); assert.doesNotMatch(HTML, /Porte de cage ouverte : la rotation|Ouvre la porte de la cage avant de graisser|<small>Avant<\/small>Porte de cage/); assert.doesNotMatch(leModule('inter_graissage_v189.js').replace(/\/\/.*/g, ''), /cadenas/i);
+  const mots = [...HTML.matchAll(/interverrouillage ; porte ouverte, la rotation est coupée([^"]*)"/g)].map((m) => m[1]); assert.equal(mots.length, 2, 'la fiche et le formulaire SSE expliquent « interlock »'); for (const t of mots) assert.match(t, /ne remplace pas l’arrêt du groupe$/); });
 
 test('machines et outils : acier gris un peu sale, jamais rouillé (choix de François, ronde 4)', () => {
   // teinte rouille : orange à brun (10 à 36°), franche et pas trop sombre à l'écran ; les vec3 des nuanceurs sont en lumière linéaire

@@ -213,6 +213,19 @@ fabrication, sinon elles disparaîtront (`git log` donne le scénario de chacune
   `inter_rack_installation.js`, `inter_video_v206.js`, `patch_accueil_v123.js`, `patch_prise_en_main_v176.js`, `patch_socle_v46.js` et le module
   hors ligne : textes et petites corrections.
 
+Ajouts de la ronde 5, graissage, ronde et bilan (26 décembre 2026) :
+
+- `inter_graissage_v189.js` (`K.MSG`, `enMarche`, `K.MSG_MARCHE`, `K.MSG_DEPART`) : on graisse groupe arrêté (avant démarrage : fiche MA4657056,
+  item 16), porte de cage ouverte. Groupe en marche, le pistolet ne se branche pas et dit pourquoi ; si le groupe démarre pendant qu'on pompe, il se
+  débranche (`K.debrancher(silence, coupe)`) sans la faute « trop peu ». Aucun cadenassage demandé : règle de François ;
+- `inter_groupe.js` : le bouton rouge porte `zone.arret` : il répond même pistolet en main, quand tout le reste est coupé (`coupee`) ;
+- `inter_ronde_entretien_v218.js` (`K.vu`, `coche16`), `inter_fiche_inspection_v199.js`, `inter_pointage_v216.js` : la ronde fermée avec son × garde ses
+  arrêts au bilan et ses marques « vu en ronde » sur la fiche ; l'item 16 se coche aussi liste fermée. Un écran qui lit la ronde regarde `R.vus` ou
+  `R.fait(id)`, jamais `R.actif`, qui dit seulement si la liste est ouverte ;
+- `inter_pointage_v216.js` (`K.reste`) : 18 étapes partout ; `K.vues` note aussi l'étape 0 « Avant de commencer », qui ne compte pas, et l'étape 18,
+  affichée par la place prête, qui compte une fois la 17 vue ;
+- `tests/papiers.test.cjs` : `pistolet()` monte le vrai pistolet, les vrais boutons du groupe et le vrai bilan, image par image.
+
 Ajouts de la ronde 4, contenu et règles (même jour) :
 
 - `patch_cage.js` (`CAGE_PANNEAU`, `separePanneau`) : le panneau à côté de la porte est une maille à part (`Cloture_panneau`), la seule que l'erreur

@@ -15520,6 +15520,7 @@
         texte: function () { var r = on && raison(); return r ? [REFUS[r][0], REFUS[r][0]] : txt; },
         agit: function () { var r = on && raison(); if (r) { K.bilan.refus = (K.bilan.refus || 0) + 1; try { if (I.pointage) I.pointage.note("refus-" + r); } catch (e2) {} I.message(REFUS[r][1], 6000); return; } regle(on);   /* v216 : pointage securite */
           var F = I.ficheInspection; if (on && F && F.ACTIF && !F.signee) I.message("Groupe démarré : fais maintenant les vérifications après démarrage de la fiche d'inspection.", 5000); } });
+        z.arret = !on;   // ronde 5 : bouton rouge, repond meme pistolet a graisse en main (inter_graissage_v189.js)
         if (on) Object.defineProperty(z, "niveau", { get: function () { var r = raison(); return r === "rouge" ? "danger" : r ? "avertissement" : ""; } }); }   // v193 : orange tant que la carte n'est pas signee ; v199 : rouge si arret des travaux
       zone("vert", true, ["Clique sur le bouton vert pour démarrer le groupe", "Touche le bouton vert pour démarrer le groupe"]);
       zone("rouge", false, ["Clique sur le bouton rouge pour arrêter le groupe", "Touche le bouton rouge pour arrêter le groupe"]);
@@ -17474,7 +17475,7 @@
     K.ICI = { av11: "Un seul est montré ici. Sur le terrain, il en faut deux." };
     // ronde 3 : mots du formulaire jamais expliques. Sens repris de la page (poignee d'homme mort, interverrouillage, pull corde, swivel) et du formulaire lui-meme
     var MOTS = [["Power pack", "groupe hydraulique ; il envoie l’huile sous pression à la foreuse"], ["Foot clamp", "serre-tiges, au pied du mât"], ["Jaws", "mâchoires qui serrent les tiges"], ["Swivel", "tête d’injection d’eau, vissée au bout de la tige"],
-      ["Câble carottier", "câble qui remonte le tube carottier"], ["Flotte", "flotteur du réservoir d’eau"], ["Pop valve", "régulateur de pression de la pompe à eau"], ["Interlock", "interverrouillage ; porte ouverte, la rotation est coupée"],
+      ["Câble carottier", "câble qui remonte le tube carottier"], ["Flotte", "flotteur du réservoir d’eau"], ["Pop valve", "régulateur de pression de la pompe à eau"], ["Interlock", "interverrouillage ; porte ouverte, la rotation est coupée, mais ça ne remplace pas l’arrêt du groupe"],
       ["Pull cord", "arrêt d’urgence à câble, le long du mât"], ["Deadman", "poignée d’homme mort, reliée à la console ; relâchée = arrêt"]];
     K.rouges = function () { return rougesX(); };
     // (ronde 3, VI-C11) item rouge a X : la suite ecrite sur la fiche est « arret des travaux et appel au superviseur ». Ce geste n'existait pas : la seule sortie
@@ -17554,7 +17555,7 @@
         (off ? '<p class="f-off">' + (rougesX().length ? ROUGE : sansBouton() ? "Termine d’abord les vérifications avant démarrage." : "Démarre le groupe (bouton vert) pour faire ces vérifications.") + "</p>"
           : s.id === "ap" && sansBouton() ? '<p class="f-off">Dans le jeu, le groupe de la DR1500-U n’a pas de bouton de démarrage : fais ces vérifications comme s’il tournait.</p>' : "") +
         s.L.map(function (x) { var v = K.t[cle(s.id, x.n)] || "";
-          return '<div class="f-l' + (x.r ? " r" : "") + '" id="f199-' + s.id + x.n + '"><span>' + x.n + "-</span><p>" + esc(x.q) + (I.ronde && I.ronde.actif && I.ronde.vu(s.id, x.n) ? ' <em class="f-vu">vu en ronde</em>' : "") + (horsJeu(s.id, x.n) ? ' <em class="f-vu f-nv">pas vérifiable ici</em>' : "") + (K.ICI[cle(s.id, x.n)] ? ' <em class="f-vu f-nv f-ici">' + esc(K.ICI[cle(s.id, x.n)]) + "</em>" : "") + '</p><button type="button" class="f-t" data-k="' + s.id + '" data-n="' + x.n + '" data-v="' + v + '" aria-label="' + esc(s.titre) + " " + x.n + ", colonne T (Travailleur) : " + (v === "c" ? "conforme" : v === "x" ? "non conforme" : "vide") + '">' + marque(v) + '</button><span class="f-s" aria-hidden="true"></span></div>'; }).join("") + "</div>"; }
+          return '<div class="f-l' + (x.r ? " r" : "") + '" id="f199-' + s.id + x.n + '"><span>' + x.n + "-</span><p>" + esc(x.q) + (I.ronde && I.ronde.vu && I.ronde.vu(s.id, x.n) ? ' <em class="f-vu">vu en ronde</em>' : "") + (horsJeu(s.id, x.n) ? ' <em class="f-vu f-nv">pas vérifiable ici</em>' : "") + (K.ICI[cle(s.id, x.n)] ? ' <em class="f-vu f-nv f-ici">' + esc(K.ICI[cle(s.id, x.n)]) + "</em>" : "") + '</p><button type="button" class="f-t" data-k="' + s.id + '" data-n="' + x.n + '" data-v="' + v + '" aria-label="' + esc(s.titre) + " " + x.n + ", colonne T (Travailleur) : " + (v === "c" ? "conforme" : v === "x" ? "non conforme" : "vide") + '">' + marque(v) + '</button><span class="f-s" aria-hidden="true"></span></div>'; }).join("") + "</div>"; }
     function dessine() { var f = el.querySelector(".f-feuille"), haut = f ? f.scrollTop : 0, fa = document.activeElement, foc = "";   // v255 : la case cochee garde le focus (clavier)
       if (fa && el.contains(fa)) ["data-k", "data-n", "data-quart", "data-conj"].forEach(function (a) { if (fa.hasAttribute(a)) foc += "[" + a + '="' + fa.getAttribute(a) + '"]'; });
       el.innerHTML = '<div class="f-feuille" tabindex="-1"><button type="button" class="f-x" data-a="ferme" aria-label="Fermer la fiche">×</button>' +
@@ -17841,7 +17842,7 @@
         { id: "q2", p: 2, y: [426, 488], q: "Bouton d'arrêt d'urgence (Table Contrôle-coupure hydraulique)   (test)", r: 1, ref: [R56 + ", après démarrage 6 (item rouge) : « Vérifier fonctionnement des arrêts d'urgence »"] },
         { id: "q3", p: 2, y: [488, 550], q: "Pull corde ( bouton d'arrêt d'urgence à proximité de la foreuse) (test)", r: 1, v: ["Arret_urgence_cable_v185"], ref: ["Pull corde : arrêt d’urgence à câble, le long du mât", R56 + ", après démarrage 5 (item rouge) : « Essai de la pull cord et du bouton de réarmement »"] },
         { id: "q4", p: 2, y: [550, 611], q: "Deadmen ( coupure hydraulique ) (test)", r: 1, v: ["Dead_man"], ref: ["Deadmen : poignée d’homme mort, reliée à la console ; relâchée = arrêt", R56 + ", après démarrage 7 (item rouge) : « Fonctionnement de l'interlock de la porte et du deadman »"] },
-        { id: "q5", p: 2, y: [611, 673], q: "Interlock-porte  (coupure de la rotation) (test)", r: 1, v: ["Porte_1801020"], ref: ["Interlock : interverrouillage ; porte ouverte, la rotation est coupée", R56 + ", après démarrage 7 (item rouge) : « Fonctionnement de l'interlock de la porte et du deadman »"] },
+        { id: "q5", p: 2, y: [611, 673], q: "Interlock-porte  (coupure de la rotation) (test)", r: 1, v: ["Porte_1801020"], ref: ["Interlock : interverrouillage ; porte ouverte, la rotation est coupée, mais ça ne remplace pas l’arrêt du groupe", R56 + ", après démarrage 7 (item rouge) : « Fonctionnement de l'interlock de la porte et du deadman »"] },
         { id: "q6", p: 2, y: [673, 735], q: "État général de l'unité de pompage (tub, pompe, etc.)", v: ["Piece_tubeEau"], ref: [R56 + ", avant démarrage 8, 9, 10 : huile de la pompe à eau, régulateur de pression (pop valve), flotte du réservoir ; après démarrage 8 : bruits de la pompe à eau"] },
         { id: "q7", p: 2, y: [735, 797], q: "Toutes les parties en rotation sont protégées par des gardes", v: ["Groupe_hydraulique"], ref: [R56 + ", avant démarrage 3 : « Garde sur powerpack en place »"] },
         { id: "q8", p: 2, y: [797, 858], abs: "Ces instruments ne sont pas montrés dans cette place de travail virtuelle.", q: "Reflex, Surveytech, Willy Waller etc... bien rangés", ref: [] },
@@ -18688,7 +18689,10 @@
     var K = { ACTIF: true, ETAPE: 18, enMain: false, prises: 0, etat: "attente", erreurs: [], bilan: {},
       MAIN: [0.22, -0.27, -0.50], MAIN_DEBOUT: 0.08, BOITE: 0.045, RAYON_ECRAN: [30, 44], DECAL_ECRAN: 18,   /* v243 : l'epingle flotte 11 px plus haut (le graisseur allume reste visible sous sa pointe) ; le disque de clic couvre l'epingle ET le graisseur */   /* v233 : zone de clic de l'icone a l'ecran (px, souris / doigt), centre 12 px au-dessus du graisseur (epingle) */   // ecran debout (telephone) : le pistolet plus au centre, sinon hors champ
       // v189b, precise en v257 (utilisateur : pas de cadenassage ; la porte de la cage ouverte coupe la rotation seulement, comme l'item « Interlock-porte (coupure de la rotation) » du formulaire SSE)
-      MSG: "Graisseurs marqués en ambre. Ouvre la porte de la cage avant de graisser. Essuie le graisseur et le coupleur avant de brancher. Doigts loin du coupleur et du boyau : risque d'injection sous la peau. Si ça arrive : soins médicaux tout de suite, même sans douleur.",   /* v217 : essuyage et soins, Machinery Lubrication (Alemite) et alerte 469 du Queensland, 30 janv. 2026 */
+      // ronde 5 (VI-A17) : la porte ouverte ne suffit pas. Le graissage est une vérification AVANT DÉMARRAGE (fiche MA4657056, item 16) : groupe arrêté d'abord, comme la ronde
+      MSG: "Graisseurs marqués en ambre. D'abord : groupe arrêté (avant démarrage), porte de cage ouverte. Essuie le graisseur et le coupleur avant de brancher. Doigts loin du coupleur et du boyau : risque d'injection sous la peau. Si ça arrive : soins médicaux tout de suite, même sans douleur.",   /* v217 : essuyage et soins, Machinery Lubrication (Alemite) et alerte 469 du Queensland, 30 janv. 2026 */
+      MSG_MARCHE: "Groupe en marche : arrête-le avant de graisser (bouton rouge). Ouvrir la porte de la cage ne suffit pas.",
+      MSG_DEPART: "Le groupe a démarré : pistolet débranché. Arrête le groupe avant de graisser (bouton rouge).",
       // [id, nom court, os, [positions dans le repere de la foreuse P010], consigne (coups, trop peu, trop), source]
       // consigne commune (guides de graissage d'equipement lourd : Vermeer, Conequip, AMSOIL, FieldFix, IsoHiTech ; aucun chiffre propre a la STM)
       G: "Pompe lentement jusqu'à voir la graisse propre sortir (1 à 5 coups selon les guides) ; arrête si ça résiste.",
@@ -18702,7 +18706,7 @@
       FAIT_TROP: '<div class="pi av"><i class="ic"><svg viewBox="0 0 20 20"><path d="M10 6.5v5M10 13.8v1.4" stroke="#111" stroke-width="2.2" stroke-linecap="round"/></svg></i>Trop de graisse : joint à surveiller</div>',
       // v201 (choix « trait de rappel », style 4 parmi 10) : trait ambre de l'epingle au texte, sans fond ; gros chiffre de coups, arret en rouge
       COURT: '<div class="big">1 à 5 coups</div><div class="red"><i class="mn"><svg viewBox="0 0 20 20"><path d="M6 11V5.5a1.1 1.1 0 0 1 2.2 0V10M8.2 10V4.2a1.1 1.1 0 0 1 2.2 0V10M10.4 10V4.8a1.1 1.1 0 0 1 2.2 0V10.5M12.6 10.5V7a1.1 1.1 0 0 1 2.2 0v5.2c0 3-2.2 4.8-4.6 4.8-2 0-3.2-1-4-2.6L4.4 11.6a1.1 1.1 0 0 1 1.7-1.3L7 11.4" stroke="#ff8f86" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg></i>Arrête si ça résiste</div>',
-      LONG: '<div class="pi ob"><i class="ic"><svg viewBox="0 0 20 20"><path d="M4 3h8v14H4zM12 5.2l4-1.4v12.4l-4 1" stroke="#fff" stroke-width="1.6" fill="none" stroke-linejoin="round"/><circle cx="9.6" cy="10.5" r="1" fill="#fff"/></svg></i><span class="tx"><small>Avant</small>Porte de cage ouverte</span></div>' +
+      LONG: '<div class="pi ob"><i class="ic"><svg viewBox="0 0 20 20"><path d="M4 3h8v14H4zM12 5.2l4-1.4v12.4l-4 1" stroke="#fff" stroke-width="1.6" fill="none" stroke-linejoin="round"/><circle cx="9.6" cy="10.5" r="1" fill="#fff"/></svg></i><span class="tx"><small>Avant</small>Groupe arrêté, porte de cage ouverte</span></div>' +
         '<div class="pi av"><i class="ic"><svg viewBox="0 0 20 20"><path d="M10 6.5v5M10 13.8v1.4" stroke="#111" stroke-width="2.2" stroke-linecap="round"/></svg></i><span class="tx"><small>Trop peu</small>Usure, grippage</span></div>' +
         '<div class="pi av"><i class="ic"><svg viewBox="0 0 20 20"><path d="M10 6.5v5M10 13.8v1.4" stroke="#111" stroke-width="2.2" stroke-linecap="round"/></svg></i><span class="tx"><small>Trop</small>Joint crevé</span></div>',
       // [id, nom court, os, [positions dans le repere de la foreuse P010], ajout propre au point, source de l'emplacement]
@@ -18798,7 +18802,7 @@
     var fixeFait = false;
     function essaieFixe() { if (fixeFait) return; var I = window.__inter71, A = I && I.angleStm;
       if (typeof FOREUSE === "undefined" || !FOREUSE.type) { setTimeout(essaieFixe, 1000); return; } if (FOREUSE.type !== "stm") { K.bilan.fixe = "foreuse " + FOREUSE.type + " : pas de points";
-        K.MSG = "Dans le jeu, la DR1500-U n'a pas de graisseurs marqués : il n'y a rien à brancher ici. Sur la vraie machine, graisse tous les points de graissage (fiche d'inspection, item 16). Appuie sur RANGER pour reposer le pistolet."; return; }
+        K.MSG = "Dans le jeu, la DR1500-U n'a pas de graisseurs marqués. Sur la vraie machine : groupe arrêté (avant démarrage), porte de cage ouverte, puis graisse tous les points (fiche d'inspection, item 16). Appuie sur RANGER pour reposer le pistolet."; return; }
       if (!foreuse || !A || !A.matOs || !I.zone) { setTimeout(essaieFixe, 1000); return; } fixeFait = true;
       try { foreuse.updateMatrixWorld(true); var inv = new M4().copy(foreuse.matrixWorld).invert();
         K.POINTS.forEach(function (d) { pose(foreuse, new M4().copy(inv).multiply(A.matOs(-30, d[2])), d, "fixe"); }); K.bilan.fixe = zones.length; } catch (e) { erreur("fixe", e); } }
@@ -18809,7 +18813,7 @@
     // pistolet : prendre sur le coffre, tenir devant soi, reposer
     var pist = null, tenu = null, vP = new V3(), qP = new THREE.Quaternion(), qR = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, Math.PI / 2 + 0.18, 0.08, "YXZ"));
     var PREND = ["Clique pour prendre le pistolet à graisse", "Touche pour prendre le pistolet à graisse"], REPOSE = ["Clique pour reposer le pistolet à graisse sur le rack", "Touche pour reposer le pistolet à graisse sur le rack"]   /* v193 : il est dans un tube du rack a outils */;
-    K.prend = function () { if (K.enMain || !pist) return false; var by = window.__inter71.boyau; if (by && by.enMain && by.raccroche) by.raccroche(true);   /* v255 : un seul outil en main (la lance et le pistolet se superposaient, ARROSER restait actif) */
+    K.prend = function () { if (K.enMain) return false; if (!pist) { window.__inter71.message("Le pistolet à graisse arrive avec l'équipement. Réessaie dans un instant.", 4000); return false; }   /* ronde 5 : « Prendre le pistolet » (Tes tâches), touché avant la fin du chargement, ne faisait rien sans le dire */ var by = window.__inter71.boyau; if (by && by.enMain && by.raccroche) by.raccroche(true);   /* v255 : un seul outil en main (la lance et le pistolet se superposaient, ARROSER restait actif) */
       K.enMain = true; K.prises++; pist.visible = false; window.__inter71.message(K.MSG, 20000);   /* 45 mots : 6,5 s ne laissait pas le temps de lire ; un autre message ou le branchement la remplace */ return true; };
     K.repose = function () { if (!K.enMain) return false; if (K.branche) K.debrancher(true); K.enMain = false; K.DETAIL = false; if (pist) pist.visible = true; if (tenu) tenu.visible = false; return true; };
     function essaiePistolet() { var I = window.__inter71; pist = scene.getObjectByName("Piece185_pistolet_graisse"); if (!pist || !I || !I.zone) { setTimeout(essaiePistolet, 1000); return; }
@@ -18860,12 +18864,15 @@
     function poseBranchee(P) { vW.subVectors(P, vH); if (vW.lengthSq() < 1e-6) vW.set(0, 0, -1); vW.normalize(); vY.copy(HAUT).addScaledVector(vW, -HAUT.dot(vW)); if (vY.lengthSq() < 1e-4) vY.set(1, 0, 0); vY.normalize(); vZ.crossVectors(vW, vY);
       mW.makeBasis(vW, vY, vZ).multiply(mLt); qB.setFromRotationMatrix(mW); vB.copy(TIP).applyQuaternion(qB); vB.subVectors(P, vB); }
     var B = null, vP2 = new V3(), q0 = new THREE.Quaternion();
+    function enMarche() { var I = window.__inter71; return !!(I && I.partage && I.partage.groupeMarche); }
     K.brancher = function (o, d) { if (!K.enMain || K.branche || !tenu) return false;
+      if (enMarche()) { window.__inter71.message(K.MSG_MARCHE, 6000); return false; }   // ronde 5 : refusé et dit, comme un arrêt de la ronde
       /* v219 : en vue avatar le pistolet n'est pas anime (la fiche de pompage restait ouverte, « Pomper » sans effet) : on le dit au lieu de brancher */
       if (etat && etat.haut) { window.__inter71.message("Pour graisser, reviens à la vue « dans tes yeux » avec le bouton Caméra.", 5000); return false; }
       var n = 1 + Math.floor(Math.random() * 5); B = K.branche = { o: o, d: d, n: 0, propre: n, t0: performance.now(), sort: 0, coup: -1, fin: 0 };
       K.branchements++; gouttes().visible = false; panneau(true); maj(); return true; };
-    K.debrancher = function (silence) { if (!B) return false; var d = B.d, n = B.n, f = n === 0 ? "" : n < B.propre ? "peu" : n === B.propre ? "ok" : "trop"; B.fin = performance.now(); K.dernier = { id: d[0], coups: n, propre: B.propre, resultat: f };
+    // coupe : débranché parce que le groupe démarre ; un graissage pas fini reste à faire, sans la faute « trop peu » au bilan
+    K.debrancher = function (silence, coupe) { if (!B) return false; var d = B.d, n = B.n, f = n === 0 || (coupe && n < B.propre) ? "" : n < B.propre ? "peu" : n === B.propre ? "ok" : "trop"; B.fin = performance.now(); K.dernier = { id: d[0], coups: n, propre: B.propre, resultat: f };
       if (f === "ok" || f === "trop") { marque(B.o.userData.zone, f); marque(jumeau(B.o), f); }
       if (!silence) { var I = window.__inter71; if (f === "peu") I.message("Trop peu de graisse : usure, grippage. Rebranche et pompe jusqu'à voir la graisse propre.", 6000);
         else if (f === "ok") I.message(d[1] + " : graissé.", 3500); else if (f === "trop") I.message("Trop de graisse : le joint peut crever et laisser entrer la saleté.", 6000); }
@@ -18879,6 +18886,7 @@
     function lisse(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
     function pompe() { var now = performance.now(), S = K.sortie, lev = 0;
       vH.copy(tenu.position); qM.copy(tenu.quaternion); vM.copy(vH);
+      if (B && enMarche()) { K.debrancher(true, true); window.__inter71.message(K.MSG_DEPART, 6000); return; }
       if (B) { if (!chaineVue(B.o) || (etat && etat.haut)) { K.debrancher(true); return; } B.o.getWorldPosition(vG); if (Math.hypot(vG.x - etat.x, vG.z - etat.z) > K.LACHE_M) { K.debrancher(); return; }
         poseBranchee(vG); var u = lisse((now - B.t0) / (K.TRANSITION_S * 1000)); tenu.position.lerpVectors(vM, vB, u); tenu.quaternion.copy(qM).slerp(qB, u);
         if (B.coup >= 0) { var c = (now - B.coup) / (K.COUP_S * 1000); if (c >= 1) { B.coup = -1; B.n++; B.sort = now; maj(); } else lev = Math.sin(Math.PI * c); } }
@@ -18904,7 +18912,7 @@
     function maj() { if (!pan || !B) return; var n = B.n, p = B.propre, h = "", I0 = window.__inter71;
       pan.querySelector(".hd").textContent = B.d[1]; pan.querySelector(".cpt b").textContent = n; pan.querySelector(".cpt span").textContent = n > 1 ? "coups" : "coup";
       for (var i = 1; i <= Math.max(5, n); i++) h += '<i class="' + (i > n ? "" : i < p ? "sale" : i === p ? "propre" : "trop") + '"></i>'; pan.querySelector(".pips").innerHTML = h;
-      var e = n === 0 ? ["ob", PIC.pompe, "Graisseur et coupleur essuyés. Pompe lentement, un coup à la fois.", I0 && I0.cage && I0.cage.veut === false ? "Porte de la cage fermée : débranche, puis ouvre-la avant de graisser." : "Porte de cage ouverte : la rotation est coupée."]   // v255 : la fiche disait « ouverte » même porte fermée
+      var e = n === 0 ? ["ob", PIC.pompe, "Graisseur et coupleur essuyés. Pompe lentement, un coup à la fois.", I0 && I0.cage && I0.cage.veut === false ? "Porte de la cage fermée : débranche, puis ouvre-la avant de graisser." : "Groupe arrêté (avant démarrage), porte de cage ouverte."]   // v255 : la fiche disait « ouverte » même porte fermée
         : n < p ? ["sale", PIC.pompe, "Graisse sale qui sort : continue.", "Arrêter ici : trop peu, usure et grippage."]
         : n === p ? ["ok", PIC.ok, "Graisse propre : arrête.", "Débranche le pistolet."]
         : ["av", PIC.att, "Trop : joint crevé, la saleté entre.", "Arrête de pomper et débranche."];
@@ -18967,7 +18975,7 @@
     // inter_demontage_v19.js, rien a restaurer ; une seule enveloppe par zone, sinon les deux modules s'enveloppent l'un l'autre sans fin).
     // Restent : les graisseurs, la place du pistolet sur le rack, et la porte de la cage tant qu'elle est fermee (le message de prise demande de
     // l'ouvrir et le pointage note un graissage porte fermee ; ouverte, elle ne se referme pas pistolet en main). Sans graisseur dans la scene
-    // (foreuse DR1500-U), rien n'est coupe. Les boutons de l'ecran (RANGER, rangee du haut, fiche de pompage) ne sont pas des zones : rien n'y change.
+    // (foreuse DR1500-U), rien n'est coupe. Ronde 5 : le bouton rouge du groupe (zone.arret, inter_groupe.js) repond aussi, le refus demande de l'appuyer. Les boutons de l'ecran (RANGER, rangee du haut, fiche de pompage) ne sont pas des zones : rien n'y change.
     // Un toucher bref que le coeur n'a pas pris est juge d'apres ce qui etait sous le doigt A L'APPUI, une entree par doigt (pendant l'appui le
     // regard tourne sous le doigt, socle : 0,0052 rad par px sans zone morte, et l'epingle n'est plus sous le doigt au lever ; un pouce qui se pose
     // sur la manette effacait le toucher en cours du coeur). Sur une epingle a portee, ou sur la fiche du graisseur vise (« Touche : brancher »,
@@ -18981,18 +18989,19 @@
     K.MSG_EXCLUSIF = "Pistolet à graisse en main : seuls les graisseurs répondent. Pour autre chose, appuie sur RANGER.";
     K.MSG_LOIN = "Approche-toi du graisseur pour brancher le pistolet.";
     (function exclusif() { var I = window.__inter71; if (!I || !I.anime || !I.zones || !I.viseEcran || !I.actionne) { setTimeout(exclusif, 1000); return; }
-      var vues = -1, tenait = false, branchait = false, tPrise = -1e9, tDit = -1e9, tLoin = -1e9, suspendu = false, pE = new V3(), bulle = null;
+      var vues = -1, tenait = false, branchait = false, tournait = false, tPrise = -1e9, tDit = -1e9, tLoin = -1e9, suspendu = false, pE = new V3(), bulle = null;
       function porteCage(z) { var n = z.o && z.o.name; return !z.marque && (n === "SM_Porte_Battant" || n === "SM_Porte_Cadre"); }
-      function coupee(z) { if (!K.EXCLUSIF || suspendu || !zones.length || !enMainPermis()) return false; return porteCage(z) ? !(I.cage && I.cage.veut === false) : true; }
+      function coupee(z) { if (!K.EXCLUSIF || suspendu || !zones.length || !enMainPermis() || z.arret) return false; return porteCage(z) ? !(I.cage && I.cage.veut === false) : true; }
       // l'ancien « actif » est toujours appele d'abord (certains tiennent un etat a jour, ex. le plancher sale), puis la coupe s'applique
       function enveloppe(z) { if (!z || z.__grExcl || zones.indexOf(z) >= 0 || (pist && z.o === pist)) return; var a = z.actif;
         var f = function () { return (typeof a === "function" ? a.apply(this, arguments) : (a === undefined || a === null ? true : !!a)) && !coupee(z); }; z.__grExcl = f; z.actif = f; K.coupees++; }
       function passe() { var Z = I.zones; for (var i = 0; i < Z.length; i++) enveloppe(Z[i]); vues = Z.length; }
       I.anime(function () { if (I.zones.length !== vues) passe(); if (K.enMain !== tenait) { tenait = K.enMain; if (tenait) { passe(); tPrise = performance.now(); tDit = -1e9; } else if (aMoi(affiche())) I.message("", 1); }
-        var br = !!K.branche; if (br !== branchait) { branchait = br; if (br && aMoi(affiche())) I.message("", 1); } });
+        var br = !!K.branche; if (br !== branchait) { branchait = br; if (br && aMoi(affiche())) I.message("", 1); }
+        var gm = enMarche(); if (gm !== tournait) { tournait = gm; if (!gm && affiche() === typo(K.MSG_MARCHE)) I.message("", 1); } });   // groupe arrêté : la phrase n'est plus vraie
       // messages du bloc : jamais par-dessus le message de prise ni par-dessus un autre message encore affiche (#inter-aide ne porte que les messages)
       function affiche() { bulle = bulle || document.getElementById("inter-aide"); return bulle && !bulle.hidden ? bulle.textContent : ""; }   // v255 : texte passe par typo()
-      function aMoi(x) { return x === typo(K.MSG_EXCLUSIF) || x === typo(K.MSG_LOIN) || x === typo(K.MSG); }
+      function aMoi(x) { return x === typo(K.MSG_EXCLUSIF) || x === typo(K.MSG_LOIN) || x === typo(K.MSG_MARCHE) || x === typo(K.MSG); }
       function libre(t) { if (t - tPrise < 7000) return false; var x = affiche(); return !x || aMoi(x); }
       function ditLoin(t) { if (t - tLoin > 3000 && libre(t)) { tLoin = t; I.message(K.MSG_LOIN, 3000); } }
       function ditCoupe(t) { if (t - tDit > K.REDIT_S * 1000 && libre(t)) { tDit = t; K.refus++; I.message(K.MSG_EXCLUSIF, 6000); } }
@@ -19064,8 +19073,9 @@
     function item(n) { return AV.L[n - 1]; }
     function fait(a) { return a.auto ? graisseFait() : a.rep.every(function (r, i) { return K.vus[a.id + i]; }); }
     K.fait = function (id) { var a = ARRETS.filter(function (x) { return x.id === id; })[0]; return !!(a && fait(a)); };
-    // la fiche demande si un item a ete vu en ronde (petite marque « vu » a cote de la case)
-    K.vu = function (sid, n) { if (sid !== "av") return false; return ARRETS.some(function (a) { return a.items.indexOf(n) >= 0 && fait(a); }); };
+    // la fiche demande si un item a ete vu en ronde (petite marque « vu » a cote de la case) ; ronde 5 (VI-C21) : la marque reste, liste fermee.
+    // Graisser sans jamais faire la ronde ne marque pas l'item 16
+    K.vu = function (sid, n) { if (sid !== "av") return false; return ARRETS.some(function (a) { return a.items.indexOf(n) >= 0 && (!a.auto || K.actif || Object.keys(K.vus).length > 0) && fait(a); }); };
     function graisseurs() { return (I.zones || []).filter(function (z) { return /^graissage .* fixe$/.test(z.marque || ""); }); }
     function graisseFait() { var g = graisseurs(); return g.length > 0 && g.every(function (z) { return !!z.o.userData.fait; }); }
     function nGraisse() { var g = graisseurs(), groupes = {}, f = {}; g.forEach(function (z) { groupes[z.marque] = 1; if (z.o.userData.fait) f[z.marque] = (f[z.marque] || 0) + 1; });
@@ -19164,7 +19174,7 @@
     function aVoir() { return ARRETS.filter(function (a) { return !a.auto; }); }
     function compte() { return aVoir().filter(fait).length; }
     K.compte = compte;
-    function finie() { var g = nGraisse(); return compte() < aVoir().length ? "" : g[0] < g[1] ? "Ronde complète. Reste le graissage, au pistolet." : "Ronde complète : finis et signe la fiche."; }
+    function finie() { var g = nGraisse(); return compte() < aVoir().length ? "" : g[0] < g[1] ? "Ronde complète. Reste le graissage, au pistolet." : g[1] ? "Ronde et graissage faits : finis la partie « avant démarrage » de la fiche." /* ronde 5 : la fiche se signe après la carte et le démarrage */ : "Ronde complète : finis et signe la fiche."; }
     // v221 (pointage de fin de partie, inter_pointage_v216.js) : items de la fiche cochés ✔ dont l'arret de la ronde n'a pas ete vu
     K.nonVus = function () { var l = []; ARRETS.forEach(function (a) { if (a.auto || fait(a)) return; a.items.forEach(function (k) { if (F.t["av" + k] === "c") l.push(k); }); }); return l.sort(function (x, y) { return x - y; }); };
     var dernier = "";
@@ -19196,9 +19206,10 @@
     // v249 (revue complete) : la liste ne se montre que si l'equipement de la ronde est dans la scene (ronde lancee en visite libre, puis
     // « Construire le plancher » : elle restait affichee sur la galerie vide) ; elle revient telle quelle au retour a la place prete
     function enPlace() { for (var c in K.cible) if (chaineVue(K.cible[c])) return true; return false; }
-    I.anime(function () { if (!K.actif || (k++ % 20)) return; var la = enPlace() && !fictif(); if (el.hidden === la) el.hidden = !la; if (qz) qz.style.display = la ? "" : "none"; if (!la) return; place();
-      var g = graisseFait(), s = Object.keys(K.vus).length + "|" + nGraisse().join("/") + "|" + K.replie;
-      if (g && !K.graisse) { K.graisse = true; var a = ARRETS.filter(function (x) { return x.auto; })[0]; if (cocheFiche(a)) I.message("Graisseurs tous faits : item 16 coché ✔ sur la fiche.", 4000); }
+    // ronde 5 : aussi liste fermee, ronde commencee (finie a 9 sur 9 : « Reste le graissage », on la ferme et on va graisser ; l'item 16 restait vide)
+    function coche16() { if (K.graisse || !graisseFait()) return; K.graisse = true; var a = ARRETS.filter(function (x) { return x.auto; })[0]; if (cocheFiche(a)) I.message("Graisseurs tous faits : item 16 coché ✔ sur la fiche.", 4000); }
+    I.anime(function () { if (k++ % 20) return; if (!K.actif) { if (Object.keys(K.vus).length && !fictif()) coche16(); return; } var la = enPlace() && !fictif(); if (el.hidden === la) el.hidden = !la; if (qz) qz.style.display = la ? "" : "none"; if (!la) return; place();
+      var s = Object.keys(K.vus).length + "|" + nGraisse().join("/") + "|" + K.replie; coche16();
       if (s !== avant) { avant = s; dessine(); } });
     var essais = 0; I.prepare(function () { return poseReperes() || ++essais > 400; });
   })();
@@ -30460,7 +30471,7 @@ REAL.zone("perf", function (Z) {
 //  - groupe hydraulique : demarrage tente sans carte de travail signee (carte MA4657078, question 16), avant les verifications avant demarrage
 //    ou avec un item rouge non conforme (fiche d'inspection MA4657056 : « arret des travaux et appel au superviseur ») — inter_groupe.js ;
 //  - porte de la cage : fermeture tentee avec quelqu'un dans l'enceinte (regle du plancher, v152) ;
-//  - graissage : pistolet branche porte de la cage fermee (regle de François : porte ouverte = rotation coupée, v257), trop peu ou trop de graisse
+//  - graissage : pistolet branche porte de la cage fermee (regle de François : porte ouverte, v257 ; groupe arrete, sinon il ne se branche pas), trop peu ou trop de graisse
 //    (guides de graissage Vermeer, FieldFix, IsoHiTech : pomper jusqu'a la graisse propre) — inter_graissage_v189.js ;
 //  - a la fin : groupe demarre sans avoir termine et signe la fiche d'inspection (verifications apres demarrage).
 // Points : 100 au depart, -20 par erreur de niveau danger (rouge), -10 par avertissement (orange), -10 par tache pas faite. Ce bareme est une regle du
@@ -30476,7 +30487,7 @@ REAL.zone("perf", function (Z) {
     "refus-avant": { niv: "av", titre: "Démarrage du groupe tenté avant les vérifications avant démarrage", src: "Fiche d'inspection MA4657056" },
     "refus-rouge": { niv: "dg", titre: "Démarrage du groupe tenté avec un item rouge non conforme", src: "Fiche MA4657056 : arrêt des travaux et appel au superviseur" },
     "enceinte": { niv: "dg", titre: "Fermeture de la porte de la cage tentée avec quelqu'un dans l'enceinte", src: "Règle du plancher : jamais fermée avec un travailleur dedans" },
-    "porte": { niv: "av", titre: "Graissage commencé porte de la cage fermée", src: "Règle du plancher : porte ouverte, la rotation est coupée" },
+    "porte": { niv: "av", titre: "Graissage commencé porte de la cage fermée", src: "Règle du plancher : porte ouverte, groupe arrêté (fiche MA4657056, item 16 : avant démarrage)" },
     "peu": { niv: "av", titre: "Trop peu de graisse", src: "Guides de graissage : pomper jusqu'à la graisse propre" },
     "trop": { niv: "av", titre: "Trop de graisse (joint à surveiller)", src: "Guides de graissage : arrêter à la graisse propre" },
     "fiche-fin": { niv: "av", titre: "Groupe démarré sans finir ni signer la fiche d'inspection", src: "Fiche MA4657056 : vérifications après démarrage, signature" },
@@ -30517,7 +30528,7 @@ REAL.zone("perf", function (Z) {
   function arrets(R) { var L = R.ARRETS.filter(function (a) { return !a.auto; }); return [L.filter(function (a) { return R.fait(a.id); }).length, L.length]; }
   // VI-C18 : dans l'ordre qui marche. La ronde coche la fiche et pose ses questions d'items rouges, le graissage est l'item 16, et la question 16 de la carte demande une fiche
   // remplie avant demarrage. La fiche passe apres la carte quand la suite attend le groupe en marche : le bouton vert demande la carte signee.
-  K.reste = function () { var i = I() || {}, C = i.carteRemplir, F = i.ficheInspection, R = i.ronde, S = i.inspectionSSE, L = [], g = {}, n = 0, t = 0, v = Object.keys(K.vues).length, carte = C && C.ACTIF && !C.remplie, attend = F && F.attendGroupe && F.attendGroupe();
+  K.reste = function () { var i = I() || {}, C = i.carteRemplir, F = i.ficheInspection, R = i.ronde, S = i.inspectionSSE, L = [], g = {}, n = 0, t = 0, v = Object.keys(K.vues).filter(function (x) { return x > 0 && (x < 18 || K.vues[17]); }).length /* ronde 5 (VI-C20) : l'etape 0 « Avant de commencer » est notee mais ne compte pas ; la place prete affiche l'etape 18 : elle compte une fois la 17 vue */, carte = C && C.ACTIF && !C.remplie, attend = F && F.attendGroupe && F.attendGroupe();
     var a = R && R.ACTIF && R.ARRETS ? arrets(R) : [0, 0]; if (a[0] < a[1]) L.push(["ronde", "Ronde d'entretien", a[0] + (a[0] > 1 ? " arrêts vus" : " arrêt vu") + " sur " + a[1], "Faire la ronde"]);
     (i.zones || []).forEach(function (z) { if (/^graissage .* fixe$/.test(z.marque || "")) g[z.marque] = g[z.marque] !== false && !!z.o.userData.fait; }); for (var k in g) { t++; if (g[k]) n++; }
     if (t && n < t) L.push(["graisse", "Graissage", n + (n > 1 ? " points graissés" : " point graissé") + " sur " + t, "Prendre le pistolet"]);
@@ -30525,7 +30536,7 @@ REAL.zone("perf", function (Z) {
     if (F && F.ACTIF && !F.signee) L.splice(L.length - (carte && !attend ? 1 : 0), 0, ["fiche", "Fiche d'inspection", F.rouges && F.rouges().length ? (F.avise ? "Superviseur appelé : finis-la et signe-la" : "Item rouge non conforme : appelle ton superviseur") :
       attend ? "Avant démarrage : fait. La suite se remplit groupe en marche." : "Pas encore signée." + (R && R.ACTIF ? " La ronde la remplit en partie." : ""), "Remplir"]);
     if (S && S.ACTIF && S.jeu && S.jeu.ACTIF && !S.jeu.dernier) L.push(["jeu", "Jeu « Trouve les erreurs »", "Pas encore joué", "Jouer"]);
-    if (v < 19) L.push(["etapes", "Étapes du plancher", v ? v + (v > 1 ? " étapes vues" : " étape vue") + " sur 19" : "Pas encore vues", "Construire"]); return L; };
+    if (v < 18) L.push(["etapes", "Étapes du plancher", v ? v + (v > 1 ? " étapes vues" : " étape vue") + " sur 18" : "Pas encore vues", "Construire"]); return L; };
   // mene a la tache ; la place de travail prete se monte d'abord s'il le faut (carte et fiche s'ouvrent de partout)
   K.va = function (c) { var A = window.__accueil, i = I(), essais = 0; K.tachesVues = true; K.ferme(true); if (!A || !i) return;
     if (c === "etapes") { A.ouvre(); A.choisit("construire"); return; }
@@ -30555,7 +30566,8 @@ REAL.zone("perf", function (Z) {
     if (C && C.remplie) bien.push("Carte de travail signée" + (C.heure ? " à " + C.heure : ""));
     if (F && F.signee) bien.push("Fiche d'inspection signée" + (F.heure ? " à " + F.heure : ""));
     if (F && F.avise && F.rouges && F.rouges().length) bien.push("Défaut signalé, travaux arrêtés, superviseur appelé à " + F.avise + " : " + F.rouges().join(" ; "));   // ronde 3, VI-C11
-    if (R && R.ACTIF && R.actif && R.ARRETS) bien.push("Ronde d'entretien : " + arrets(R).join(" arrêts sur ") + " vus");   // v221
+    var aR = R && R.ACTIF && R.ARRETS ? arrets(R) : [0, 0];   // v221 ; ronde 5 (VI-C21) : les arrêts vus, que la liste soit ouverte ou fermée avec son × (la fermer effaçait la ronde du bilan, et la note avec)
+    if (aR[0]) bien.push("Ronde d'entretien : " + aR[0] + (aR[0] > 1 ? " arrêts" : " arrêt") + " sur " + aR[1] + (aR[0] > 1 ? " vus" : " vu"));
     if (K.demarre) bien.push("Groupe démarré");
     if (ok) bien.push(ok + (ok > 1 ? " graisseurs graissés" : " graisseur graissé") + " juste à la graisse propre");
     if (D253 && D253.points > 0 && D253.trouvees && !(D253.fausses > D253.trouvees)) bien.push("Jeu d'inspection SSE : " + D253.points + " points sur " + D253.max + ", " + pl(D253.trouvees, "erreurs? trouvées?") + " sur " + D253.sur + (D253.fausses ? ", " + pl(D253.fausses, "fausses? alertes?") : ""));
@@ -30611,7 +30623,7 @@ REAL.zone("perf", function (Z) {
     var nR = b.reste.length, sous = b.vide ? "Aucune tâche évaluée" : (!b.erreurs ? (b.infos.length ? "Des erreurs à revoir" : nR ? "Aucune erreur" : "Partie sans erreur") : b.erreurs + (b.erreurs > 1 ? " erreurs" : " erreur") + (b.dangers ? " · " + b.dangers + " danger" + (b.dangers > 1 ? "s" : "") : "")) + (nR ? " · " + nR + (nR > 1 ? " tâches à faire" : " tâche à faire") : "");
     h += '<div class="bl-boite"><div class="bl-tete"><div class="bl-score ' + cls + '"><b>' + (b.vide ? "—" : b.points) + '</b><small>/ 100</small></div>' +
       '<div><div class="bl-kick">Fin de partie</div><h2 id="bl-h214">Bilan sécurité</h2><div class="bl-sous">' + sous + '</div></div></div><div class="bl-corps">';
-    if (b.vide) h += '<div class="bl-rien">Remplis la carte de travail, fais l\'inspection, démarre le groupe ou graisse la foreuse. Chaque geste compte au bilan.</div>';
+    if (b.vide) h += '<div class="bl-rien">Commence par le haut de la liste «\u00a0Reste à faire\u00a0». Chaque geste compte au bilan.</div>';   // ronde 5 : la phrase mettait « démarre le groupe » avant « graisse la foreuse », l'ordre défendu (graissage : groupe arrêté)
     if (!b.vide || b.infos.length || b.bien.length) {
       h += '<h3>À corriger</h3>';
       if (!b.groupes.length && !b.infos.length) h += '<div class="bl-rien">' + (nR ? "Aucune erreur jusqu'ici." : "Aucune erreur. Beau travail sécuritaire.") + '</div>';
