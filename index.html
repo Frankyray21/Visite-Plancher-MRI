@@ -179,6 +179,10 @@
   #accueil .acc-but { flex: none; margin: 0; padding: 0 max(20px, env(safe-area-inset-right, 0px)) 12px max(20px, env(safe-area-inset-left, 0px)); color: #c5ccd2; font-size: 15px; line-height: 1.35; text-wrap: pretty; }
   #accueil .acc-but b { color: var(--texte); font-weight: 600; }
   #accueil:has(#acc-choix-depart[hidden]) .acc-but { display: none; }
+  /* ronde 4 (VI-D10) : les trois choix dans l'ordre du conseil, avec ses numeros : la video d'abord (elle etait tout en bas, hors de l'ecran au telephone), puis construire, puis la place prete */
+  #accueil #acc-video .vid-sur::before, #acc-construire .acc-sur::before, #acc-pret .acc-sur::before { content: "1"; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin: -4px 8px -4px 0; border-radius: 50%; background: var(--signal); color: var(--signal-encre); font: 700 14px/1 var(--f-titre); letter-spacing: 0; }
+  #acc-construire .acc-sur::before { content: "2"; } #acc-pret .acc-sur::before { content: "3"; }
+  #accueil .acc-fin214.acc-haut { padding: 0 20px 12px; }
   @media (max-width: 640px) { #accueil .acc-but { font-size: 14px; padding-bottom: 8px; } }   /* 360×640 : quatre lignes au plus, « Commencer » reste entier */
   @media (max-height: 500px) and (min-width: 641px) { #accueil .acc-but { font-size: 13px; line-height: 1.3; padding-bottom: 8px; } #accueil.acc-inst .acc-but { padding-right: 118px; }   /* sous la pastille « Installer » */
     #accueil .acc-img { min-height: 56px; } #accueil .acc-choix { flex: 1 0 auto; } }   /* comme en debout (v238) : les cartes gardent la hauteur de leur texte et la page defile ; la rangee de la video se posait dessus */
@@ -381,15 +385,15 @@
   </div>
   <p class="acc-but">Tu vas apprendre à monter le plancher d’une foreuse, puis à vérifier la place de travail avant de démarrer. <b>Première fois? 1.&nbsp;Regarde la vidéo. 2.&nbsp;Construis le plancher. 3.&nbsp;Entre dans la place prête.</b></p>
   <div class="acc-choix" id="acc-choix-depart">
-    <button type="button" class="acc-carte" id="acc-pret" data-mode="pret" aria-pressed="false">
-      <span class="acc-img" aria-hidden="true"></span>
-      <svg class="acc-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20.5h18M7 20.5l8-15M15 5.5l3 1.7M16.5 20.5l-3.4-7.3M10.4 14.1l3 1.7"/></svg>
-      <span class="acc-txt"><span class="acc-sur">Visite libre</span><span class="acc-titre">Place de travail prête</span><span class="acc-desc">Le plancher est monté, la foreuse et l'équipement sont en place.</span><span class="acc-btn" data-libelle="Entrer">Entrer</span></span>
-    </button>
     <button type="button" class="acc-carte" id="acc-construire" data-mode="construire" aria-pressed="false">
       <span class="acc-img" aria-hidden="true"></span>
       <svg class="acc-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 16.5h17v3.5h-17zM5.5 11.5h13v3.5h-13zM8 6.5h8V10H8z"/></svg>
       <span class="acc-txt"><span class="acc-sur">Procédure pas à pas</span><span class="acc-titre">Construire le plancher</span><span class="acc-desc">Les 18 étapes, de la galerie vide jusqu'à la foreuse en place.</span><span class="acc-btn" data-libelle="Commencer">Commencer</span></span>
+    </button>
+    <button type="button" class="acc-carte" id="acc-pret" data-mode="pret" aria-pressed="false">
+      <span class="acc-img" aria-hidden="true"></span>
+      <svg class="acc-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20.5h18M7 20.5l8-15M15 5.5l3 1.7M16.5 20.5l-3.4-7.3M10.4 14.1l3 1.7"/></svg>
+      <span class="acc-txt"><span class="acc-sur">Visite libre</span><span class="acc-titre">Place de travail prête</span><span class="acc-desc">Le plancher est monté, la foreuse et l'équipement sont en place.</span><span class="acc-btn" data-libelle="Entrer">Entrer</span></span>
     </button>
   </div>
   <div class="acc-choix" id="acc-choix-foreuse" hidden>
@@ -11574,7 +11578,7 @@
       document.body.appendChild(PN); var r = PN.querySelector("#a147r"); r.addEventListener("input", function () { regle(+r.value); }); ["pointerdown", "touchstart", "wheel"].forEach(function (e) { PN.addEventListener(e, function (ev) { ev.stopPropagation(); }, { passive: true }); });
       var T = PN.querySelector("#a147t"); K.TRANCHES.forEach(function (t) { var b = document.createElement("button"); b.type = "button"; b.dataset.t = t.id; b.textContent = t.nom; b.style.cssText = "border:0;border-radius:999px;padding:5px 10px;font:600 12px system-ui;cursor:pointer";
         b.addEventListener("click", function (ev) { ev.stopPropagation(); r.value = t.rep; regle(t.rep); }); T.appendChild(b); });
-      return PN; }
+      suitLEcran(); return PN; }
     function majPanneau() { if (!PN) return; var t = K.tranche, a = K.angle;
       PN.querySelector("#a147v").textContent = (K.etat === "charge" ? "Chargement " + (K.pct || 0) + " %" : (a > 0 ? "+" : a < 0 ? "−" : "") + Math.abs(a) + "°");
       [].forEach.call(PN.querySelectorAll("#a147t button"), function (b) { var on = t && b.dataset.t === t.id; b.style.background = on ? "#f4c01e" : "#3a3a3a"; b.style.color = on ? "#111" : "#fff"; });
@@ -11582,8 +11586,11 @@
       PN.querySelector("#a147b").onclick = function (ev) { ev.stopPropagation(); K.liste = !K.liste; majPanneau(); }; PN.querySelector("#a147l").style.display = K.liste ? "" : "none"; place();
       PN.querySelector("#a147l").innerHTML = R.map(function (r) { return '<li style="display:flex;gap:6px;margin:3px 0"><span style="color:' + (r[0] ? "#5bd26a" : "#ff5a4a") + ';font-weight:800">' + (r[0] ? "✓" : "✗") + "</span><span>" + r[1] + "</span></li>"; }).join(""); }
     // place : sous les boutons du haut, au-dessus de la fiche ; liste des regles repliee d abord au telephone
+    // ronde 4 (VI-E08) : refaite quand l'ecran tourne et quand la fiche change de taille ou s'ouvre ; avant, il fallait bouger le curseur
+    function suitLEcran() { if (window.addEventListener) window.addEventListener("resize", function () { if (K.ouvert) place(); }); if (!window.ResizeObserver) return; var o = new ResizeObserver(function () { if (K.ouvert) place(); });
+      ["fiche", "pratique", "rack-fiche", "btn-fiche-ouvrir", "haut-droit"].forEach(function (id) { var f = document.getElementById(id); if (f) o.observe(f); }); }
     function place() { if (!PN) return; var h = document.getElementById("haut-droit"), y = 104; try { var b = h && h.getBoundingClientRect(); if (b && b.height && innerWidth < 760) y = Math.round(b.bottom + 8); } catch (e) {}
-      PN.style.top = y + "px"; var bas = innerHeight - 12, droite = 12 + Math.min(370, innerWidth - 24);   // ce qui est vraiment dessous : la fiche, ou son bouton « Fiche de l'etape » (il se lisait au travers des regles)
+      PN.style.top = y + "px"; var bas = innerHeight - 12, droite = 12 + (PN.offsetWidth || Math.min(370, innerWidth - 24));   // ce qui est vraiment dessous : la fiche, ou son bouton « Fiche de l'etape » (il se lisait au travers des regles)
       ["fiche", "pratique", "rack-fiche", "btn-fiche-ouvrir"].forEach(function (id) { var f = document.getElementById(id), q = f && f.getBoundingClientRect(); if (q && q.height && q.left < droite + 4) bas = Math.min(bas, q.top - 8); });
        PN.style.maxHeight = Math.max(120, bas - y) + "px"; }
     function trancheDe(a) { for (var i = 0; i < K.TRANCHES.length; i++) { var t = K.TRANCHES[i]; if (a >= t.de && (a < t.a || (i === K.TRANCHES.length - 1 && a <= t.a))) return t; } return K.TRANCHES[0]; }
@@ -19150,9 +19157,10 @@
     // place de la bulle : sous les boutons du haut ; telephone couche, la fiche occupe un cote de l'ecran : la bulle se centre dans l'autre (elle couvrait le titre)
     function poseCle() { try { var h = document.getElementById("haut-droit"), b = h && h.getBoundingClientRect(); var y = (b && b.height && innerWidth < 760) ? Math.round(b.bottom + 8) : 112; CH.style.setProperty("--cle156-top", y + "px");
         // telephone debout : « Vue guidee » occupe cette place pendant 4 s ; la bulle la couvrait. Elle se met dessous s'il reste de la place au-dessus de la fiche
-        var gu = document.getElementById("guide"), q = gu && innerWidth < 760 && innerHeight > 500 ? gu.getBoundingClientRect() : null, hf = document.getElementById("fiche").getBoundingClientRect().top || innerHeight;
-        if (q && q.height && q.bottom + 8 + CH.offsetHeight < hf) CH.style.setProperty("--cle156-top", Math.round(q.bottom + 8) + "px");
+        var gu = document.getElementById("guide"), q = gu && innerWidth < 760 ? gu.getBoundingClientRect() : null, hf = document.getElementById("fiche").getBoundingClientRect().top || innerHeight, bas = innerHeight <= 500;
+        if (q && q.height && !bas && q.bottom + 8 + CH.offsetHeight < hf) CH.style.setProperty("--cle156-top", Math.round(q.bottom + 8) + "px");
         var f = document.getElementById("fiche"), r = f && !f.hidden && innerHeight <= 500 ? f.getBoundingClientRect() : null, g = !r || !r.width || r.top > y + 60 ? null : r.left >= innerWidth - r.right ? [0, r.left] : [r.right, innerWidth]; if (g && g[1] - g[0] < 200) g = null;
+        if (!g && bas && q && q.height && q.right > innerWidth / 2 - 80 && innerWidth - q.right > 224) g = [q.right, innerWidth];   // ronde 4 (VI-E08) : petit telephone couche (640 × 360), fiche en pleine largeur : la bulle se met a cote de « Vue guidee »
         CH.style.left = g ? Math.round((g[0] + g[1]) / 2) + "px" : ""; CH.style.maxWidth = g ? Math.round(g[1] - g[0] - 24) + "px" : ""; } catch (e) {} }
     window.addEventListener("resize", function () { if (CH) setTimeout(poseCle, 120); });
     function cle(txt) { if (!CH) { CH = document.createElement("div"); CH.id = "cle156"; CH.setAttribute("data-etiq-obstacle", "1"); CH.setAttribute("aria-live", "polite"); document.body.appendChild(CH); }
@@ -29517,7 +29525,7 @@ REAL.zone("perf", function (Z) {
     // ---- (v157) l ecran d accueil (« Par ou veux-tu commencer ? ») couvre toute la page : tant qu il est la, la pastille « Installer » et les
     // plaques (telechargement hors ligne, nouvelle version) passent dans une couche a elles, au-dessus de l accueil : pastille en haut a droite,
     // plaques en haut a droite, sur l image de la premiere carte (pas sur un texte). L accueil parti, chacune retourne a sa place d origine.
-    try { var cst = document.createElement("style"); cst.textContent = "#pwa-accueil{position:fixed;z-index:45;inset:0;pointer-events:none}#pwa-accueil>*{pointer-events:auto}#pwa-accueil #btn-installer{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}#pwa-accueil #btn-installer svg.jeu-ico{display:none}@media (min-width:641px){#pwa-accueil.retour #btn-installer{display:none}}#pwa-accueil .pwa-bas{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(90px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;width:min(300px,calc(100vw - 32px));pointer-events:none}#pwa-accueil .pwa-bas>*{pointer-events:auto}@media (max-width:699px){#pwa-accueil .pwa-bas{top:calc(108px + env(safe-area-inset-top,0px));right:12px}#accueil>.pwa-bas{flex:none;display:flex;flex-direction:column;gap:8px;padding:0 16px}#accueil>.pwa-bas>.plaque:not([hidden]){margin-bottom:10px}}"; document.head.appendChild(cst);
+    try { var cst = document.createElement("style"); cst.textContent = "#pwa-accueil{position:fixed;z-index:45;inset:0;pointer-events:none}#pwa-accueil>*{pointer-events:auto}#pwa-accueil #btn-installer{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}#pwa-accueil #btn-installer svg.jeu-ico{display:none}@media (min-width:641px){#pwa-accueil.retour #btn-installer{display:none}}#pwa-accueil .pwa-bas{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(90px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;width:min(300px,calc(100vw - 32px));pointer-events:none}#pwa-accueil .pwa-bas>*{pointer-events:auto}@media (max-width:699px),(max-height:500px){#pwa-accueil .pwa-bas{top:calc(108px + env(safe-area-inset-top,0px));right:12px}#accueil>.pwa-bas{flex:none;display:flex;flex-direction:column;gap:8px;padding:0 16px}#accueil>.pwa-bas>.plaque:not([hidden]){margin-bottom:10px}}"; document.head.appendChild(cst);
       var couche = document.createElement("div"); couche.id = "pwa-accueil"; couche.hidden = true; var bas = document.createElement("div"); bas.className = "pwa-bas"; couche.appendChild(bas); document.body.appendChild(couche);
       var lieux = [[btn, couche], [hl, bas], [maj, bas]].filter(function (x) { return x[0]; }).map(function (x) { return { e: x[0], dans: x[1], pere: null, apres: null }; }), dedans = false;
       var suitAccueil = function () { var acc = document.getElementById("accueil"), vu = !!(acc && !acc.hidden && acc.getClientRects().length); if (vu === dedans) return; dedans = vu; couche.hidden = !vu;
@@ -29529,8 +29537,9 @@ REAL.zone("perf", function (Z) {
         // v250 : ecran de 699 px et moins (telephone), les plaques hors ligne (en haut, sur l'image de la premiere carte) couvraient « Retour a la visite » :
         // tant que le bouton est la, elles descendent juste en dessous (elles reprennent leur place quand il sort de l'ecran)
         // v255 : au telephone, la plaque couvrait le titre de la premiere carte et le bout de « Entrer » : elle s'insere dans la page, sous le titre
-        var enPage = dedans && innerWidth <= 699, ici = enPage ? ac : couche; if (bas.parentNode !== ici) { if (enPage) ac.insertBefore(bas, ac.querySelector(".acc-choix")); else couche.appendChild(bas); } if (enPage) { if (bas.style.top) bas.style.top = ""; return; }
-        var hb = ""; if (avecRetour && dedans && innerWidth <= 699) { var rb = rt.getBoundingClientRect().bottom; if (rb > 0) hb = Math.round(rb + 12) + "px"; } if (bas.style.top !== hb) bas.style.top = hb; }, 300); } catch (e) { PWA.erreur = "couche accueil : " + (e && e.message || e); }
+        var enPage = dedans && (innerWidth <= 699 || innerHeight <= 500), ici = enPage ? ac : couche; if (bas.parentNode !== ici) { if (enPage) ac.insertBefore(bas, ac.querySelector(".acc-choix")); else couche.appendChild(bas); } if (enPage) { if (bas.style.top) bas.style.top = ""; return; }
+        // ronde 4 : sur grand ecran, elles restent sur l'image de la carte de droite, sous la rangee de la video (elles couvraient « Regarder »)
+        var cx = ac && ac.querySelector(".acc-choix:not([hidden])"), hc = cx ? Math.round(cx.getBoundingClientRect().top + 12) : 0, hb = dedans && hc > 90 ? hc + "px" : ""; if (bas.style.top !== hb) bas.style.top = hb; }, 300); } catch (e) { PWA.erreur = "couche accueil : " + (e && e.message || e); }
     var SW = navigator.serviceWorker;
     hl.addEventListener("click", function (e) { var a = e.target && e.target.getAttribute && e.target.getAttribute("data-a");
       if (a === "accepte") { try { localStorage.setItem(CLE_OFFRE, "oui"); } catch (er) {} PWA.accepte = true; PWA.etat = "charge"; affiche(); enregistre(false); return; }
@@ -30191,7 +30200,7 @@ REAL.zone("perf", function (Z) {
   var css = document.createElement("style");
   css.textContent =
     "#accueil .acc-narree{display:none!important}" +
-    "#accueil .acc-video{flex:none;padding:12px max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}#accueil #acc-choix-depart[hidden]~.acc-video{display:none}" +
+    "#accueil .acc-video{flex:none;padding:0 max(20px,env(safe-area-inset-right,0px)) 12px max(20px,env(safe-area-inset-left,0px))}#accueil:has(#acc-choix-depart[hidden]) .acc-video{display:none}" +
     "#acc-video{display:flex;align-items:center;gap:16px;width:100%;margin:0;padding:10px 14px 10px 10px;box-sizing:border-box;text-align:left;text-transform:none;letter-spacing:0;font:400 15px/1.3 var(--f-texte);color:var(--texte);background:var(--plaque);border:2px solid var(--plaque-bord);border-radius:14px;cursor:pointer;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;transition:border-color .15s}" +
     "#acc-video:hover,#acc-video:focus-visible{border-color:var(--signal)}#acc-video:focus-visible{outline:2px solid var(--signal);outline-offset:-4px}" +
     "#acc-video .vid-vign{position:relative;flex:none;width:176px;aspect-ratio:16/9;border-radius:8px;background:#0b0d0f center/cover no-repeat;overflow:hidden}" +
@@ -30203,7 +30212,7 @@ REAL.zone("perf", function (Z) {
     "#acc-video .vid-desc{color:#c5ccd2;font-size:14px;text-wrap:pretty}" +
     "#acc-video .vid-btn{flex:none;font:700 16px/1 var(--f-titre);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:var(--signal-encre);background:var(--signal);border-radius:999px;padding:14px 22px}" +
     "@media (max-width:640px){#acc-video{gap:12px}#acc-video .vid-vign{width:112px}#acc-video .vid-titre{font-size:19px}#acc-video .vid-desc{display:none}#acc-video .vid-btn{display:none}}" +
-    "@media (max-height:520px){#acc-video .vid-vign{width:112px}#acc-video .vid-desc{display:none}}" +
+    "@media (max-height:520px){#accueil .acc-video{padding-bottom:8px}#acc-video{padding:4px 14px 4px 4px}#acc-video .vid-vign{width:86px}#acc-video .vid-vign::after{transform:scale(.75)}#acc-video .vid-desc{display:none}}" +
     "#vid203{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));box-sizing:border-box;background:#06080a}#vid203[hidden]{display:none}" +
     "#vid203 .vid-tete{display:flex;align-items:center;gap:12px;width:min(100%,calc((100vh - 120px) * 16 / 9),1280px)}" +
     "#vid203 .vid-tete h2{flex:1 1 auto;margin:0;font:700 20px/1.1 var(--f-titre);letter-spacing:.04em;text-transform:uppercase;color:var(--texte)}" +
@@ -30217,7 +30226,7 @@ REAL.zone("perf", function (Z) {
   rang.innerHTML = '<button type="button" id="acc-video" aria-haspopup="dialog"><span class="vid-vign" aria-hidden="true"></span>' +
     '<span class="vid-txt"><span class="vid-sur">Vidéo · ' + VID.DUREE + '</span><span class="vid-titre">Vidéo de la procédure</span>' +
     '<span class="vid-desc">Les 7 parties expliquées, de la galerie vide au démantèlement.</span></span><span class="vid-btn">Regarder</span></button>';
-  acc.insertBefore(rang, pied);
+  acc.insertBefore(rang, document.getElementById("acc-choix-depart") || pied);   // ronde 4 (VI-D10) : premier choix, comme le conseil (« 1. Regarde la vidéo »)
   var bouton = rang.firstChild; bouton.querySelector(".vid-vign").style.backgroundImage = "url(" + JSON.stringify(VID.AFFICHE) + ")";
 
   // v255 : hors ligne, la rangée le dit AVANT le toucher (la vidéo n'est pas gardée sur l'appareil) ; dans l'APK, elle est dans l'application
@@ -30491,7 +30500,7 @@ REAL.zone("perf", function (Z) {
     "#bilan214 .bl-taches .bl-bar{padding:6px 16px 0}#bilan214 .bl-taches .bl-bt{padding:8px 16px 10px}}" +
     "#bilan214 .bl-bt{display:flex;gap:10px;padding:14px 20px 18px;flex-wrap:wrap}#bilan214 .bl-bt button{flex:1 1 150px;min-height:44px;border-radius:999px;font:700 15px/1 var(--f-texte,sans-serif);cursor:pointer;padding:10px 16px}" +
     "#bilan214 .bl-cont{background:var(--signal,#f2b705);color:var(--signal-encre,#1a1500);border:0}#bilan214 .bl-neuf{background:none;color:var(--texte,#e9edf0);border:1px solid rgba(255,255,255,.25)}" +
-    "#accueil .acc-fin214{flex:none;display:flex;justify-content:center;padding:14px 20px 0}#accueil .acc-fin214[hidden],#accueil #acc-choix-depart[hidden]~.acc-fin214{display:none}" +
+    "#accueil .acc-fin214{flex:none;display:flex;justify-content:center;padding:14px 20px 0}#accueil .acc-fin214[hidden],#accueil:has(#acc-choix-depart[hidden]) .acc-fin214{display:none}" +
     "#acc-fin214,#acc-reprend{min-height:44px;margin:0;padding:10px 20px;border-radius:999px;background:rgba(242,183,5,.12);border:1px solid var(--signal,#f2b705);color:var(--texte,#e9edf0);font:600 15px/1.2 var(--f-texte,sans-serif);cursor:pointer;display:inline-flex;align-items:center;gap:8px}" +
     "#acc-fin214:hover,#acc-fin214:focus-visible,#acc-reprend:hover,#acc-reprend:focus-visible{background:rgba(242,183,5,.22)}#acc-fin214 svg{width:18px;height:18px;flex:none}" +
     "@media (max-width:560px){#bilan214{padding:10px}#bilan214 .bl-tete{padding:14px 14px 10px;gap:12px}#bilan214 .bl-score{width:76px;height:76px;border-width:4px}#bilan214 .bl-score b{font-size:30px}#bilan214 h2{font-size:22px}#bilan214 .bl-corps{padding:4px 14px}#bilan214 .bl-bar{padding:10px 14px 0}#bilan214 .bl-bt{padding:12px 14px 14px}}";
@@ -30713,7 +30722,7 @@ REAL.zone("perf", function (Z) {
     if (P) P.avis = []; I.message(T.join(" "), 11000); }
   // construction : apres un rechargement, tout repartait de l'etape 0 sans un mot. La premiere page offre d'y revenir ; « Commencer » repart du debut
   try { (function () { var F = window.__foreuse, A = window.__accueil, e = lit(F && (F.type || F.memo) || "stm"), p = e && e.lieu; if (!p || !A || !A.ouvert) return;
-    var c = document.getElementById("acc-choix-depart"), d = document.createElement("div"), b = document.createElement("button"); d.className = "acc-fin214"; b.type = "button"; b.id = "acc-reprend"; b.textContent = "Reprendre la construction : étape " + p.n + " sur 18"; d.appendChild(b); c.parentNode.insertBefore(d, c.nextSibling);
+    var c = document.getElementById("acc-choix-depart"), d = document.createElement("div"), b = document.createElement("button"); d.className = "acc-fin214 acc-haut"; b.type = "button"; b.id = "acc-reprend"; b.textContent = "Reprendre la construction : étape " + p.n + " sur 18"; d.appendChild(b); c.parentNode.insertBefore(d, c);   // au-dessus des cartes : dessous, il sortait de l'ecran du telephone
     b.addEventListener("click", function () { A.vers = p.n; ecran = p.ecran; if (window.__ouvertureV19) window.__ouvertureV19.vu = true; /* carton d'ouverture : deja lu */ A.choisit("construire"); });
     var m = setInterval(function () { if (A.entrees) { clearInterval(m); d.remove(); } }, 300); })(); } catch (e) { K.erreur = String(e); }
   K.garde = function () { if (!T0 || K.fini) return; try { var e = etat(), s = JSON.stringify(e); if (s === dernier) return; stock().setItem(K.CLE + T0, JSON.stringify({ q: Date.now(), e: e })); dernier = s; } catch (x) { K.erreur = String(x && x.message || x); } };
@@ -30742,6 +30751,12 @@ REAL.zone("perf", function (Z) {
   @media (max-width: 699px) { body:has(#btn-ranger229:not([hidden])) #inter-aide { left: 12px !important; transform: none !important; max-width: calc(100vw - 154px) !important; } }
   /* panneau « Angle de forage » ouvert et fiche de l'etape rouverte (ecran couche) : la fiche se range a droite du panneau au lieu de passer dessous */
   @media (min-width: 960px) { body:has(#angle147:not([style*="display: none"])):has(#fiche:not([hidden])) #bas { left: 398px; } }
+  /* ronde 4 (VI-E08) : petit telephone couche (640 × 360) : la mise en page couchee commence a 641 px. Le reglage se posait sur le titre et la premiere consigne : reglage a gauche, fiche a droite */
+  @media (max-height: 500px) and (min-width: 561px) and (max-width: 640px) {
+    #angle147 { width: calc(50vw - 24px) !important; }
+    body:has(#angle147:not([style*="display: none"])) #bas { left: calc(50vw - 4px); right: max(12px, env(safe-area-inset-right, 0px)); width: auto; }
+    body:has(#angle147:not([style*="display: none"])) #bas .fiche { width: 100% !important; }
+  }
   /* telephone couche, construction : la fiche montait sur les boutons ronds du haut (Menu ☰ sous son ×). Fiche plus serree et posee plus bas ; la hauteur du
      texte se calcule sous les boutons (place(), inter_zz_texte.js), qui garde trois lignes au moins */
   @media (max-height: 500px) and (min-width: 641px) and (pointer: coarse) {

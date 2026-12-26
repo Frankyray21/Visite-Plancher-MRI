@@ -37,6 +37,8 @@ const ECART_MAX = { accueil: 0.01, jeu: 0.025 }; // part des pixels qui peuvent 
 const BUDGET_MARGE = 0.25;     // +25 % d'appels de dessin ou de triangles par rapport à la référence = alerte
 
 const ATTENTE_LENTE = 120000;  // ms : sans carte graphique, une image peut prendre 5 à 10 s sur l'écran ordi ; 30 s ne laissaient passer que 3 à 6 images
+const ATTENTE_PIECES = 300000; // ms : pièces et détails posés un par un ; la limite ne sert que si l'état attendu n'arrive jamais
+// Règle de l'essai : on attend un état de la page (une plaque, un message, un nombre de tours de sa boucle), jamais une durée choisie sur une machine rapide.
 
 const POSE = { x: 17.6, z: 0.25, lacet: Math.PI / 2, tangage: -0.05, haut: false }; // DEPART de la page
 
@@ -139,7 +141,12 @@ async function verifieInterface(p, profil, vue) {
 async function fermePlaque(p) {
   await p.evaluate(() => { const hl = document.getElementById('pwa-hl'), x = hl && hl.querySelector('[data-a="ferme"]');
     if (hl && !hl.hidden && /hors ligne impossible/i.test(hl.textContent) && x) x.click(); });
-  await p.waitForTimeout(800);
+  await p.waitForFunction(() => { const hl = document.getElementById('pwa-hl'); return !hl || hl.hidden || !/hors ligne impossible/i.test(hl.textContent); }, null, { timeout: ATTENTE_LENTE, polling: 200 }).catch(() => {});
+}
+// n tours de la boucle de la page (elle tourne même quand le dessin est en pause)
+async function tours(p, n) {
+  const k = await p.evaluate(() => (window.__essai ? window.__essai.tours : 0));
+  await p.waitForFunction((v) => !window.__essai || window.__essai.tours >= v, k + n, { timeout: ATTENTE_LENTE, polling: 200 }).catch(() => {});
 }
 
 async function capture(p, outil, profil, vue, rapport, canevasSeul) {
@@ -188,13 +195,15 @@ async function outilsPage(p) {
 async function joueFormulaires(p, profil, rapport) {
   const t0 = Date.now(), juge = (bon, quoi, detail) => (bon ? ok(quoi) : echec(profil, quoi + (detail ? ' : ' + detail : '')));
   await p.waitForFunction(() => { const S = window.__inspection252, F = window.__ficheInspection, C = window.__carteTravail, E = window.__inter71 && window.__inter71.etat;
-    return !!(S && S.pose && F && F.pose && C && C.pose && E.groupe === 'pret' && E.inspectionSSE === 'pret'); }, null, { timeout: 60000, polling: 500 });
+    return !!(S && S.pose && F && F.pose && C && C.pose && E.groupe === 'pret' && E.inspectionSSE === 'pret'); }, null, { timeout: ATTENTE_PIECES, polling: 500 });
   // toutes les pièces en place (elles arrivent une à une après l'entrée) : sans elles, le jeu se joue avec moins d'endroits
-  await p.waitForFunction(() => window.__inspection252.ERREURS.filter((e) => !e.horsTirage).every((e) => e.cache.some((n) => window.__essai.scene.getObjectByName(n))), null, { timeout: 60000, polling: 500 }).catch(() => {});
+  await p.waitForFunction(() => window.__inspection252.ERREURS.filter((e) => !e.horsTirage).every((e) => e.cache.some((n) => window.__essai.scene.getObjectByName(n))), null, { timeout: ATTENTE_PIECES, polling: 500 })
+    .catch(() => alerte(profil, 'jeu : des pièces à inspecter ne sont jamais arrivées dans la scène'));
   await outilsPage(p);
 
   // a) fiche d'inspection : le groupe refuse de partir sans la carte signée, puis sans les vérifications avant démarrage ; signature à la fin
   const f = await p.evaluate(() => { const O = window.__essaiOutils, I = window.__inter71, F = window.__ficheInspection, B = '#fiche199', R = {};
+    O.dits = []; new MutationObserver(() => { const t = O.texte('#inter-aide'); if (t !== O.dits[O.dits.length - 1]) O.dits.push(t); }).observe(document.body, { childList: true, characterData: true, subtree: true });
     const signe = (sid) => document.querySelectorAll(B + ' .f-t[data-k=' + sid + ']').length, coche = (sid, n) => O.clic(B, '.f-t[data-k=' + sid + '][data-n="' + n + '"]');
     const valeur = (sid, n) => document.querySelector(B + ' .f-t[data-k=' + sid + '][data-n="' + n + '"]').getAttribute('data-v');
     R.sansCarte = O.vert(); I.carteRemplir.essai(null, true); R.carte = I.carteRemplir.remplie; R.sansFiche = O.vert();
@@ -203,7 +212,8 @@ async function joueFormulaires(p, profil, rapport) {
     const rouge = F.SECTIONS[0].L.find((x) => x.r).n; coche('av', rouge); R.x = valeur('av', rouge); R.rouge = O.vert(); coche('av', rouge); coche('av', rouge); R.remis = valeur('av', rouge);
     O.clic(B, '[data-a=signe]'); R.tropTot = !!F.signee; O.clic(B, '.f-tard'); R.demarre = O.vert();
     F.ouvre(); for (let n = 1, m = signe('ap'); n <= m; n++) coche('ap', n); return R; });
-  await p.waitForTimeout(1000);   // le message de la carte signée (0,9 s après) passe avant celui de la fiche
+  // le message de la carte signée (0,9 s après) passe avant celui de la fiche
+  await p.waitForFunction(() => window.__essaiOutils.dits.some((t) => /^Carte de travail signée à/.test(t)), null, { timeout: ATTENTE_LENTE, polling: 200 }).catch(() => alerte(profil, 'carte de travail : son message de signature n\'a pas paru'));
   Object.assign(f, await p.evaluate(() => { const O = window.__essaiOutils, B = '#fiche199', a = O.atteint(B, '[data-a=signe]'); O.clic(B, '[data-a=signe]'); return { atteint: a, signee: !!window.__ficheInspection.signee }; }));
   juge(!f.sansCarte && f.carte && !f.sansFiche && !f.rouge && f.demarre, 'groupe : refusé sans carte signée, sans vérifications et avec un item rouge à X, puis démarré', JSON.stringify(f));
   juge(f.apArret === '' && f.x === 'x' && f.remis === 'c' && !f.tropTot && f.signee && !f.atteint, "fiche d'inspection : remplie et signée avec ses boutons", JSON.stringify(f));
@@ -269,14 +279,15 @@ async function joueFormulaires(p, profil, rapport) {
   console.log(`    (formulaires et jeu : ${rapport.secondesFormulaires} s)`);
 }
 
-// Détails de réalisme (v261) : posés un par un après le chargement. En place quand la file ne bouge plus pendant 8 s ; seuls les travaux de la
-// DR1500-U peuvent rester en attente (l'essai choisit la STM-1500).
+// Détails de réalisme (v261) : posés un par un, un travail toutes les 3 images, après le chargement. En place quand la file ne bouge plus pendant 8 s
+// ET 200 tours de boucle (sur une machine lente, 8 s ne font que quelques images) ; seuls les travaux de la DR1500-U peuvent rester en attente
+// (l'essai choisit la STM-1500).
 async function detailsPoses(p, profil, rapport) {
-  const d = await p.evaluate(async () => { const R = window.__real; if (!R) return null;
+  const d = await p.evaluate(async (max) => { const R = window.__real; if (!R) return null; const tour = () => (window.__essai ? window.__essai.tours : Infinity);
     const file = () => { const B = R.bilan(); return Object.keys(B).filter((k) => B[k] && B[k].attente).map((k) => k + ' ' + B[k].attente).join(', '); };
-    const t0 = performance.now(); let reste = file(), t = t0;
-    while (performance.now() - t < 8000 && performance.now() - t0 < 150000) { await new Promise((q) => setTimeout(q, 500)); const v = file(); if (v !== reste) { reste = v; t = performance.now(); } }
-    return { zones: R.ordre.length, reste, erreurs: R.erreurs.concat(window.__perf ? window.__perf.erreurs : []), secondes: Math.round((performance.now() - t0) / 1000) }; });
+    const t0 = performance.now(); let reste = file(), t = t0, n = tour();
+    while ((performance.now() - t < 8000 || tour() - n < 200) && performance.now() - t0 < max) { await new Promise((q) => setTimeout(q, 500)); const v = file(); if (v !== reste) { reste = v; t = performance.now(); n = tour(); } }
+    return { zones: R.ordre.length, reste, erreurs: R.erreurs.concat(window.__perf ? window.__perf.erreurs : []), secondes: Math.round((performance.now() - t0) / 1000) }; }, ATTENTE_PIECES);
   rapport.details = d;
   if (!d) { alerte(profil, 'détails de réalisme introuvables (window.__real)'); return; }
   if (d.erreurs.length) echec(profil, 'détails de réalisme : ' + d.erreurs.slice(0, 5).join(' ; '));
@@ -302,7 +313,8 @@ async function essaie(nomProfil) {
     // 1. Accueil
     await p.goto('http://visite.test/index.html', { timeout: 180000 });
     await p.waitForSelector('#acc-pret', { state: 'visible', timeout: 120000 });
-    await p.waitForTimeout(3000);
+    // la plaque « Hors ligne impossible ici » paraît 2,5 s après le départ des scripts : sur une machine lente, elle arrivait après l'attente de 3 s, sur la capture
+    await p.waitForFunction(() => { const hl = document.getElementById('pwa-hl'); return hl && !hl.hidden && [...document.querySelectorAll('#accueil img')].every((i) => i.complete || !i.checkVisibility()); }, null, { timeout: ATTENTE_LENTE, polling: 200 }).catch(() => {});
     await fermePlaque(p);
     await verifieInterface(p, nomProfil, 'accueil');
     await capture(p, outil, nomProfil, 'accueil', rapport, false);
@@ -322,7 +334,7 @@ async function essaie(nomProfil) {
     ok(`jeu chargé en ${rapport.secondesAvantJeu} s (prise en main affichée)`);
     await p.evaluate(() => document.getElementById('pm-passer').click());
     // La liste des tâches s'ouvre à l'entrée dans la place prête : elle nomme les tâches, et « Explorer librement » la ferme
-    await p.waitForSelector('#bilan214 .bl-taches', { state: 'visible', timeout: 60000 }).then(async () => {
+    await p.waitForSelector('#bilan214 .bl-taches', { state: 'visible', timeout: ATTENTE_LENTE }).then(async () => {
       const L = await p.evaluate(() => [...document.querySelectorAll('#bilan214 .bl-va')].map((b) => b.getAttribute('data-va')).join(' '));
       if (L === 'carte fiche ronde graisse jeu etapes') ok('liste des tâches à l\u2019entrée : ' + L); else echec(nomProfil, 'liste des tâches à l\u2019entrée incomplète : ' + L);
       await p.evaluate(() => document.querySelector('#bilan214 .bl-cont').click()); }, () => echec(nomProfil, 'la liste des tâches ne s\u2019ouvre pas à l\u2019entrée dans la place prête'));
@@ -333,7 +345,7 @@ async function essaie(nomProfil) {
     // se resserre image par image, de 72° vers 68°). Posée = 3 relevés de suite sans changement ; la respiration du visiteur la bouge de 5 mm.
     for (let i = 0; i < 3; i++) {
       await p.evaluate((d) => { const E = window.__essai; if (!E) return; E.libre(); Object.assign(E.etat, d); }, POSE);
-      await p.waitForTimeout(1000);
+      await tours(p, 30);
     }
     const cam = () => p.evaluate(() => { const E = window.__essai; const c = E && E.scene.children.find((o) => o.isCamera); if (!c) return null;
       return { tours: E.tours, v: [c.position.x, c.position.y, c.position.z, c.fov / 10, c.rotation.x, c.rotation.y, c.rotation.z] }; });
