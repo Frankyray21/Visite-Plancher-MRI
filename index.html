@@ -30961,7 +30961,7 @@ REAL.zone("perf", function (Z) {
     body:has(#jeu253:not([hidden])) #bas { visibility: hidden !important; }
     body:has(#jeu253:not([hidden], .fin)) :is(#btn-ranger229, #btn-arroser, #btn-jet254) { right: auto; left: max(16px, env(safe-area-inset-left, 0px)); }
     body:has(#jeu253:not([hidden], .fin)) #btn-jet254 { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 88px); }
-    body:has(#jeu253:not([hidden], .fin)) #vol201-haut { right: auto; left: max(16px, env(safe-area-inset-left, 0px)); }   /* vue a vol d'oiseau pendant la partie : la hauteur et l'aide restent a gauche du panneau */
+    body:has(#jeu253:not([hidden], .fin)) #vol201-haut { right: auto; left: max(16px, env(safe-area-inset-left, 0px)); top: calc(50% + 8px); }   /* vue a vol d'oiseau pendant la partie : la hauteur et l'aide restent a gauche du panneau */
     body:has(#jeu253:not([hidden], .fin)) #vol201-aide { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 88px); bottom: max(12px, env(safe-area-inset-bottom, 0px)); transform: none; max-width: calc(100vw - 96px - clamp(250px, 40vw, 360px) - max(12px, env(safe-area-inset-right, 0px)) - max(16px, env(safe-area-inset-left, 0px))); }
   }
   /* ronde 4 (VI-E03) : coffre laisse ouvert, sa liste a quai : les messages du jeu passaient derriere elle (refus du bouton vert, depart de la ronde). placeQuai() dit ou se mettre.
