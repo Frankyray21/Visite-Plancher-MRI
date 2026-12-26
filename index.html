@@ -18690,7 +18690,7 @@
       MAIN: [0.22, -0.27, -0.50], MAIN_DEBOUT: 0.08, BOITE: 0.045, RAYON_ECRAN: [30, 44], DECAL_ECRAN: 18,   /* v243 : l'epingle flotte 11 px plus haut (le graisseur allume reste visible sous sa pointe) ; le disque de clic couvre l'epingle ET le graisseur */   /* v233 : zone de clic de l'icone a l'ecran (px, souris / doigt), centre 12 px au-dessus du graisseur (epingle) */   // ecran debout (telephone) : le pistolet plus au centre, sinon hors champ
       // v189b, precise en v257 (utilisateur : pas de cadenassage ; la porte de la cage ouverte coupe la rotation seulement, comme l'item « Interlock-porte (coupure de la rotation) » du formulaire SSE)
       // ronde 5 (VI-A17) : la porte ouverte ne suffit pas. Le graissage est une vérification AVANT DÉMARRAGE (fiche MA4657056, item 16) : groupe arrêté d'abord, comme la ronde
-      MSG: "Graisseurs marqués en ambre. Pour graisser : groupe arrêté (avant démarrage), porte de cage ouverte. Essuie le graisseur et le coupleur avant de brancher. Doigts loin du coupleur et du boyau : risque d'injection sous la peau. Si ça arrive : soins médicaux tout de suite, même sans douleur.",   /* v217 : essuyage et soins, Machinery Lubrication (Alemite) et alerte 469 du Queensland, 30 janv. 2026 */
+      MSG: "Graisseurs marqués en ambre. D'abord : groupe arrêté (avant démarrage), porte de cage ouverte. Essuie le graisseur et le coupleur avant de brancher. Doigts loin du coupleur et du boyau : risque d'injection sous la peau. Si ça arrive : soins médicaux tout de suite, même sans douleur.",   /* v217 : essuyage et soins, Machinery Lubrication (Alemite) et alerte 469 du Queensland, 30 janv. 2026 */
       MSG_MARCHE: "Groupe en marche : arrête-le avant de graisser (bouton rouge). Ouvrir la porte de la cage ne suffit pas.",
       MSG_DEPART: "Le groupe a démarré : pistolet débranché. Arrête le groupe avant de graisser (bouton rouge).",
       // [id, nom court, os, [positions dans le repere de la foreuse P010], consigne (coups, trop peu, trop), source]
@@ -18802,7 +18802,7 @@
     var fixeFait = false;
     function essaieFixe() { if (fixeFait) return; var I = window.__inter71, A = I && I.angleStm;
       if (typeof FOREUSE === "undefined" || !FOREUSE.type) { setTimeout(essaieFixe, 1000); return; } if (FOREUSE.type !== "stm") { K.bilan.fixe = "foreuse " + FOREUSE.type + " : pas de points";
-        K.MSG = "Dans le jeu, la DR1500-U n'a pas de graisseurs marqués : il n'y a rien à brancher ici. Sur la vraie machine, graisse tous les points de graissage (fiche d'inspection, item 16) : groupe arrêté (avant démarrage), porte de cage ouverte. Appuie sur RANGER pour reposer le pistolet."; return; }
+        K.MSG = "Dans le jeu, la DR1500-U n'a pas de graisseurs marqués. Sur la vraie machine : groupe arrêté (avant démarrage), porte de cage ouverte, puis graisse tous les points (fiche d'inspection, item 16). Appuie sur RANGER pour reposer le pistolet."; return; }
       if (!foreuse || !A || !A.matOs || !I.zone) { setTimeout(essaieFixe, 1000); return; } fixeFait = true;
       try { foreuse.updateMatrixWorld(true); var inv = new M4().copy(foreuse.matrixWorld).invert();
         K.POINTS.forEach(function (d) { pose(foreuse, new M4().copy(inv).multiply(A.matOs(-30, d[2])), d, "fixe"); }); K.bilan.fixe = zones.length; } catch (e) { erreur("fixe", e); } }
