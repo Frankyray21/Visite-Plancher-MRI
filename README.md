@@ -331,6 +331,15 @@ graine fixe). Il note aussi le budget de rendu (appels de dessin, triangles, tex
 Captures, différences en rouge et `rapport.json` dans `tests/resultats/` (non versionné). Idées reprises de
 [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) (MIT).
 
+Images de la première page (place prête, construction, les deux foreuses), refaites depuis la scène du moment, dans `index.html`. À relancer quand la
+scène ou les matières des machines changent, l'une après l'autre (vrai rendu, environ 3 min et 3 Go de mémoire chacune), puis regarder les quatre
+images dans `tests/resultats/` et lancer `essai-visite.cjs --maj-references` (la première page fait partie des images de référence) :
+
+```sh
+node tests/images-accueil.cjs stm    # place prête, construction et STM-1500
+node tests/images-accueil.cjs dr     # DR1500-U
+```
+
 Sans navigateur, en quelques secondes : `node --test tests/sw-meme-version.test.cjs tests/hors-ligne.test.cjs
 tests/papiers.test.cjs tests/pratique.test.cjs tests/garde-partie.test.cjs` (cache, fichiers servis, fiche et ronde des deux foreuses, questions
 « prochaine action », partie gardée au rechargement et dans l'app Android) et `node tests/empreintes.mjs`.
