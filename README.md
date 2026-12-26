@@ -274,7 +274,7 @@ Ajouts de la ronde 4, écran et reprise (même jour) :
 - `inter_angle_stm_v147.js` (`suitLEcran`), `inter_plans_etapes_v156.js` (`poseCle`) et dernier `<style>` : au petit téléphone couché (640 × 360,
   667 × 375), le réglage de l'angle à gauche et la fiche à droite ; le panneau se replace dès qu'on tourne l'écran ;
 - première page (balises, `patch_accueil_v123.js`, `inter_video_v206.js`, `inter_pointage_v216.js`, `inter_garde_partie.js`, module hors ligne) : vidéo,
-  construire, place prête, dans cet ordre et numérotées ; « Reprendre la construction » au-dessus des cartes ; plaques hors ligne sous la rangée de la vidéo ;
+  construire, place prête, dans cet ordre et numérotées ; les deux cartes côte à côte au téléphone couché, dès 561 px ; « Reprendre la construction » au-dessus des cartes ; plaques hors ligne sous la rangée de la vidéo ;
 - zone `objets_photo` : les clés du râtelier attendent leur image de rugosité ; `inter_pointage_v216.js` : « Étapes vues » relevé toutes les 0,3 s, plus aux 30 images ;
 - `sw.js` (`ANCIENS`, `menage`) et module hors ligne (`PWA.depassee`) : un onglet resté ouvert pendant une mise à jour garde ses fichiers ;
 - `tests/essai-visite.cjs` : attend des états de la page (plaque, message, tours de boucle), plus des durées.
