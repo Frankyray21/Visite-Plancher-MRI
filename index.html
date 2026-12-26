@@ -30622,7 +30622,7 @@ REAL.zone("perf", function (Z) {
     var nR = b.reste.length, sous = b.vide ? "Aucune tâche évaluée" : (!b.erreurs ? (b.infos.length ? "Des erreurs à revoir" : nR ? "Aucune erreur" : "Partie sans erreur") : b.erreurs + (b.erreurs > 1 ? " erreurs" : " erreur") + (b.dangers ? " · " + b.dangers + " danger" + (b.dangers > 1 ? "s" : "") : "")) + (nR ? " · " + nR + (nR > 1 ? " tâches à faire" : " tâche à faire") : "");
     h += '<div class="bl-boite"><div class="bl-tete"><div class="bl-score ' + cls + '"><b>' + (b.vide ? "—" : b.points) + '</b><small>/ 100</small></div>' +
       '<div><div class="bl-kick">Fin de partie</div><h2 id="bl-h214">Bilan sécurité</h2><div class="bl-sous">' + sous + '</div></div></div><div class="bl-corps">';
-    if (b.vide) h += '<div class="bl-rien">Remplis la carte de travail, fais l\'inspection, démarre le groupe ou graisse la foreuse. Chaque geste compte au bilan.</div>';
+    if (b.vide) h += '<div class="bl-rien">Commence par le haut de la liste «\u00a0Reste à faire\u00a0». Chaque geste compte au bilan.</div>';   // ronde 5 : la phrase mettait « démarre le groupe » avant « graisse la foreuse », l'ordre défendu (graissage : groupe arrêté)
     if (!b.vide || b.infos.length || b.bien.length) {
       h += '<h3>À corriger</h3>';
       if (!b.groupes.length && !b.infos.length) h += '<div class="bl-rien">' + (nR ? "Aucune erreur jusqu'ici." : "Aucune erreur. Beau travail sécuritaire.") + '</div>';

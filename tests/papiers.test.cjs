@@ -266,6 +266,10 @@ test('étapes du plancher : 18 partout ; « Avant de commencer » (étape 0) ne 
   assert.deepEqual([ligne(0, ...toutes), ligne(...toutes)], ['faite', 'faite'], 'toutes les étapes vues, mais la tâche reste à faire'); assert.equal(P.bilan().reste.length, 0);
   assert.ok(HTML.includes(`Les ${N} étapes, de la galerie vide`), 'première page'); assert.ok(HTML.includes(`id="etape-num">Étape 0 sur ${N}<`), 'fiche'); assert.doesNotMatch(HTML, /sur 19\b|19 étapes/); });
 
+test('bilan sans rien de fait : renvoie au haut de la liste, sans dire de démarrer le groupe avant de graisser', () => {
+  const zone = { marque: 'graissage A fixe', o: { userData: {} } }, P = pointage({ ACTIF: true, zones: [zone], carteRemplir: { ACTIF: true, remplie: false }, ficheInspection: { ACTIF: true, signee: false }, ronde: { ACTIF: true, ARRETS: [{ id: 'a' }], fait: () => false } }, null);
+  P.ouvre(); const h = P.fenetre().innerHTML.replace(/\u00a0/g, ' '), i = h.indexOf('Commence par le haut de la liste « Reste à faire »'); assert.ok(i > 0 && h.indexOf('<h3>Reste à faire</h3>') > i); assert.doesNotMatch(h, /démarre le groupe/); assert.deepEqual([...h.matchAll(/data-va="(\w+)"/g)].map((m) => m[1]), ['ronde', 'graisse', 'fiche', 'carte', 'etapes']); });
+
 test('bilan : un graissage oublié n’enlève des points qu’une fois', () => {
   const ARRETS = [{ id: 'a' }, { id: 'b' }, { id: 'gr', auto: true }], zone = { marque: 'graissage A fixe', o: { userData: {} } }, ronde = { ACTIF: true, actif: true, ARRETS, compte: () => 2, fait: (id) => id !== 'gr' };
   const P = pointage({ ACTIF: true, zones: [zone], ronde }, null), cles = () => P.bilan().reste.map((r) => r[0]); assert.deepEqual(cles(), ['graisse', 'etapes']); assert.ok(P.bilan().bien.includes("Ronde d'entretien : 2 arrêts sur 2 vus"));
