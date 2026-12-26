@@ -336,7 +336,7 @@ async function essaie(nomProfil) {
     // La liste des tâches s'ouvre à l'entrée dans la place prête : elle nomme les tâches, et « Explorer librement » la ferme
     await p.waitForSelector('#bilan214 .bl-taches', { state: 'visible', timeout: ATTENTE_LENTE }).then(async () => {
       const L = await p.evaluate(() => [...document.querySelectorAll('#bilan214 .bl-va')].map((b) => b.getAttribute('data-va')).join(' '));
-      if (L === 'carte fiche ronde graisse jeu etapes') ok('liste des tâches à l\u2019entrée : ' + L); else echec(nomProfil, 'liste des tâches à l\u2019entrée incomplète : ' + L);
+      if (L === 'ronde graisse fiche carte jeu etapes') ok('liste des tâches à l\u2019entrée : ' + L); else echec(nomProfil, 'liste des tâches à l\u2019entrée incomplète : ' + L);
       await p.evaluate(() => document.querySelector('#bilan214 .bl-cont').click()); }, () => echec(nomProfil, 'la liste des tâches ne s\u2019ouvre pas à l\u2019entrée dans la place prête'));
     await detailsPoses(p, nomProfil, rapport);
     await fermePlaque(p);
