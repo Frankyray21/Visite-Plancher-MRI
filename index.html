@@ -30082,8 +30082,9 @@ REAL.zone("perf", function (Z) {
 (function () {
   var PM = { ACTIF: true, CLE: "visite-prise-en-main", DELAI_MS: 1200, ouvert: false, i: 0, montres: 0, passes: 0, finis: 0, erreur: null };
   window.__priseEnMain = PM; if (!PM.ACTIF) return;
-  function lit() { try { return localStorage.getItem(PM.CLE) === "1"; } catch (e) { return false; } }
-  function ecrit(v) { try { if (v) localStorage.setItem(PM.CLE, "1"); else localStorage.removeItem(PM.CLE); } catch (e) {} }
+  var vue = false;   // ronde 4 : navigateur qui ne garde rien (temoins bloques) : la fenetre revenait sans fin, 1,2 s apres « Passer »
+  function lit() { try { return vue || localStorage.getItem(PM.CLE) === "1"; } catch (e) { return false; } }
+  function ecrit(v) { vue = !!v; try { if (v) localStorage.setItem(PM.CLE, "1"); else localStorage.removeItem(PM.CLE); } catch (e) {} }
   var souris = !!(window.matchMedia && window.matchMedia("(pointer: fine)").matches); PM.souris = souris;
   function acc() { return window.__accueil || null; }
 
@@ -30205,7 +30206,7 @@ REAL.zone("perf", function (Z) {
   function ferme() { if (!PM.ouvert) return; PM.ouvert = false; ecrit(true); document.body.classList.remove("pm-boutons"); el.classList.add("pm-sort");
     setTimeout(function () { if (!PM.ouvert) el.hidden = true; }, 200);
     try { var c = document.getElementById("scene"); (c || focusAvant).focus({ preventScroll: true }); } catch (e) {} }
-  PM.ouvre = ouvre; PM.ferme = ferme; PM.va = function (i) { if (PM.ouvert) va(i); }; PM.oublie = function () { ecrit(false); }; PM.vu = lit;
+  PM.ouvre = ouvre; PM.ferme = ferme; PM.va = function (i) { if (PM.ouvert) va(i); }; PM.oublie = function () { ecrit(false); }; PM.vu = lit; PM.saute = function () { ecrit(true); };
 
   // clavier : rien ne passe a la visite pendant la fenetre ; Entree ou fleche droite = suivant, fleche gauche = precedent, Echap = passer
   window.addEventListener("keydown", function (e) { if (!PM.ouvert) return; var k = e.key;
@@ -30784,7 +30785,7 @@ REAL.zone("perf", function (Z) {
     simple("affiche", function () { return I("affichePorte"); }), simple("tablette", function () { return I("tablette"); }),
     ["pratique", function () { return W("pratique").ouverte; }, function () { W("pratique").ferme(); }],
     ["bilan", function () { var P = W("pointage"); return P.ouvert || P.ACTIF && !P.tachesVues && dedans() && pret(); }, function () { var P = W("pointage"); if (P.ouvert) P.ferme(); else P.tachesVues = true; }],
-    ["pm", function () { var M = W("priseEnMain"); return M.ouvert || M.ACTIF && M.vu && !M.vu() && dedans(); }, function () { if (W("priseEnMain").ouvert) clic("#pm-passer"); }],
+    ["pm", function () { var M = W("priseEnMain"); return M.ouvert || M.ACTIF && M.vu && !M.vu() && dedans(); }, function () { var M = W("priseEnMain"); if (M.ouvert) clic("#pm-passer"); else M.saute(); }],   // Retour pendant l'attente (1,2 s) : comme « Passer », sinon elle s'ouvrait sans son entrée
     ["carton", function () { return W("ouvertureV19").ouvert; }, function () { W("ouvertureV19").ferme("retour"); }],
     ["menu", function () { var m = $("menu212"); return m && !m.hidden; }, function () { W("cam212").ferme(); }],
     ["accueil", function () { return A().ouvert && A().entrees > 0; }, function () { clic("#acc-retour"); }],

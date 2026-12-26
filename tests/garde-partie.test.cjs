@@ -67,7 +67,7 @@ function telephone(h = { L: [null], i: 0 }) {
   const window = { __inter71: T.I, __accueil: { ouvert: false, entrees: 1 }, addEventListener(t, f) { (ecoute[t] = ecoute[t] || []).push(f); },
     history: { get state() { return h.L[h.i]; }, pushState(s) { h.L.splice(h.i + 1, h.L.length, s); h.i++; }, go(n) { sauts.push(n); } } };
   const document = { hidden: false, body: { classList: { contains: () => false } }, getElementById: () => null, querySelector: (q) => T.elements[q] || null };
-  new Function('window', 'document', 'setTimeout', 'setInterval', RETOUR)(window, document, (f) => { suite.push(f); }, (f) => { tics.push(f); }); T.R = window.__retour;
+  new Function('window', 'document', 'setTimeout', 'setInterval', RETOUR)(window, document, (f) => { suite.push(f); }, (f) => { tics.push(f); }); T.R = window.__retour; T.window = window;
   const arrive = () => { while (sauts.length) { const n = sauts.shift(); if (h.i + n < 0) { T.quittee = true; continue; } h.i += n; ecoute.popstate.forEach((f) => f({})); } };
   T.touche = () => { T.R.touche({ isTrusted: true, type: 'click' }); suite.splice(0).forEach((f) => f()); }; T.retour = () => { sauts.push(-1); arrive(); }; T.passe = (s) => { for (let k = 0; k < s * 5; k++) { tics.forEach((f) => f()); arrive(); } };
   T.entrees = () => h.i; T.ouvre = (nom) => { T.I[nom].ouvert = true; T.touche(); }; return T; }
@@ -81,6 +81,12 @@ test('bouton Retour : une fenêtre fermée par son bouton ou par Échap retire s
   T = telephone({ L: [null, { visite: 1 }, { visite: 2 }], i: 2 }); T.passe(3); assert.deepEqual([T.entrees(), T.quittee], [0, false], 'rechargée avec deux fenêtres ouvertes');
   T = telephone(); T.I.carteRemplir.ouvert = true; T.passe(3); assert.equal(T.entrees(), 0, 'entrée ajoutée sans geste : le navigateur la sauterait, et un Retour ferait quitter');
   T.touche(); assert.equal(T.entrees(), 1); T.R.touche({ isTrusted: true, type: 'keydown', key: 'Escape' }); T.retour(); assert.equal(T.quittee, false); });
+
+test('bouton Retour avant que la prise en main s’ouvre : elle est passée, jamais ouverte sans son entrée', () => {
+  const T = telephone(), P = { ACTIF: true, ouvert: false, vue: false, vu() { return this.vue; }, saute() { this.vue = true; } }; T.window.__priseEnMain = P; T.touche(); assert.deepEqual([T.R.pile.join(), T.entrees()], ['pm', 1]); T.retour(); assert.deepEqual([P.vue, T.R.pile.length, T.entrees(), T.quittee], [true, 0, 0, false]);
+  // le vrai module : sans stockage (témoins bloqués), « Passer » compte pour toute la séance
+  const [, lit, ecrit] = /\n  var vue = false;[^\n]*\n(  function lit\(\)[^\n]*)\n(  function ecrit\(v\)[^\n]*)\n/.exec(HTML), non = { getItem() { throw new Error('bloqué'); }, setItem() { throw new Error('bloqué'); }, removeItem() { throw new Error('bloqué'); } };
+  const M = new Function('localStorage', 'PM', 'var vue = false;' + lit + ecrit + 'return { lit, ecrit };')(non, { CLE: 'x' }); assert.equal(M.lit(), false); M.ecrit(true); assert.equal(M.lit(), true, 'la fenêtre reviendrait sans fin'); M.ecrit(false); assert.equal(M.lit(), false); });
 
 test('bouton Retour pendant « Trouve les erreurs » : le premier demande, le deuxième quitte la partie', () => {
   const T = telephone(), b = { textContent: 'Quitter', click() { if (this.textContent === 'Quitter') this.textContent = 'Quitter la partie?'; else T.I.inspectionSSE.jeu.on = false; } }; T.elements['#jeu253 [data-j="quitte"]'] = b;
