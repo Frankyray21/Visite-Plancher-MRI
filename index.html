@@ -17170,7 +17170,6 @@
       signalees().forEach(function (x) { var p = K.plan[x.n] || {}; if (!x.abs && (!bon(p.type) || !bon(p.ctrl))) m.push({ id: "p" + x.n, mot: "planification #R " + x.n }); });
       if (!bon(K.nom)) m.push({ id: "sig", mot: "signature" + (K.nom.trim() ? " : écris ton nom" : "") }); return m; }
     K.manque = manque; K.bloque = function () { return !K.remplie; };
-    try { K.nom = localStorage.getItem("visite-carte-nom") || ""; } catch (e) {}   // nom du travailleur retenu sur cet appareil (commodite)
 
     // ---- habillage : la page du formulaire en fond, rien d'autre ; reponses a l'encre bleue
     var st = document.createElement("style"); st.textContent = [
@@ -17375,7 +17374,7 @@
       if (m.length) { var c = document.getElementById("c192-" + m[0].id); if (c) { try { c.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash");
           var L1 = [], i = c; if (enListe()) L1 = [].slice.call(c.querySelectorAll("input,select")); else while ((i = i.nextElementSibling) && !(i.classList && i.classList.contains("c-rang"))) L1.push(i);
           i = L1.filter(function (x) { return x.tagName === "SELECT" ? !x.value : x.tagName === "INPUT" && x.getAttribute("data-k") !== "t" && !bon(x.value); })[0]; if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
-      K.heure = hhmm(); K.remplie = true; K.bilan.signee = K.heure; try { localStorage.setItem("visite-carte-nom", K.nom.trim()); } catch (e) {}
+      K.heure = hhmm(); K.remplie = true; K.bilan.signee = K.heure;
       var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = K.heure; majPied();
       setTimeout(function () { ferme(); I.message("Carte de travail signée à " + K.heure + "." + suite(), 5000); }, 900); }
     // le clavier, la souris et le toucher restent dans la carte (le visiteur ne marche pas pendant qu'il ecrit)
@@ -17401,7 +17400,7 @@
       (K.plan[n] = K.plan[n] || {})[k] = li ? t.value : ""; if (K.remplie && manque().length) resigner();
       var P = el.querySelector('[data-r="plan"]'); if (P) { P.innerHTML = enListe() ? planListe() : planif(); var s = P.querySelector((li && autre(k, t.value) ? "input" : "select") + '[data-p="' + n + '"][data-k="' + k + '"]'); if (s) try { s.focus({ preventScroll: true }); } catch (x) {} } majPied(); });
     document.body.appendChild(el);
-    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); K.face = "int"; chargeImage(); dessine(); el.hidden = false; document.documentElement.classList.add("carte192"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1; if (K.guideur && K.guideur.ouverte) K.guideur.ouverte();   /* v220 */
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); K.face = "int"; chargeImage(); if (!K.nom && I.ficheInspection) K.nom = I.ficheInspection.nom || "";   /* ronde 5 (VI-F03) : le nom suit la partie (inter_garde_partie.js), plus l'appareil */ dessine(); el.hidden = false; document.documentElement.classList.add("carte192"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1; if (K.guideur && K.guideur.ouverte) K.guideur.ouverte();   /* v220 */
       try { var f = el.querySelector(".c-feuille"); f.scrollTop = 0; f.scrollLeft = 0; f.focus({ preventScroll: true }); } catch (e) {} }
     function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("carte192"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {} }
     K.ouvre = ouvre; K.ferme = ferme;
@@ -17494,7 +17493,6 @@
       (K.avise && rougesX().length ? ["av"] : ["av", "ap"]).forEach(function (sid) { restants(sid).forEach(function (x) { m.push({ id: sid + x.n, mot: parId[sid].titre.toLowerCase().replace("vérifications ", "") + " " + x.n }); }); });
       return m; }
     K.manque = manque;
-    try { K.nom = localStorage.getItem("visite-carte-nom") || ""; } catch (e) {}
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
     function jour() { var d = new Date(); return d.getDate() + " " + ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juill.", "août", "sept.", "oct.", "nov.", "déc."][d.getMonth()] + " " + d.getFullYear(); }
 
@@ -17592,7 +17590,7 @@
       b.classList.toggle("ok", !m.length); }
     function signe() { if (K.signee) { ferme(); return; } if (rougesX().length && !K.avise) { var rg = el.querySelector('[data-r="regle"]'); if (rg) { rg.scrollIntoView({ block: "center" }); rg.classList.remove("flash"); void rg.offsetWidth; rg.classList.add("flash"); } return; }
       var m = manque(); if (m.length) { var c = document.getElementById("f199-" + m[0].id); if (c) { try { c.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); var i = c.querySelector("input"); if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
-      K.heure = hhmm(); K.signee = true; K.bilan.signee = K.heure; try { localStorage.setItem("visite-carte-nom", K.nom.trim()); } catch (e) {} dessine();
+      K.heure = hhmm(); K.signee = true; K.bilan.signee = K.heure; dessine();
       setTimeout(function () { ferme(); I.message("Fiche d'inspection signée à " + K.heure + "." + (rougesX().length ? " Les travaux restent arrêtés jusqu'à la réparation." : ""), 4500); }, 700); }
     function annuleSignature() { if (K.signee) { K.signee = false; K.heure = ""; } }
     // case T : vide -> ✔ -> X -> vide
@@ -17616,7 +17614,7 @@
       coche(sid, n); });
     el.addEventListener("input", function (e) { var t = e.target, c = t && t.getAttribute && t.getAttribute("data-c"); if (!c) return; K[c] = t.value; if (c === "nom" || c === "foreuse") annuleSignature(); majPied(); });
     document.body.appendChild(el);
-    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); dessine(); el.hidden = false; document.documentElement.classList.add("fiche199"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1;
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); if (!K.nom && I.carteRemplir) K.nom = I.carteRemplir.nom || "";   /* ronde 5 (VI-F03) : le nom ecrit sur la carte de travail */ dessine(); el.hidden = false; document.documentElement.classList.add("fiche199"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1;
       try { var f = el.querySelector(".f-feuille"); f.scrollTop = 0; f.focus({ preventScroll: true }); } catch (e) {} }
     function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("fiche199"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {} }
     K.ouvre = ouvre; K.ferme = ferme;
@@ -18152,27 +18150,33 @@
     function vu(i) { if (JEU.on) { JEU.arrive(); return; } G.vus[i] = true; if (G.vus.some(function (v) { return !v; })) { I.message("Encore un endroit à voir.", 3000); return; }
       G.retour = G.actif; G.actif = null; I.message("Vu. Retourne au formulaire SSE (dessus du power pack) pour répondre.", 4500); boucle(); }
     G.arrete = function () { G.actif = null; G.retour = null; maj(); };
+    G.revient = function () { if (K.vue === "bilan") G.arrete(); else { G.retour = G.retour || G.actif; G.actif = null; } ouvre(); };   // ronde 5 (VI-B11), bouton Retour du téléphone : le formulaire, sur l'item qu'on allait voir (ou le bilan)
     var ge = document.createElement("div"); ge.id = "guide252"; ge.hidden = true;
     ge.innerHTML = '<div class="g-f"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4 40 38 22 30 4 38z" fill="#2f74d0" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg></div><div class="g-t"></div><button type="button" class="g-x">Arrêter le guidage</button>';
     document.body.appendChild(ge); var F = ge.querySelector(".g-f"), T = ge.querySelector(".g-t");
     ge.querySelector(".g-x").addEventListener("click", function (e) { e.stopPropagation(); G.arrete(); });
     ["pointerdown", "touchstart"].forEach(function (t) { ge.querySelector(".g-x").addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
-    var vP = new V3(), vC = new V3(), enCours = false;
+    var vP = new V3(), vC = new V3(), enCours = false, demi = 90;   // demi : demi-largeur de l'etiquette
     function but() { if (G.actif) { var best = null, bd = 1e9; G.pts.forEach(function (p, i) { if (G.vus[i] || !p) return; p.getWorldPosition(vC); var d = vC.distanceTo(cam.position); if (d < bd) { bd = d; best = p; } }); return best ? { o: best, mot: JEU.on ? "Inspection · étape " + (JEU.i + 1) : "Formulaire SSE" } : null; }
       if (G.retour) { var g = objet("Inspection_SSE_v252"); return g ? { o: g, mot: "Formulaire SSE" } : null; } return null; }
     function maj() { var B = (G.actif || G.retour) ? but() : null; if (!B || K.ouvert) { ge.hidden = true; return !!B; }
       ge.hidden = false; B.o.getWorldPosition(vP); var d = vP.distanceTo(cam.position); cam.updateMatrixWorld(); vC.copy(vP).project(cam);
-      var W = innerWidth, H = innerHeight, Hb = basUtile(H), x = (vC.x * 0.5 + 0.5) * W, y = (-vC.y * 0.5 + 0.5) * H, dedans = vC.z < 1 && x > 40 && x < W - 40 && y > 70 && y < Hb - 70;
-      var txt = esc(B.mot) + " · <em>" + (d < 10 ? d.toFixed(1) : Math.round(d)) + " m</em>"; if (T.innerHTML !== txt) T.innerHTML = txt;
-      if (dedans) { F.className = "g-f ici"; F.style.transform = "translate(" + x + "px," + y + "px) rotate(180deg)"; T.style.visibility = d > 3 ? "" : "hidden"; T.style.transform = "translate(" + x + "px," + (y - 78) + "px) translate(-50%,0)"; return true; }
+      var W = innerWidth, H = innerHeight, Hb = basUtile(H), Wb = bordUtile(W), x = (vC.x * 0.5 + 0.5) * W, y = (-vC.y * 0.5 + 0.5) * H, dedans = vC.z < 1 && x > 40 && x < Wb - 40 && y > 70 && y < Hb - 70;
+      var txt = esc(B.mot) + " · <em>" + (d < 10 ? d.toFixed(1) : Math.round(d)) + " m</em>"; if (T.innerHTML !== txt) { T.innerHTML = txt; demi = T.offsetWidth ? T.offsetWidth / 2 + 6 : 90; }
+      function entiere(v) { return Math.min(Wb - demi, Math.max(demi, v)); }   // jamais coupee par le bord de l'ecran ni par le panneau du jeu
+      if (dedans) { F.className = "g-f ici"; F.style.transform = "translate(" + x + "px," + y + "px) rotate(180deg)"; T.style.visibility = d > 3 ? "" : "hidden"; T.style.transform = "translate(" + entiere(x) + "px," + (Wb < W && y < 150 ? y + 30 : y - 78) + "px) translate(-50%,0)"; return true; }
       T.style.visibility = ""; vC.copy(vP); cam.worldToLocal(vC); var dx, dy;
       if (vC.z > -0.2) { dx = vC.x >= 0 ? 1 : -1; dy = Math.max(-0.3, Math.min(0.3, -vC.y / (Math.abs(vC.x) + Math.abs(vC.z) + 0.01))); } else { dx = vC.x / -vC.z; dy = -vC.y / -vC.z; }
-      var cx = W / 2, cy = Hb / 2, m = 46, s = Math.min((cx - m) / Math.max(Math.abs(dx * cx), 1e-6), (cy - m - 30) / Math.max(Math.abs(dy * cy), 1e-6));
+      var cx = Wb / 2, cy = Hb / 2, m = 46, s = Math.min((cx - m) / Math.max(Math.abs(dx * cx), 1e-6), (cy - m - 30) / Math.max(Math.abs(dy * cy), 1e-6));
       var ax = cx + dx * cx * s, ay = cy + dy * cy * s, ang = Math.atan2(dy * cy, dx * cx) * 180 / Math.PI + 90;
       F.className = "g-f"; F.style.transform = "translate(" + ax + "px," + ay + "px) rotate(" + ang + "deg)";
-      var tx = Math.min(W - 90, Math.max(90, ax)), ty = ay > cy ? ay - 62 : ay + 30; T.style.transform = "translate(" + tx + "px," + ty + "px) translate(-50%,0)"; return true; }
+      var tx = entiere(ax), ty = ay > cy ? ay - 62 : ay + 30; T.style.transform = "translate(" + tx + "px," + ty + "px) translate(-50%,0)"; return true; }
     // v253 : pendant le jeu, la fleche reste au-dessus du panneau du jeu (sinon, au telephone, elle passait dessous)
-    function basUtile(H) { return JEU.on && !je.hidden && JEU.haut > 150 ? Math.min(H, JEU.haut + 40) : H; }
+    // ronde 5 (VI-E10) : telephone couche, le panneau est range a droite (dernier <style>) : la fleche reste a sa gauche, au-dessus du message en bas
+    function jMesure() { var r = je.getBoundingClientRect(); JEU.haut = r.top; JEU.bord = JEU.on && r.left > innerWidth / 2 ? r.left : 0; }
+    function bordUtile(W) { return JEU.on && !je.hidden && JEU.bord || W; }
+    function basUtile(H) { if (!JEU.on || je.hidden) return H; if (!JEU.bord) return JEU.haut > 150 ? Math.min(H, JEU.haut + 40) : H;
+      var a = document.getElementById("inter-aide"), h = a && !a.hidden ? a.getBoundingClientRect().top : 0; return h > H / 2 ? h : H; }
     function boucle() { if (enCours) return; enCours = true; (function f() { var on = false; try { on = maj(); } catch (e) { K.erreurs.push(String(e && e.message || e)); } if (on || G.actif || G.retour) requestAnimationFrame(f); else { enCours = false; ge.hidden = true; } })(); }
 
     // ---- v253 : JEU « Inspection SSE : trouve les erreurs » (François, 15 dec., depuis la fiche ouverte sur son telephone : « Doit guider joueur a partir
@@ -18193,6 +18197,10 @@
     var je = document.createElement("div"); je.id = "jeu253"; je.hidden = true; je.setAttribute("role", "region"); je.setAttribute("aria-label", "Jeu : inspection SSE, trouve les erreurs");
     document.body.appendChild(je);
     ["pointerdown", "pointerup", "pointermove", "touchstart", "touchmove", "touchend", "wheel", "click", "dblclick", "contextmenu"].forEach(function (t) { je.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "click" && t !== "contextmenu" }); });
+    // ronde 5 (VI-E10) : range a droite, le panneau est la ou le doigt tourne la vue : glisser de cote dessus la tourne aussi (de haut en bas, il defile)
+    var glisse = null; je.addEventListener("pointerdown", function (e) { glisse = e.pointerType === "touch" && JEU.bord ? { id: e.pointerId, x: e.clientX, va: false } : null; });
+    je.addEventListener("pointermove", function (e) { if (!glisse || e.pointerId !== glisse.id) return; var dx = e.clientX - glisse.x; if (!glisse.va) { if (Math.abs(dx) < 8) return; glisse.va = true; libere(); } etat.lacet -= dx * 0.0052; glisse.x = e.clientX; });
+    ["pointerup", "pointercancel"].forEach(function (t) { je.addEventListener(t, function () { glisse = null; }); });
     var vJ = new V3();
     function jRestaure() { caches.forEach(function (o) { o.visible = true; }); caches = []; }
     function jTire(L, n) { L = L.slice(); var o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
@@ -18210,7 +18218,7 @@
     function jDessine() { var fa = document.activeElement, foc = ""; try { if (fa && je.contains(fa) && fa.matches(":focus-visible")) foc = fa.tagName === "SUMMARY" ? "summary" : '[data-j="' + fa.getAttribute("data-j") + '"]'; } catch (e) {}
       jRefait(); if (!foc || je.hidden) return; var s = [foc, ".j-suiv", ".j-rep button", "summary", ".j-x"], b = null; for (var i = 0; i < s.length && !b; i++) b = je.querySelector(s[i]); if (b) b.focus({ preventScroll: true }); }
     function jRefait() { var garde = JEU.on && JEU.infoI === JEU.i && !!je.querySelector("details[open]"); JEU.infoI = JEU.i;
-      if (JEU.fin) { je.className = "fin"; je.innerHTML = jFinHtml(); je.hidden = false; return; }
+      if (JEU.fin) { je.className = "fin"; je.innerHTML = jFinHtml(); je.hidden = false; je.scrollTop = 0; return; }
       if (!JEU.on) { je.hidden = true; je.className = ""; je.innerHTML = ""; return; }
       var E = JEU.etapes[JEU.i], x = parId[E.id], n = JEU.etapes.length, h = "";
       h += '<div class="j-haut"><span>Inspection SSE · ' + (JEU.i + 1) + " / " + n + "</span><b>" + JEU.points + ' pts</b><button type="button" class="j-x" data-j="quitte">Quitter</button></div>';
@@ -18224,7 +18232,8 @@
         if (pret) h += '<div class="j-rep"><button type="button" class="o" data-j="o">Conforme (Oui)</button><button type="button" class="n" data-j="n">Non conforme (Non)</button></div>'; }
       if (x.ref.length || x.r) h += "<details" + (garde ? " open" : "") + "><summary>Complément d’information</summary><ul>" + (x.r ? "<li>Item rouge : non conforme = arrêt des travaux immédiat (formulaire).</li>" : "") +
         x.ref.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></details>";
-      je.className = ""; je.innerHTML = h; je.hidden = false; JEU.haut = je.getBoundingClientRect().top; }
+      je.className = ""; je.innerHTML = h; je.hidden = false; jMesure();
+      if (JEU.dit && JEU.bord) je.scrollTop = je.querySelector(".j-ret").offsetTop - 8; else if (!garde) je.scrollTop = 0; }   // telephone couche, le panneau defile : l'explication en vue des la reponse, la question suivante par le haut
     function jFinHtml() { var R = JEU.dernier, h = '<div class="j-fin"><div class="j-haut"><span>Inspection SSE · résultat</span><button type="button" class="j-x" data-j="ferme">Fermer</button></div>';
       h += '<div class="j-et" aria-label="' + R.etoiles + ' étoiles sur 3">' + new Array(R.etoiles + 1).join("★") + "<s>" + new Array(4 - R.etoiles).join("★") + "</s></div>";
       h += "<h3>" + R.points + " points sur " + R.max + "</h3><p style=\"margin:0 0 4px\">" + R.trouvees + " erreur" + (R.trouvees > 1 ? "s" : "") + " trouvée" + (R.trouvees > 1 ? "s" : "") + " sur " + R.sur +
@@ -18236,7 +18245,7 @@
       h += "</ul><p style=\"margin:0 0 10px;font-size:12px;color:#b8c2cc\">Pointage du jeu (pas une norme). Conforme juste : +5. Erreur trouvée : +20, item rouge +10 de plus. Erreur manquée : −10, item rouge −20. Fausse alerte : −5.</p>";
       return h + "</div>"; }
     function jGain(p) { var s = document.createElement("span"); s.className = "j-gain " + (p > 0 ? "ok" : "ko"); s.textContent = jSigne(p); s.setAttribute("aria-hidden", "true"); je.appendChild(s); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 1400); }
-    function jTic() { if (!JEU.on) return; if (!je.hidden) JEU.haut = je.getBoundingClientRect().top; if (JEU.dit || JEU.ici) return; var E = JEU.etapes[JEU.i]; if (!E) return; JEU.d = jDistance();
+    function jTic() { if (!JEU.on) return; if (!je.hidden) jMesure(); if (JEU.dit || JEU.ici) return; var E = JEU.etapes[JEU.i]; if (!E) return; JEU.d = jDistance();
       if (JEU.d < JEU.PROCHE) { JEU.arrive(); return; }
       if (!JEU.attente && Date.now() - JEU.tEtape > JEU.ATTENTE * 1000) { JEU.attente = true; jDessine(); return; }
       var s = je.querySelector(".j-etat"), t = jEtat(); if (s && s.textContent !== t) s.textContent = t; }
@@ -18329,11 +18338,17 @@
   // ---- inter_clavier_formulaires_v255.js (version 255) : clavier dans les formulaires (carte, fiche, inspection SSE) et le bilan. Une case cochee ou la
   // touche Entree dans un champ faisait perdre le focus au formulaire : Echap ne le fermait plus et W A S D faisait marcher le visiteur derriere.
   // Tant qu'un formulaire est ouvert, une touche tapee hors de lui est arretee et lui rend le focus ; Echap le ferme.
+  // Ronde 5 (VI-D11) : « Tes tâches » et le bilan s'ouvrent sur leur bouton du bas, et le premier Tab sortait de la page : Tab en fait maintenant le tour.
+  // Question rouge de la ronde (elle prend le foyer en s'ouvrant) : Echap la ferme sans reponse, comme le bouton Retour (inter_retour.js : pile).
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
+    function echapRonde(e) { var R = I.ronde, P = window.__retour && window.__retour.pile || []; if (!R || !R.question || !R.question() || P.length && P[P.length - 1] !== "question") return; e.preventDefault(); e.stopImmediatePropagation(); R.passe(); }
+    function tour(e, el) { var L = [].filter.call(el.querySelectorAll('button,a[href],summary,input,select,textarea'), function (b) { return !b.disabled && b.getClientRects().length > 0; }), i = L.indexOf(e.target), n = L.length; if (!n) return;
+      e.preventDefault(); e.stopImmediatePropagation(); L[e.shiftKey ? (i > 0 ? i : n) - 1 : (i + 1) % n].focus(); }
     window.addEventListener("keydown", function (e) { var S = I.inspectionSSE, d = null;
       [[S, "insp252", ".s-feuille"], [I.carteRemplir, "carte192", ".c-feuille"], [I.ficheInspection, "fiche199", ".f-feuille"], [I.pointage, "bilan214", ".bl-cont"]].forEach(function (x) { if (x[0] && x[0].ouvert && x[0].ferme) d = x; });
-      if (!d) return; var el = document.getElementById(d[1]); if (!el || el.hidden || el.contains(e.target)) return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return; e.stopImmediatePropagation();
+      if (!d) { if (e.key === "Escape") echapRonde(e); return; } var el = document.getElementById(d[1]), combi = e.ctrlKey || e.metaKey || e.altKey; if (!el || el.hidden) return;
+      if (e.key === "Tab" && !combi && d[0] === I.pointage) { tour(e, el); return; } if (el.contains(e.target)) return;
+      if (combi) return; e.stopImmediatePropagation();
       if (e.key === "Escape") { e.preventDefault(); if (d[0] === S && S.vue) S.montre(null); else d[0].ferme(); return; }
       if (e.key !== "Tab") e.preventDefault(); var f = el.querySelector(d[2]); if (f) try { f.focus({ preventScroll: true }); } catch (x) {} }, true); })();
   // ---- inter_pieces_v185.js (version 185, 2026-11-26) : utilisateur, devant la liste des modeles du depot pieces-3d qui n'etaient pas encore dans la
@@ -19131,9 +19146,11 @@
         ["pointerdown", "pointerup", "touchstart", "touchend", "wheel", "click", "dblclick", "contextmenu"].forEach(function (t) { qz.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "click" && t !== "contextmenu" }); });
         qz.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-v]") : null; if (!t || !file.length || (e.isTrusted && performance.now() - tQ < 400)) return; var n = rougeVide(file[0]), v = t.getAttribute("data-v"); if (v === "s" || v === "p") { if (v === "s") F.appelle(); demande(); dessine(); return; }
           for (var g = 0; n && F.t["av" + n] !== v && g < 3; g++) F.coche("av", n); if (v === "x" && F.appelle && !F.avise) { appel(file[0]); return; } demande(); dessine(); }); }
-      qz.innerHTML = '<p class="q-n">' + esc(b.nom) + " · item rouge " + k + '</p><p class="q-t">' + esc(item(k).q) + "</p>" + (VOIR[k] ? '<p class="q-v">' + esc(VOIR[k][0]) + "</p>" : "") + (ici(k) ? '<p class="q-v">' + esc(ici(k)) + "</p>" : "") + '<div><button type="button" data-v="c">Conforme</button><button type="button" class="n" data-v="x">Non conforme</button></div>'; qz.hidden = false; tQ = performance.now(); }
+      qz.innerHTML = '<p class="q-n">' + esc(b.nom) + " · item rouge " + k + '</p><p class="q-t">' + esc(item(k).q) + "</p>" + (VOIR[k] ? '<p class="q-v">' + esc(VOIR[k][0]) + "</p>" : "") + (ici(k) ? '<p class="q-v">' + esc(ici(k)) + "</p>" : "") + '<div><button type="button" data-v="c">Conforme</button><button type="button" class="n" data-v="x">Non conforme</button></div>'; qz.hidden = false; tQ = performance.now(); foyer(); }
+    // ronde 5 (VI-D11), au clavier : le premier bouton a le foyer, sauf si autre chose est par-dessus (« Tes tâches », prise en main)
+    function foyer() { try { var b = qz.querySelector("button"), r = b.getBoundingClientRect(); if (b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) b.focus({ preventScroll: true }); } catch (e) {} }
     // (ronde 3, VI-C11) X rouge : le geste qui suit est l'appel au superviseur, ici ou plus tard au bas de la fiche
-    function appel(b) { qz.innerHTML = '<p class="q-n">' + esc(b.nom) + ' · item rouge non conforme</p><p class="q-t">Arrêt des travaux : appelle ton superviseur.</p><div><button type="button" data-v="s">Superviseur appelé</button><button type="button" class="p" data-v="p">Plus tard</button></div>'; tQ = performance.now(); dessine(); }
+    function appel(b) { qz.innerHTML = '<p class="q-n">' + esc(b.nom) + ' · item rouge non conforme</p><p class="q-t">Arrêt des travaux : appelle ton superviseur.</p><div><button type="button" data-v="s">Superviseur appelé</button><button type="button" class="p" data-v="p">Plus tard</button></div>'; tQ = performance.now(); foyer(); dessine(); }
     function fini(a) { var n = cocheFiche(a); if (a.items.some(function (k) { return item(k).r && F.t["av" + k] === "x"; })) return;   // le message d'arret des travaux reste
       I.message(a.nom + " vu : " + (a.items.length > 1 ? "items " : "item ") + a.items.join(", ") + (a.items.length > 1 ? (n ? " cochés ✔" : " déjà remplis") : (n ? " coché ✔" : " déjà rempli")) + " sur la fiche." + (finie() ? " " + finie() : ""), finie() ? 6500 : 4000); }
 
@@ -30787,7 +30804,9 @@ REAL.zone("perf", function (Z) {
 //    et la prise en main s'ouvrent toutes seules après une autre fenêtre : leur entrée est prise d'avance, à l'entrée dans la visite (attendues) ;
 //  - après un rechargement, history.state dit encore où l'on était : les entrées de ce qui était ouvert sont remontées ;
 //  - l'app des procédures (cadre de la tablette) a ses propres entrées : Retour recule d'abord dans l'app, puis ferme la tablette ;
-//  - jeu « Trouve les erreurs » : deux Retours, comme les deux touchers de « Quitter » (un geste échappé ne perd pas la partie).
+//  - jeu « Trouve les erreurs » : deux Retours, comme les deux touchers de « Quitter » (un geste échappé ne perd pas la partie) ;
+//  - ronde 5 (VI-B11) : un formulaire fermé pour aller voir (repère de la carte, « Voir dans la place de travail », situation fictive) reste ouvert dessous : Retour
+//    y ramène, réponses et exercice intacts. Situation fictive, si Retour suit Retour : formulaire, puis on demande, puis elle se termine ; jamais la page d'un coup.
 // App Android : MainActivity.java appelle goBack() tant qu'il reste une entrée, puis passe l'app à l'arrière-plan : même effet. Diagnostic : window.__retour
 // (pile = ce qui est ouvert, dans l'ordre). K.ACTIF = false : comme avant.
 (function () { "use strict";
@@ -30803,6 +30822,10 @@ REAL.zone("perf", function (Z) {
   function pret() { return document.body.classList.contains("acc-mode-pret"); }
   function simple(nom, m) { return [nom, function () { return m().ouvert; }, function () { m().ferme(); }]; }
   var QUITTER = '#jeu253 [data-j="quitte"]';   // premier toucher : le bouton demande « Quitter la partie? » pendant 3 s
+  function dit(t, ms) { window.__inter71.message(t, ms); }
+  function fleche(id) { var g = $(id); return !!g && !g.hidden; }   // guidage en cours : la flèche bleue, ou son repère à l'écran
+  function guideSse() { var J = I("inspectionSSE").jeu; return fleche("guide252") && !(J && J.on); }
+  var bascule = false, tSit = -1e9;   // situation fictive : passage formulaire <-> place de travail déjà fait par Retour depuis le dernier toucher ; heure de la demande
   function aDemander() { var J = I("inspectionSSE").jeu, b = J && J.on && document.querySelector(QUITTER); return !!b && b.textContent === "Quitter"; }
   // [nom, est ouverte ?, ferme, ouverte dans] ; ouvertes au même instant : dans cet ordre, la dernière se ferme d'abord
   var CHOSES = [
@@ -30815,12 +30838,18 @@ REAL.zone("perf", function (Z) {
     ["graisse", function () { return W("graissage").branche; }, function () { W("graissage").debrancher(); }],
     ["question", function () { var R = I("ronde"); return R.question && R.question(); }, function () { I("ronde").passe(); }],   // item rouge de la ronde : l'endroit reste à voir
     ["jeu", function () { var J = I("inspectionSSE").jeu; return J && (J.on || J.fin); }, function () { var J = I("inspectionSSE").jeu; if (J.fin) { J.ferme(); return; } if (!aDemander()) clic(QUITTER); if (J.on) J.quitte(); }],
-    ["quitter", function () { return aDemander(); }, function () { clic(QUITTER); window.__inter71.message("Pour quitter la partie : Retour encore une fois.", 3000); }, "jeu"],
+    ["quitter", function () { return aDemander(); }, function () { clic(QUITTER); dit("Pour quitter la partie : Retour encore une fois.", 3000); }, "jeu"],
     ["coffre", function () { var V = I("coffreVue"); return V.ecran || V.quai; }, function () { I("coffreVue").quitte(); }],
     ["examen", function () { var E = I("examen"); return E.actif && E.sens !== -1; }, function () { window.__inter71.finExamen(); }],
     ["piece", function () { var E = I("examen"); return E.actif && E.sens !== -1 && E.panneau; }, function () { window.__inter71.fermeFiche(); }, "examen"],
-    simple("carte", function () { return I("carteRemplir"); }), simple("fiche", function () { return I("ficheInspection"); }), simple("sse", function () { return I("inspectionSSE"); }),
-    ["volet", function () { var S = I("inspectionSSE"); return S.ouvert && S.vue; }, function () { clic("#insp252 .v-f"); }, "sse"],
+    ["carte", function () { return I("carteRemplir").ouvert || fleche("guide220"); }, function () { I("carteRemplir").ferme(); }],
+    ["carte-voir", function () { return !I("carteRemplir").ouvert && fleche("guide220"); }, function () { I("carteRemplir").ouvre(); }, "carte"],
+    simple("fiche", function () { return I("ficheInspection"); }),
+    ["sse", function () { var S = I("inspectionSSE"); return S.ouvert || S.sit || guideSse(); }, function () { var S = I("inspectionSSE"), s = S.sit; if (s) S.finSit(); S.ferme(); if (s) dit("Situation terminée : la place de travail est remise en place.", 3500); }],
+    ["finsit", function () { return I("inspectionSSE").sit && Date.now() - tSit > 3000; }, function () { tSit = Date.now(); dit("Pour terminer la situation fictive : Retour encore une fois.", 3000); }, "sse"],
+    ["cherche", function () { return I("inspectionSSE").sit && !bascule; }, function () { var S = I("inspectionSSE"); bascule = true; if (S.ouvert) S.ferme(); else S.ouvre(); }, "sse"],
+    ["volet", function () { var S = I("inspectionSSE"); return S.vue && (S.ouvert || guideSse()); }, function () { clic("#insp252 .v-f"); }, "sse"],
+    ["sse-voir", function () { return !I("inspectionSSE").ouvert && guideSse(); }, function () { I("inspectionSSE").guide.revient(); }, "sse"],
     simple("affiche", function () { return I("affichePorte"); }), simple("tablette", function () { return I("tablette"); }),
     ["pratique", function () { return W("pratique").ouverte; }, function () { W("pratique").ferme(); }],
     ["bilan", function () { var P = W("pointage"); return P.ouvert || P.ACTIF && !P.tachesVues && dedans() && pret(); }, function () { var P = W("pointage"); if (P.ouvert) P.ferme(); else P.tachesVues = true; }],
@@ -30832,24 +30861,26 @@ REAL.zone("perf", function (Z) {
     simple("video", function () { return W("video203"); }),
     ["credits", function () { var C = W("credits"); return C.estOuvert && C.estOuvert(); }, function () { W("credits").cache(); }]];
   function ici() { var s = H.state; return s && s.visite > 0 ? s.visite | 0 : 0; }
-  // la pile suit l'ordre d'ouverture ; ce qui s'ouvre dans une autre chose se range juste après elle
+  // la pile suit l'ordre d'ouverture ; ce qui s'ouvre dans une autre chose se range juste après elle (à plusieurs : dans l'ordre de CHOSES)
   function releve() { var t = {}; CHOSES.forEach(function (c) { try { t[c[0]] = !!c[1](); } catch (e) { K.erreur = c[0] + " : " + String(e && e.message || e); } });
     K.pile = K.pile.filter(function (n) { return t[n]; });
-    CHOSES.forEach(function (c) { if (!t[c[0]] || K.pile.indexOf(c[0]) >= 0) return; var p = c[3] ? K.pile.indexOf(c[3]) : -1; if (p < 0) K.pile.push(c[0]); else K.pile.splice(p + 1, 0, c[0]); }); }
+    CHOSES.forEach(function (c) { if (!t[c[0]] || K.pile.indexOf(c[0]) >= 0) return; var p = c[3] ? K.pile.indexOf(c[3]) : -1; if (p < 0) { K.pile.push(c[0]); return; }
+      CHOSES.some(function (d) { if (d[3] === c[3]) p = Math.max(p, K.pile.indexOf(d[0])); return d === c; }); K.pile.splice(p + 1, 0, c[0]); }); }
   function fermeDerniere() { var n = K.pile.pop(); CHOSES.forEach(function (c) { if (c[0] === n) try { c[2](); } catch (e) { K.erreur = n + " : " + String(e && e.message || e); } }); }
   // geste : la personne a touché l'écran depuis le dernier Retour ; pos : entrée où l'on est ; vol : recul demandé, pas encore arrivé
   var geste = false, pos = ici(), vol = null, calme = 0, essais = 0;
+  var depart = -1e9; window.addEventListener("beforeunload", function () { depart = Date.now(); });   // la page se recharge : sur un réseau lent, un recul lancé avant l'arrivée de la nouvelle annule ce départ (ronde 5)
   function accorde(tic) { var n = K.pile.length, m = ici();
     if (vol) { if (!tic || ++vol.tours < (document.querySelector("#tab226 iframe") ? 3 : 10)) return; vol = null; }   // pas arrivé : c'est une entrée de l'app de la tablette qui est partie ; on recule encore
     if (n >= m) { calme = essais = 0; pos = m; if (n > m && geste) try { while (m < n) H.pushState({ visite: ++m }, ""); pos = m; } catch (e) { K.erreur = String(e && e.message || e); } return; }
-    if (!tic || ++calme < K.CALME || essais > 60) return;   // une seconde environ : une fenêtre qui en suit une autre reprend son entrée
+    if (!tic || ++calme < K.CALME || essais > 60 || Date.now() - depart < 10000) return;   // une seconde environ : une fenêtre qui en suit une autre reprend son entrée
     calme = 0; essais++; vol = { vers: n, tours: 0 }; try { H.go(n - m); } catch (e) { K.erreur = String(e && e.message || e); } }
   function tour(tic) { releve(); accorde(tic === true); }
   window.addEventListener("popstate", function () { var m = ici(), de = vol ? vol.vers : pos, n; vol = null; pos = m; releve();
     if (m < de) { geste = false; if (!K.pile.length) H.go(-1 - m);   // rien d'ouvert : on quitte la page, même si une entrée restait
       for (n = Math.max(de, K.pile.length) - m; n > 0 && K.pile.length; n--) fermeDerniere(); }
     tour(); });
-  K.touche = function (e) { if (e.isTrusted !== false && e.key !== "Escape") geste = true; setTimeout(tour, 0); };   // appelé par le premier script de la page
+  K.touche = function (e) { if (e.isTrusted !== false && e.key !== "Escape") { geste = true; bascule = false; } setTimeout(tour, 0); };   // appelé par le premier script de la page
   window.addEventListener("pageshow", function () { pos = ici(); });
   setInterval(function () { if (!document.hidden) tour(true); }, K.PAS_MS);
 })();
@@ -30859,11 +30890,12 @@ REAL.zone("perf", function (Z) {
 // version : recharger », affichage 3D arrete, aller-retour entre les deux foreuses). Avant, carte, fiche, formulaire SSE, ronde, pointage et pratique repartaient
 // a zero sans avertir. Garde dans sessionStorage, une partie par foreuse : fermer l'onglet ou « Nouvelle partie » efface tout, et rien n'est repris
 // apres K.HEURES heures (tablette partagee : les papiers d'une personne ne s'ouvrent pas chez la suivante). Les points graisses sont gardes ; le groupe
-// repart arrete et le message le dit. En construction, la premiere page offre de reprendre a l'etape ou la personne etait. window.__garde = K. K.ACTIF = false : rien n'est garde.
+// repart arrete et le message le dit. Le nom de la personne suit la meme regle (ronde 5 ; il restait sur l'appareil, sans date). En construction, la premiere page offre de reprendre a l'etape ou la personne etait. window.__garde = K. K.ACTIF = false : rien n'est garde.
 (function () { "use strict";
   var K = { ACTIF: true, CLE: "visite-partie-", HEURES: 4, repris: false, fini: false, erreur: null };
   try { window.__garde = K; } catch (e) {}
   if (!K.ACTIF) return;
+  try { localStorage.removeItem("visite-carte-nom"); } catch (e) {}   // nom laisse sur l'appareil par une version d'avant la ronde 5 : la personne suivante signait sous celui d'avant
   var CARTE = ["remplie", "heure", "rep", "txt", "plan", "nom", "tache", "endroit", "initiales", "heureP", "ch", "cb"],
     FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false, marchait = false, ecran = null;
   // app Android : la page tuee faute de memoire perd son sessionStorage avec elle ; l'app garde la partie en memoire (MainActivity.java, Partie)
@@ -30909,9 +30941,11 @@ REAL.zone("perf", function (Z) {
     b.addEventListener("click", function () { A.vers = p.n; ecran = p.ecran; if (window.__ouvertureV19) window.__ouvertureV19.vu = true; /* carton d'ouverture : deja lu */ A.choisit("construire"); });
     var m = setInterval(function () { if (A.entrees) { clearInterval(m); d.remove(); } }, 300); })(); } catch (e) { K.erreur = String(e); }
   K.garde = function () { if (!T0 || K.fini) return; try { var e = etat(), s = JSON.stringify(e); if (s === dernier) return; stock().setItem(K.CLE + T0, JSON.stringify({ q: Date.now(), e: e })); dernier = s; } catch (x) { K.erreur = String(x && x.message || x); } };
-  K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { stock().removeItem(K.CLE + t); }); } catch (e) {} try { localStorage.removeItem("visite-carte-nom"); } catch (e) {} };   // le nom aussi : la personne suivante signait sous celui d'avant
+  K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { stock().removeItem(K.CLE + t); }); } catch (e) {} };   // le nom aussi : il est dans la carte et la fiche
+  // l'autre foreuse, dans le meme onglet et les memes heures : la personne n'a pas a recrire son nom
+  function leNom(C) { var a = lit(T0 === "stm" ? "dr" : "stm"); if (C && C.ACTIF && !C.nom && a) C.nom = a.carte && a.carte.nom || a.fiche && a.fiche.nom || ""; }
   (function attend() { var F = window.__foreuse, I = window.__inter71; if (!F || !F.type || !I || !I.carteRemplir) { setTimeout(attend, 300); return; }   // la foreuse est fixee au choix de la premiere page
-    try { T0 = F.type; var T = phrases(reprend()); if (window.__pointage) window.__pointage.avis = T; annonce(T); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
+    try { T0 = F.type; var T = phrases(reprend()); leNom(I.carteRemplir); if (window.__pointage) window.__pointage.avis = T; annonce(T); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
     setInterval(K.garde, 3000); window.addEventListener("pagehide", K.garde); document.addEventListener("visibilitychange", function () { if (document.hidden) K.garde(); }); })();
 })();
 </script>
@@ -30920,12 +30954,28 @@ REAL.zone("perf", function (Z) {
   body.coffre88-ecran #ronde213, body.coffre88-quai #ronde213, body.coffre88-ecran #jeu253 { visibility: hidden !important; }
   /* vol d'oiseau : la commande de hauteur se posait sur la liste de la ronde ; il reste la barre du titre */
   body.vol201 #ronde213 ul, body.vol201 #ronde213 .r-barre { display: none; }
+  /* ronde 5 (VI-E11) : outil en main, ses boutons (RANGER, ARROSER, JET) se posaient sur « Monter » et « Descendre » ; l'outil reste en main, ils reviennent avec la vue du jeu */
+  body.vol201 :is(#btn-ranger229, #btn-arroser, #btn-jet254) { display: none !important; }
   /* boyau ou pistolet en main : la liste de la ronde s'arrete (et defile) au-dessus des boutons JET (bas a 306 px) et RANGER (212 px) */
   body:has(#btn-ranger229:not([hidden])) #ronde213 ul { max-height: max(60px, calc(100vh - 444px)); }
   body:has(#btn-jet254:not([hidden])) #ronde213 ul { max-height: max(60px, calc(100vh - 538px)); }
   /* jeu « Trouve les erreurs » : son panneau (en bas) cachait les messages du jeu (a 62 % de l'ecran), dont la consigne du pistolet a graisse : messages en haut */
   @media (min-width: 700px) { body:not(.coffre88-ecran):has(#jeu253:not([hidden])) #inter-aide { top: calc(96px + env(safe-area-inset-top, 0px)) !important; } }
   @media (min-width: 700px) and (max-width: 959px) { body:not(.coffre88-ecran):has(#jeu253:not([hidden])) #inter-aide { left: 16px !important; transform: none !important; max-width: calc(100vw - 312px) !important; } }
+  /* ronde 5 (VI-E10) : telephone couche, partie en cours : le panneau, au milieu, couvrait l'endroit a juger, l'etiquette de la fleche et le message du depart. Il se
+     range a droite, sous les boutons du haut ; les reponses et « Étape suivante » restent en vue, le reste defile. Message en bas a gauche ; outil en main : ses boutons a gauche */
+  @media (max-height: 500px) and (min-width: 561px) {
+    #jeu253:not(.fin) { left: auto; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); transform: none; width: clamp(250px, 40vw, 360px); max-height: calc(100% - 84px); padding: 6px 12px 10px; touch-action: pan-y; }
+    #jeu253:not(.fin) .j-haut b { white-space: nowrap; } #jeu253:not(.fin) .j-x { min-width: min-content; line-height: 1.15; } #jeu253:not(.fin) .j-barre { margin: 4px 0 6px; } #jeu253:not(.fin) .j-sec { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #jeu253:not(.fin) .j-rep, #jeu253:not(.fin) .j-suiv { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 10px #0e1014, 0 -6px #0e1014; } #jeu253:not(.fin) .j-rep { background: #0e1014; } #jeu253:not(.fin) .j-rep button { min-height: 44px; padding: 6px 2px; font-size: 14px; }
+    body:not(.coffre88-ecran):has(#jeu253:not([hidden], .fin)) #inter-aide { left: max(16px, env(safe-area-inset-left, 0px)) !important; top: auto !important; bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important; transform: none !important; box-sizing: border-box;
+      max-width: calc(100vw - 8px - clamp(250px, 40vw, 360px) - max(12px, env(safe-area-inset-right, 0px)) - max(16px, env(safe-area-inset-left, 0px))) !important; }
+    body:has(#jeu253:not([hidden])) #bas { visibility: hidden !important; }
+    body:has(#jeu253:not([hidden], .fin)) :is(#btn-ranger229, #btn-arroser, #btn-jet254) { right: auto; left: max(16px, env(safe-area-inset-left, 0px)); }
+    body:has(#jeu253:not([hidden], .fin)) #btn-jet254 { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 88px); }
+    body:has(#jeu253:not([hidden], .fin)) #vol201-haut { right: auto; left: max(16px, env(safe-area-inset-left, 0px)); top: calc(50% + 8px); }   /* vue a vol d'oiseau pendant la partie : la hauteur et l'aide restent a gauche du panneau */
+    body:has(#jeu253:not([hidden], .fin)) #vol201-aide { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 88px); bottom: max(12px, env(safe-area-inset-bottom, 0px)); transform: none; max-width: calc(100vw - 96px - clamp(250px, 40vw, 360px) - max(12px, env(safe-area-inset-right, 0px)) - max(16px, env(safe-area-inset-left, 0px))); }
+  }
   /* ronde 4 (VI-E03) : coffre laisse ouvert, sa liste a quai : les messages du jeu passaient derriere elle (refus du bouton vert, depart de la ronde). placeQuai() dit ou se mettre.
      Formulaire ouvert, ou jeu au telephone : leurs propres regles */
   html:not(.carte192):not(.fiche199):not(.insp252):not(.jeu253) body.coffre88-quai.quai-bas #inter-aide { top: auto !important; bottom: var(--quai-b) !important; }

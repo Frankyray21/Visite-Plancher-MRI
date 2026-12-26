@@ -311,6 +311,21 @@ Ajouts de la ronde 4, écran et reprise (même jour) :
   sans geste, Chrome oui. `inter_ronde_entretien_v218.js` (`K.question`, `K.passe`) : Retour pendant la question, l'endroit reste à voir ;
 - `tests/essai-visite.cjs` : attend des états de la page (plaque, message, tours de boucle), plus des durées.
 
+Ajouts de la ronde 5, écran et reprise (26 décembre 2026) :
+
+- `inter_retour.js` (`carte-voir`, `sse-voir`, `finsit`, `cherche`) et `inter_inspection_sse_v252.js` (`G.revient`) : un formulaire fermé pour aller voir
+  (repère de la carte, « Voir dans la place de travail », situation fictive) reste ouvert dessous. Retour y ramène, réponses et exercice intacts. Pendant une
+  situation fictive, un Retour qui suit un Retour demande d'abord, puis la termine ; la page ne se quitte jamais d'un coup. Fenêtre fermée juste avant
+  « Nouvelle version : recharger » (`depart`) : l'entrée en trop attend, sinon le recul annulait le rechargement sur un réseau lent ;
+- nom de la personne (`inter_garde_partie.js`, `ouvre` de la carte et de la fiche) : il suit la partie (onglet, 4 heures), plus l'appareil. Un papier au
+  nom vide prend celui de l'autre ; l'autre foreuse aussi, dans le même onglet ;
+- dernier `<style>` : en vue à vol d'oiseau, les boutons de l'outil en main ne couvrent plus « Monter » et « Descendre » ;
+- `inter_clavier_formulaires_v255.js` (`tour`, `echapRonde`) et `inter_ronde_entretien_v218.js` (`foyer`) : au clavier, Tab fait le tour de « Tes tâches » et
+  du bilan ; la question rouge de la ronde prend le foyer (« Conforme »), Échap la ferme sans réponse, comme Retour ;
+- jeu « Trouve les erreurs », téléphone couché (dernier `<style>`, `jMesure`, `bordUtile`, `basUtile`) : le panneau de la question se range à droite et le
+  milieu de la vue reste libre. La flèche et son étiquette restent entières, à gauche du panneau et au-dessus du message. Glisser de côté sur le panneau
+  tourne la vue, comme sur le reste de la moitié droite. Debout et sur tablette, le panneau ne change pas de place.
+
 ## Réalisme et détails (version 261, 22 décembre 2026)
 
 Un bloc de 33 modules ajouté juste avant `patch_version.js`, hors de la chaîne de construction : de la ligne `inter_realisme_v261.js` jusqu'à
