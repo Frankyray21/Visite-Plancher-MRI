@@ -222,7 +222,12 @@ Ajouts de la ronde 4, contenu et règles (même jour) :
   refuge, plans de forage et deuxième extincteur ne sont pas montrés ici ; la page le dit et n'exige plus de réponse inventée ;
 - `inter_ronde_entretien_v218.js` (`K.VOIR`) : où regarder pour 5, 8, 9 et 10, avec la source de chaque phrase ; 21 et 22 attendent une source ;
 - `inter_pointage_v216.js` (`K.reste`) : « Tes tâches » dans l'ordre de travail, même nombre d'arrêts que la ronde et le bilan ;
-- `inter_video_v206.js` (`REGLES`) : à 7 min 02, « Mesurer la lisse : 1 à 1,2 m », quand la voix dit encore « sans mesurer ».
+- `inter_video_v206.js` (`REGLES`) : à 7 min 02, « Mesurer la lisse : 1 à 1,2 m », quand la voix dit encore « sans mesurer » ;
+- étape 17 (`ETAPES`, `FICHES` de `inter_textes_nav_v19.js`, `PLANS`) : écart de 12 po ou moins avec le mur, grillage de 24 po de haut fixé au bas du mur
+  (procédure, p. 16, point 17). La page disait « rien à ajouter ». Le grillage 3D reste retiré : la fiche dit qu'il n'est pas montré ;
+- à 7 min 20, la voix et la légende jaune de la vidéo disent encore « on laisse comme ça » (bloc de voix 45) : la règle s'écrit par-dessus (`REGLES`, 4e case :
+  légende juste, posée sur l'ancienne). La visite narrée écrit les mêmes phrases sur la carte des blocs 4, 43 et 45 (`__video203.VOIX`). Un nouvel
+  enregistrement de ces trois blocs les rendrait inutiles.
 
 Ajouts de la ronde 3, textes, formulaires et bilan (même jour) :
 
