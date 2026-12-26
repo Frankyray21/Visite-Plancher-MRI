@@ -30923,6 +30923,8 @@ REAL.zone("perf", function (Z) {
   body.coffre88-ecran #ronde213, body.coffre88-quai #ronde213, body.coffre88-ecran #jeu253 { visibility: hidden !important; }
   /* vol d'oiseau : la commande de hauteur se posait sur la liste de la ronde ; il reste la barre du titre */
   body.vol201 #ronde213 ul, body.vol201 #ronde213 .r-barre { display: none; }
+  /* ronde 5 (VI-E11) : outil en main, ses boutons (RANGER, ARROSER, JET) se posaient sur « Monter » et « Descendre » ; l'outil reste en main, ils reviennent avec la vue du jeu */
+  body.vol201 :is(#btn-ranger229, #btn-arroser, #btn-jet254) { display: none !important; }
   /* boyau ou pistolet en main : la liste de la ronde s'arrete (et defile) au-dessus des boutons JET (bas a 306 px) et RANGER (212 px) */
   body:has(#btn-ranger229:not([hidden])) #ronde213 ul { max-height: max(60px, calc(100vh - 444px)); }
   body:has(#btn-jet254:not([hidden])) #ronde213 ul { max-height: max(60px, calc(100vh - 538px)); }

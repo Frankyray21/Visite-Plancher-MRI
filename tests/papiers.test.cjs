@@ -53,6 +53,9 @@ for (const type of ['stm', 'dr']) {
     assert.equal(n, type === 'stm' ? 4 : 2); assert.equal(t.av11, 'c'); });
 }
 
+test('vue à vol d’oiseau, outil en main (VI-E11) : RANGER, ARROSER et JET ne se posent pas sur la commande de hauteur', () => {
+  const [, boutons] = /\n  body\.vol201 :is\(([^)]*)\) \{ display: none !important; \}/.exec(HTML) || []; assert.deepEqual(boutons.split(', '), ['#btn-ranger229', '#btn-arroser', '#btn-jet254']); for (const b of boutons.split(', ')) assert.ok(HTML.includes(`"${b}{position:fixed;right:`), b + ' : le bouton a changé de nom'); });
+
 // erreurs du jeu d'inspection, lues dans la page
 const ERREURS = new Function(/\n    (var ERREURS = \[[\s\S]*?\];)\n/.exec(HTML)[1] + ' return ERREURS;')();
 test('jeu d’inspection : l’affiche de la porte est expliquée par ses deux règles, et « item rouge » n’est dit que d’un item rouge du formulaire', () => {
