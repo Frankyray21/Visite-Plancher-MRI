@@ -9,7 +9,7 @@
 // web/_index.json donne, pour chaque fichier : [type MIME, octets].
 //
 // Ce qui est copié :
-//   1. le site : les fichiers de la LISTE de sw.js (page, three.js, polices, modèles, voix, icônes) + la vidéo de l'accueil (video/) ;
+//   1. le site : les fichiers de la LISTE de sw.js (page, three.js, polices, modèles, icônes ; pas les voix, que rien ne joue dans l'app) + la vidéo de l'accueil (video/) ;
 //      dans index.html, PWA.ACTIF passe à false (pas de service worker ni d'offre « hors ligne » : tout est déjà dans l'app) ;
 //   2. l'app Procédures-Forage-MRI (tablette du power pack), parcourue lien par lien à partir de sa page d'accueil.
 import fs from 'node:fs';

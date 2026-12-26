@@ -19,7 +19,7 @@ node fabrique_pwa.js <dossier de la page construite> <ce dossier>
 | `sw.js` | Service worker : met tout le site en cache, vérifie chaque fichier (SHA-256) |
 | `manifest.webmanifest`, `icones/` | Ce qu'il faut pour installer l'application |
 | `*.txt` | Modèles 3D et textures (GLB et JPEG en base 64) |
-| `voix/` | Voix de la visite narrée : un fichier `bloc_<id>.mp3` par bloc du script de narration (55 blocs, version 25) |
+| `voix/` | Voix de la visite narrée : un fichier `bloc_<id>.mp3` par bloc du script de narration (55 blocs, version 25), lues en ligne, hors du cache hors ligne |
 | `video/` | Vidéo de la procédure (`procedure_plancher.mp4`, H.264, 57 Mo, 9 min 54), lue en continu, hors du cache hors ligne, et sa vignette (dans le cache) |
 | `vendor/three-0.128.0/` | three.js r128 : les 7 fichiers que la page charge, copie exacte du paquet npm `three@0.128.0` (mêmes chemins), et sa licence MIT |
 | `vendor/barlow/` | Polices Barlow et Barlow Condensed : les 5 fichiers latins de Google Fonts (v13) et leur licence OFL |
@@ -28,7 +28,7 @@ node fabrique_pwa.js <dossier de la page construite> <ce dossier>
 
 ## Hors ligne
 
-À la première visite, le service worker télécharge tout le site (environ 120 Mo) et l'application affiche
+À la première visite, le service worker télécharge tout le site (environ 111 Mo, sans la vidéo ni les voix) et l'application affiche
 « hors ligne ✓ » à côté de sa version quand chaque fichier est vérifié dans le cache. Une nouvelle version
 s'installe en arrière-plan ; l'application propose alors « Nouvelle version : recharger ».
 
@@ -48,7 +48,8 @@ Sur l'accueil, le bouton « Visite narrée » construit le plancher puis enchaî
 étape et les voix jouent (formateur et apprenti, environ 9 minutes). À la place des sous-titres, un fil en haut situe la partie en cours
 (sept parties, d'« Avant de construire » à « À retenir »), une carte donne l'étape, et une carte annonce chaque partie avec ses étapes. L'adresse terminée par `#video` fait le même
 parcours sans l'interface, pour enregistrer une vidéo : un bouton « Lancer la visite narrée » attend un clic, exigé par les navigateurs avant
-de jouer du son.
+de jouer du son. Depuis la ronde 4, elle demande du réseau : aucun bouton ne joue plus les voix, elles ne sont plus dans `LISTE` de `sw.js` (7 Mo de moins à
+télécharger) ni dans l'app Android. Sans réseau, la boîte de départ le dit et offre de réessayer.
 
 Les voix et leurs modules (`inter_voix_v157.js` et `inter_sequence_v157.js`, dans `index.html`) ont été ajoutés à la version 157 déjà déployée, hors de la chaîne de
 construction : `index.html`, `sw.js` et `version.json` ont alors reçu une nouvelle empreinte (`157-63fd50dc`). À reporter dans la source de la visite
@@ -227,7 +228,8 @@ Ajouts de la ronde 4, contenu et règles (même jour) :
   (procédure, p. 16, point 17). La page disait « rien à ajouter ». Le grillage 3D reste retiré : la fiche dit qu'il n'est pas montré ;
 - à 7 min 20, la voix et la légende jaune de la vidéo disent encore « on laisse comme ça » (bloc de voix 45) : la règle s'écrit par-dessus (`REGLES`, 4e case :
   légende juste, posée sur l'ancienne). La visite narrée écrit les mêmes phrases sur la carte des blocs 4, 43 et 45 (`__video203.VOIX`). Un nouvel
-  enregistrement de ces trois blocs les rendrait inutiles.
+  enregistrement de ces trois blocs les rendrait inutiles ;
+- `sw.js` (`LISTE`), `inter_voix_v157.js` (`charge`, `invite`) : les 55 voix sortent du téléchargement hors ligne ; `#video` les lit en ligne ou le dit.
 
 Ajouts de la ronde 3, textes, formulaires et bilan (même jour) :
 

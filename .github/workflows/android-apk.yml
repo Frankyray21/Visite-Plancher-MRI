@@ -6,7 +6,7 @@ name: Construire l'APK Android hors ligne
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['index.html', 'sw.js', 'version.json', '*.txt', 'video/**', 'voix/**', 'icones/**', 'vendor/**', 'android/**', '.github/workflows/android-apk.yml']
+    paths: ['index.html', 'sw.js', 'version.json', '*.txt', 'video/**', 'icones/**', 'vendor/**', 'android/**', '.github/workflows/android-apk.yml']
   workflow_dispatch:
     inputs:
       publier:
