@@ -14,15 +14,19 @@ const cible = (attributs) => { const t = Object.assign(element(), { getAttribute
 const envoie = (el, type, c) => el.ecouteurs[type].forEach((f) => f(evenement(c)));
 
 function monde(type) {
-  const M = { crees: [], messages: [], attente: [], minuteries: [], zones: [], scene: new THREE.Scene(), FOREUSE: { type: null, TYPES: {}, quand: (f) => M.attente.push(f) } };
+  const M = { crees: [], messages: [], attente: [], minuteries: [], zones: [], images: [], maintenant: 1e6, scene: new THREE.Scene(), FOREUSE: { type: null, TYPES: {}, quand: (f) => M.attente.push(f) } };
   M.document = { createElement: () => { const e = element(); M.crees.push(e); return e; }, head: element(), body: element(), documentElement: element(), activeElement: null, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
-  M.I = { ACTIF: true, etat: {}, partage: { groupeMarche: false }, inspectionSSE: {}, zones: M.zones, zone: (z) => { M.zones.push(z); return z; }, anime() {}, prepare() {}, vu: () => true, message: (t) => M.messages.push(t) };
+  M.I = { ACTIF: true, etat: {}, partage: { groupeMarche: false }, inspectionSSE: {}, zones: M.zones, zone: (z) => { M.zones.push(z); return z; }, anime: (f) => { M.images.push(f); }, prepare() {}, vu: () => true, message: (t) => M.messages.push(t) };
   M.window = { __inter71: M.I, innerWidth: 900, innerHeight: 700, matchMedia: () => ({ matches: false }) };
-  M.joue = (nom) => { const E = { window: M.window, document: M.document, THREE, scene: M.scene, FOREUSE: M.FOREUSE, mobiles: {}, foreuse: null, renderer: null, etat: { x: 0, z: 0 }, cam: new THREE.PerspectiveCamera(), etape: 18, typo: (t) => t,
-      innerWidth: 900, innerHeight: 700, matchMedia: M.window.matchMedia, localStorage: { getItem: () => null, setItem() {} }, setTimeout: (f) => { M.minuteries.push(f); }, setInterval() {}, performance: { now: () => 1e6 }, fetch: () => new Promise(() => {}) };
+  M.joue = (nom, plus) => { const E = { window: M.window, document: M.document, THREE, scene: M.scene, FOREUSE: M.FOREUSE, mobiles: {}, foreuse: null, renderer: null, etat: { x: 0, z: 0 }, cam: new THREE.PerspectiveCamera(), etape: 18, typo: (t) => t,
+      innerWidth: 900, innerHeight: 700, matchMedia: M.window.matchMedia, localStorage: { getItem: () => null, setItem() {} }, setTimeout: (f) => { M.minuteries.push(f); }, setInterval() {}, performance: { now: () => M.maintenant }, fetch: () => new Promise(() => {}), ...plus };
     new Function(...Object.keys(E), leModule(nom))(...Object.values(E)); };
   M.choisit = () => { M.FOREUSE.type = type; M.attente.forEach((f) => f()); };
   return M; }
+
+// pièces que la ronde va voir
+function poseRonde(M, type) { ['Coupleur_600V', 'Piece_tubeEau', 'Poste_secours_15', 'Piece_trousseZenith', 'Piece_bacHuile', 'Poste_secours_4', 'SM_Porte_Battant', 'Rack_tiges'].concat(type === 'stm' ? ['Groupe_hydraulique', 'Graisseur_F_0_fixe', 'Graisseur_C_0_fixe', 'Graisseur_D_0_fixe'] : ['Groupe_DR1500U'])
+  .forEach((nom, k) => { const o = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial()); o.name = nom; o.position.x = k; M.scene.add(o); }); }
 
 for (const type of ['stm', 'dr']) {
   test(`fiche d'inspection : remplie et signée avec ses boutons (${type})`, () => {
@@ -36,9 +40,7 @@ for (const type of ['stm', 'dr']) {
     assert.equal(Object.keys(F.t).length, n('av') + n('ap')); assert.equal(F.signee, true); });
 
   test(`ronde d'entretien : se termine, et demande si un item rouge est conforme (${type})`, () => {
-    const M = monde(type), t = {}, rouges = [4, 11, 21, 22];
-    ['Coupleur_600V', 'Piece_tubeEau', 'Poste_secours_15', 'Piece_trousseZenith', 'Piece_bacHuile', 'Poste_secours_4', 'SM_Porte_Battant', 'Rack_tiges'].concat(type === 'stm' ? ['Groupe_hydraulique', 'Graisseur_F_0_fixe', 'Graisseur_C_0_fixe', 'Graisseur_D_0_fixe'] : ['Groupe_DR1500U'])
-      .forEach((nom, k) => { const o = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial()); o.name = nom; o.position.x = k; M.scene.add(o); });
+    const M = monde(type), t = {}, rouges = [4, 11, 21, 22]; poseRonde(M, type);
     const liste = (nb, r) => Array.from({ length: nb }, (_, k) => ({ n: k + 1, q: 'item ' + (k + 1), r: r.includes(k + 1) ? 1 : 0 }));
     M.I.ficheInspection = { ACTIF: true, ouvert: false, t, SECTIONS: [{ id: 'av', L: liste(25, rouges) }, { id: 'ap', L: liste(10, []) }], ouvre() {}, ferme() {}, coche(s, n) { const v = t[s + n]; if (!v) t[s + n] = 'c'; else if (v === 'c') t[s + n] = 'x'; else delete t[s + n]; } };
     M.joue('inter_ronde_entretien_v218.js'); M.choisit(); const K = M.window.__ronde, question = () => M.crees.find((e) => e.id === 'ronde-q'), repond = (v) => envoie(question(), 'click', cible({ 'data-v': v }));
@@ -58,6 +60,66 @@ test('jeu d’inspection : l’affiche de la porte est expliquée par ses deux r
   const rouges = [...HTML.matchAll(/\{ id: "([a-z]\d+)", p: [12],[^\n]*?(?:, r: 1)[,\s]/g)].map((m) => m[1]); assert.ok(rouges.includes('q3') && !rouges.includes('u3'));
   for (const e of ERREURS) if (/item rouge/i.test(e.dit + e.pq + e.faire)) assert.ok(rouges.includes(e.item), `${e.id} : annoncé « item rouge », compté comme une erreur ordinaire`); });
 
+test('poste de secours : chaque rangée des cartons d’inspection porte une date, des initiales et un crochet, jusqu’à la dernière', () => {
+  const stylo = new Function(/ function stylo\(x, X, Y, w, h, n, s\)[\s\S]*?\n(?=    var CASES)/.exec(HTML)[0] + ' return stylo;')();
+  for (const n of [12, 5]) { const P = [], x = { save() {}, restore() {}, beginPath() {}, stroke() {}, moveTo: (u, v) => P.push([u, v]), lineTo: (u, v) => P.push([u, v]), quadraticCurveTo: (a, b, u, v) => P.push([u, v]) };
+    stylo(x, 0, 0, 1, n, n, 7 + n); assert.ok(P.every(([u, v]) => u > 0 && u < 1 && v > 0 && v < n), 'écrit hors de la grille');
+    for (let i = 0; i < n; i++) [[0, 0.3], [0.3, 0.65], [0.65, 1]].forEach(([a, b], k) => assert.ok(P.some(([u, v]) => u > a && u < b && v > i && v < i + 1), `carton de ${n} rangées : rangée ${i + 1}, colonne ${k + 1} vide`)); }
+  assert.match(HTML, /\["jaune", [^\n]*, 12\], \["bleue", [^\n]*, 5\]\]\.forEach[\s\S]{0,1200}? stylo\(x, X \+ w \* G\[0\]/, 'les cartons ne passent plus par stylo()'); });
+
+test('barricade : les deux feux battent, rouge vif puis éteint, une fois par seconde environ, chacun à son rythme', () => {
+  const M = monde('stm'), piece = (nom, pere, mat) => { const o = mat ? new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), mat) : new THREE.Group(); o.name = nom; pere.add(o); return o; }, lentille = new THREE.MeshStandardMaterial({ name: 'lampRed' });
+  const b = piece('Entree_s00_001', M.scene), L = [['Entree_s00_020', 'Entree_s00_023'], ['Entree_s00_026', 'Entree_s00_029']].map(([boitier, feu]) => piece(feu, piece(boitier, b), lentille)); M.joue('inter_ruban_v151.js'); for (let i = 0; i < 60; i++) M.images.forEach((f) => f(0.016));
+  assert.equal(M.I.ruban.feux, 2); assert.notEqual(L[0].material, L[1].material, 'une seule matière : les deux feux battraient ensemble'); let ensemble = 0;
+  const vif = (o) => { o.onBeforeRender(); return o.material.emissive.r * o.material.emissiveIntensity; }, S = [[], []]; for (let ms = 0; ms < 60000; ms += 50) { M.maintenant = 1e6 + ms; const [u, v] = L.map(vif); S[0].push(u); S[1].push(v); ensemble += (u > 0) === (v > 0); }
+  for (const s of S) { assert.ok(Math.min(...s) === 0 && Math.max(...s) > 1, 'jamais éteint, ou pas rouge vif'); const n = s.filter((v, i) => i && v > 0 && !s[i - 1]).length; assert.ok(n >= 40 && n <= 60, `${n} éclats par minute`); }
+  assert.ok(ensemble > 200 && ensemble < 1000, 'les deux feux battent au même rythme');
+  const e = ERREURS.find((x) => x.id === 'lampes'); assert.deepEqual(e.cache, L.map((o) => o.parent.name), 'l’erreur « lampes » n’enlève plus les deux feux'); });
+
+test('câble 600 V : à 3 cm ou plus de tous les bois du garde-corps, passé entre les deux lisses, où que soit le groupe', () => {
+  const bloc = (scene, nom, [x0, y0, z0], [x1, y1, z1], matiere = 'woodPlaned') => { const o = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), new THREE.MeshBasicMaterial({ name: matiere })); o.name = nom; o.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); scene.add(o); return o; };
+  for (const [type, dx, dz] of [['stm', 0, 0], ['stm', -0.6, 0], ['stm', 0, 0.35], ['dr', 0, 0], ['dr', -0.6, 0], ['dr', 0, 0.35]]) {
+    const M = monde(type), S = M.scene, bois = []; M.FOREUSE.type = type; bloc(S, 'Galerie_Roc_1', [7, -1, -2.6], [21, 5, -2.5], 'Roc');
+    for (const z of [-2.483, -1.308, -0.133]) bois.push(bloc(S, 'P16_s15_00' + bois.length, [9.754, 0.23, z], [9.792, 1.299, z + 0.089])); for (const [y0, y1] of [[0.229, 0.33], [0.719, 0.808], [1.21, 1.299]]) bois.push(bloc(S, 'P16_s15_00' + bois.length, [9.715, y0, -2.483], [9.754, y1, 1.2]));   // mesurés dans plancher.txt
+    const G = new THREE.Group(); G.position.set(dx, 0, dz); S.add(G); if (type === 'stm') { bloc(G, 'armoire', [7.629, 0.4, -1.6], [9.422, 1.657, -1.18], 'grey'); bloc(G, 'chassis', [7.629, 0.23, -2.185], [9.72, 0.4, -1.14], 'red'); } else { bloc(G, 'bout', [7.221, 0.23, -2.273], [9.693, 1.642, -0.967], 'red'); bloc(G, 'dessus', [9.6, 1.6, -2.27], [9.74, 1.642, -0.97], 'red'); }
+    S.updateMatrixWorld(true); M.joue('inter_cable_600v_v172.js', { mobiles: { groupe: { o: G } }, chantier: [], ETAPE_EQ: 18, setTimeout: (f) => f(), telecharge: () => ({ then: (f) => { f({ scene: new THREE.Group() }); return { catch() {} }; } }) });
+    const K = M.window.__v172, c = S.getObjectByName('Cable_600V_bas').geometry.parameters.path, ou = `${type}, groupe déplacé de ${dx} / ${dz}`; assert.equal(K.etat, 'pret'); const passe = [];
+    for (let i = 0; i <= 600; i++) { const p = c.getPointAt(i / 600); if (Math.abs(p.x - 9.735) < 0.02) passe.push(p.y); for (const o of bois) { const d = new THREE.Box3().setFromObject(o).distanceToPoint(p) - K.R; assert.ok(d >= 0.03, `${ou} : le câble est à ${(d * 100).toFixed(1)} cm de ${o.name}`); } }
+    assert.ok(passe.length && passe.every((y) => y > 0.808 && y < 1.21), ou + ' : ne passe pas entre les deux lisses'); assert.ok(c.getPointAt(1).x - K.bilan.entree[0] < 0.02, ou + ' : n’arrive pas au groupe'); } });
+
+test('vidéo : quand la voix dit encore « sans mesurer », la page écrit par-dessus ce que demande l’étape 15', () => {
+  const REGLES = new Function(/\n  (var REGLES = \[\[[\s\S]*?\]\];)/.exec(HTML)[1] + ' return REGLES;')(), etape = /"titre":"Garde-corps et coup de pied","texte":\[(.*?)\]/.exec(HTML)[1], dit = (t) => REGLES.filter((r) => t >= r[0] && t < r[1]).map((r) => r[2]);
+  assert.match(HTML, /"id":"43"[^}]*\}[^}]*à la bonne hauteur sans mesurer/); for (const t of [423.4, 427.5, 429.4]) { assert.equal(dit(t).length, 1, `à ${t} s : rien d’écrit`); assert.match(dit(t)[0], /\nMesurer la lisse : 1 à 1,2 m\.$/); }   // phrase mesurée dans la bande son : 423,4 à 429,4 s
+  assert.ok(etape.includes('environ 6 po plus bas que le dessus. Mesurer la lisse : 1 à 1,2 m.'), 'l’étape 15 ne le dit plus'); REGLES.forEach((r, i) => { assert.ok(r[0] < r[1] && (!i || r[0] >= REGLES[i - 1][1]), 'deux règles à la fois'); for (const l of r[2].split('\n')) assert.ok(l.split(/\s+/).length <= 20, l); }); });
+
+// un vrai modèle de la page (les formes, sans les images), lu avec les chargeurs du dépôt
+async function modele(fichier) { const lib = (f) => fs.readFileSync(path.join(RACINE, 'vendor', 'three-0.128.0', 'examples', 'js', f), 'utf8'), b = Buffer.from(fs.readFileSync(path.join(RACINE, fichier), 'latin1'), 'base64'), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString('utf8'));
+  j.materials = (j.materials || []).map((m) => ({ name: m.name })); for (const k of ['images', 'textures', 'samplers']) delete j[k]; for (const k of ['extensionsUsed', 'extensionsRequired']) j[k] = (j[k] || []).filter((x) => /meshopt|quantization/i.test(x));
+  let texte = JSON.stringify(j); while (Buffer.byteLength(texte) % 4) texte += ' '; const t = Buffer.from(texte), tete = Buffer.alloc(20), reste = b.subarray(20 + n); [0x46546c67, 2, 20 + t.length + reste.length, t.length, 0x4e4f534a].forEach((v, k) => tete.writeUInt32LE(v, 4 * k)); const tout = Uint8Array.from(Buffer.concat([tete, t, reste])).buffer;
+  const D = new Function(lib('libs/meshopt_decoder.js') + '\nreturn MeshoptDecoder;')(), Chargeur = new Function('THREE', lib('loaders/GLTFLoader.js') + '\nreturn THREE.GLTFLoader;')({ ...THREE }), C = new Chargeur(); C.setMeshoptDecoder(D); await D.ready;
+  const s = (await new Promise((ok, ko) => C.parse(tout, '', ok, ko))).scene; s.updateMatrixWorld(true); return s; }
+
+test('jeu, erreur « clôture » : un seul panneau part, et il ne porte rien ; les poteaux, la lisse et le panneau du poste de secours restent', async () => {
+  const m = (await modele('cloture_cage.txt')).getObjectByName('Cloture_cage001'), rc = new THREE.Raycaster(), V = THREE.Vector3;
+  const triangles = (o, a, b) => { const P = o.geometry.attributes.position, I = o.geometry.index.array; let n = 0; for (let i = 0; i < I.length; i += 3) if ([0, 1, 2].every((k) => P.getZ(I[i + k]) > a && P.getZ(I[i + k]) < b)) n++; return n; }, ZONES = [[-9, 9], [-2.45, -1.14], [-1.14, -1.1], [-0.285, -0.24], [0.88, 0.932], [0.932, 2.4]], avant = ZONES.map(([a, b]) => triangles(m, a, b));
+  const p = new Function('THREE', /  function rayonParBoites[\s\S]*?\n(?=  \/\/ ---- v169)/.exec(HTML)[0] + /  var CAGE_PANNEAU[\s\S]*?\n(?=  function rhabilleCage)/.exec(HTML)[0] + ' return separePanneau;')(THREE)(m);
+  assert.deepEqual(ERREURS.find((e) => e.id === 'cloture').cache, [p.name], 'l’erreur du jeu n’enlève pas ce panneau, ou pas lui seul'); assert.match(HTML, /separePanneau\(cl\.getObjectByName\("Cloture_cage001"\)\)/);
+  assert.equal(triangles(m, -9, 9) + triangles(p, -9, 9), avant[0], 'des fils ont disparu'); ZONES.slice(1).forEach(([a, b], k) => { assert.ok(avant[k + 1] > 0); assert.equal(triangles(m, a, b), avant[k + 1], `un poteau ou un autre panneau (z ${a} à ${b} m) part avec lui`); });
+  const b = new THREE.Box3().setFromObject(p); assert.ok(b.min.z > -1.1 && b.max.z < -0.285 && b.max.z - b.min.z > 0.7 && b.min.y < 0.02, 'ce n’est pas le panneau à côté de la porte'); assert.ok(b.max.z < 1.45 - 0.43, 'le poste de secours est accroché dessus');
+  const touche = (y, z, vrai) => { const L = []; rc.set(new V(1, y, z), new V(-1, 0, 0)); if (vrai) THREE.Mesh.prototype.raycast.call(m, rc, L); else for (const o of [m, p]) o.raycast(rc, L); return L.sort((u, v) => u.distance - v.distance).map((h) => h.object.name)[0] || null; };
+  assert.equal(touche(1.755, -0.69, true), m.name, 'la lisse haute ne passe plus au-dessus de l’ouverture'); assert.equal(touche(1, -0.69), p.name); assert.equal(touche(1, 1.45), m.name); assert.equal(touche(1, -1.12), m.name);
+  p.visible = false; assert.equal(touche(1, -0.69), null, 'panneau enlevé : on doit pointer au travers'); assert.equal(touche(1, 1.45), m.name); });
+
+test('jeu, erreur « trousse » : l’extincteur reste entier, de près comme de loin', async () => {
+  const ps = await modele('poste_secours.txt'), suivis = [], o = (n) => ps.getObjectByName(n), bloc = /    Z\.quand\(trouve, function \(\) \{ var ro = ps[\s\S]*?\n(?=\n)/.exec(HTML)[0];
+  new Function('THREE', 'Z', 'ps', 'trouve', bloc)(THREE, { quand: (t, f) => f(), suit: (a, m, opt) => { suivis.push({ m, opt }); return m; }, chaque() {}, auRetrait() {} }, ps, () => true);
+  const { m, opt } = suivis[0], rouge = o('Poste_secours_8'), P = rouge.geometry.attributes.position, I = rouge.geometry.index.array, B = new THREE.Box3(), v = new THREE.Vector3(); for (const s of m.geometry.index.array) B.expandByPoint(v.fromBufferAttribute(P, s));
+  let n = 0; for (let i = 0; i < I.length; i += 3) if (P.getX(I[i]) > 0.12) n++; assert.equal(m.geometry.index.count / 3, n); assert.ok(B.min.x > 0.1 && B.max.y - B.min.y > 0.25, 'le corps de l’extincteur n’est pas complet');
+  assert.equal(opt.proche, 0, 'passé 8 m (4,8 m au téléphone), l’extincteur perd son corps rouge : il ne reste que sa bande blanche et ses cartons'); assert.match(HTML, /if \(v && s\.d > 0\) \{ var d = vC\.distanceTo/);
+  assert.equal(opt.si(), false, 'dessiné en double'); const E = ERREURS.find((e) => e.id === 'trousse'); E.cache.forEach((k) => { assert.ok(o(k), k); o(k).visible = false; }); assert.equal(opt.si(), true);
+  for (const k of ['Poste_secours_15', 'Poste_secours_18', 'Poste_secours_24', 'Poste_secours_27']) assert.ok(o(k).visible, k + ' : une pièce de l’extincteur part avec la trousse');
+  E.cache.forEach((k) => { o(k).visible = true; }); assert.equal(opt.si(), false); });
+
 test('affiche de la porte : se touche, s’ouvre avec ses deux règles et se ferme ; « À retenir » les reprend', () => {
   const M = monde('stm'), prets = []; M.I.prepare = (f) => prets.push(f); globalThis.AFFICHE_V169 = { LISTE: [{ nom: 'Affiche_Important_Interverrouillage', L: 0.216, H: 0.299, COULEUR: 'data:,' }] }; M.joue('inter_affiche_porte.js'); const K = M.window.__affichePorte, el = M.crees.find((e) => e.id === 'affiche-porte');
   assert.equal(prets[0](), false, 'l’affiche n’est pas encore posée'); const g = new THREE.Group(); g.name = K.NOM; M.scene.add(g); assert.equal(prets[0](), true);
@@ -74,9 +136,17 @@ function carte(type) { const M = monde(type); M.joue('inter_fiche_inspection_v19
 
 for (const type of ['stm', 'dr']) test(`carte de travail : « x » ne répond pas, et « Oui » à la question 16 demande une fiche finie (${type})`, () => {
   const K = carte(type); K.C.ouvre(); K.remplit(); K.ficheFaite(); assert.deepEqual(K.manque(), []);
-  for (const v of ['x', 'XX', '...', ' ']) { K.C.txt[18] = v; assert.deepEqual(K.manque(), ['q18'], `refuge « ${v} »`); assert.equal(K.signe(), false); } K.C.txt[18] = 'Refuge 3'; K.C.nom = 'x'; assert.deepEqual(K.manque(), ['sig']); assert.equal(K.signe(), false); K.C.nom = 'Essai Un';
+  for (const v of ['x', 'XX', '...', ' ']) { K.C.txt[19] = v; assert.deepEqual(K.manque(), ['q19'], `extincteur « ${v} »`); assert.equal(K.signe(), false); } K.C.txt[19] = 'Poste de secours'; K.C.nom = 'x'; assert.deepEqual(K.manque(), ['sig']); assert.equal(K.signe(), false); K.C.nom = 'Essai Un';
   K.F.coche('av', 7); K.F.coche('av', 7); K.F.t.av7 = undefined; assert.deepEqual(K.manque(), ['q16']); assert.match(K.C.manque()[0].mot, /fiche d’inspection n’est pas finie/); assert.equal(K.signe(), false);
   K.F.t.av7 = 'x'; assert.deepEqual(K.manque(), [], 'un défaut noté est une inspection faite'); assert.equal(K.signe(), true); });
+
+test('refuge, plans de forage et deuxième extincteur : pas montrés ici, on le dit et on n’oblige à rien inventer', () => {
+  for (const type of ['stm', 'dr']) { const K = carte(type); K.C.ouvre(); K.remplit(); K.ficheFaite(); K.C.txt[18] = ''; delete K.C.rep[21]; assert.deepEqual(K.manque(), []); K.C.vueListe = true; K.C.tourne('int'); const L = K.el.innerHTML;
+    for (const n of [18, 21]) assert.match(L, new RegExp(`id="c192-q${n}"><p>.*?Pas montré ici : tu peux laisser la case vide\\. Sur le terrain, réponds toujours\\.</small></p>`), `question ${n} : rien ne le dit`); assert.equal(L.match(/Pas montré ici/g).length, 2);
+    K.C.rep[21] = 'n'; assert.deepEqual(K.manque(), [], '« Non » aux plans : un moyen de contrôle à inventer'); K.C.tourne('int'); assert.match(K.el.innerHTML, /id="c192-p21">.*?pas montré ici : tu peux laisser vide/); assert.equal(K.signe(), true);
+    const F = K.F, f = K.M.crees.find((e) => e.id === 'fiche199'); F.ouvre(); assert.match(f.innerHTML, /id="f199-av11">.*?Un seul est montré ici\. Sur le terrain, il en faut deux\./); assert.equal(f.innerHTML.match(/Un seul est montré ici/g).length, 1); }
+  const M = monde('stm'); poseRonde(M, 'stm'); M.joue('inter_fiche_inspection_v199.js'); M.joue('inter_ronde_entretien_v218.js'); M.choisit(); M.window.__ronde.demarre();
+  const z = M.zones.filter((x) => /^ronde /.test(x.marque || '') && /il en faut deux/.test(x.fiche())); assert.equal(z.length, 1, 'l’arrêt Extincteur ne le dit pas'); z[0].agit(); assert.match(M.crees.find((e) => e.id === 'ronde-q').innerHTML, /item rouge 11<.*?Un seul est montré ici/); });
 
 test('carte de travail : le risque et le moyen se choisissent dans les listes de la carte ; « Autres » s’écrit', () => {
   const K = carte('stm'); K.C.ouvre(); K.remplit({ 4: 'o' }); K.ficheFaite(); assert.deepEqual(K.manque(), ['p4']); assert.deepEqual([K.C.LISTES.type.length, K.C.LISTES.ctrl.length], [21, 17]);
@@ -98,6 +168,17 @@ test('première page : dit ce qu’on va apprendre et l’ordre conseillé ; « 
   const P = pointage({ ACTIF: true, zones: [], carteRemplir: { ACTIF: true, remplie: false }, ficheInspection: { ACTIF: true, signee: false }, ronde: { ACTIF: true, ARRETS: [{ id: 'a' }], compte: () => 0, fait: () => false } }, null);
   P.taches(); const h = P.fenetre().innerHTML; assert.equal(P.fenetre().hidden, false); for (const mot of ['Carte de travail', 'Fiche d&#39;inspection|Fiche d\'inspection', 'Ronde d', 'Étapes du plancher', 'Explorer librement']) assert.match(h, new RegExp(mot)); });
 
+for (const type of ['stm', 'dr']) test(`« Tes tâches », faites dans l’ordre affiché : la ronde pose ses questions, la fiche se finit, la question 16 accepte « Oui » ; un seul nombre d’arrêts (${type})`, () => {
+  const { M, C, F, remplit, manque } = carte(type), stm = type === 'stm'; poseRonde(M, type); M.joue('inter_ronde_entretien_v218.js'); M.choisit(); const zone = { marque: 'graissage A fixe', o: { userData: {} } }; if (stm) M.zones.push(zone);
+  const R = M.window.__ronde, P = pointage(M.I, null), liste = () => P.reste().map((r) => r[0]).filter((k) => k !== 'etapes'), panneau = () => M.crees.find((e) => e.id === 'ronde213').innerHTML, question = () => M.crees.find((e) => e.id === 'ronde-q');
+  assert.deepEqual(liste(), stm ? ['ronde', 'graisse', 'fiche', 'carte'] : ['ronde', 'fiche', 'carte']); assert.match(P.reste()[stm ? 2 : 1][2], /ronde la remplit/); const N = stm ? 9 : 8;
+  assert.equal(P.reste()[0][2], `0 arrêt vu sur ${N}`); R.demarre(); assert.ok(panneau().includes(`<em>0/${N}</em>`), 'la ronde ne compte pas les mêmes arrêts que la liste');
+  M.zones.filter((z) => /^ronde /.test(z.marque) && z.actif()).forEach((z) => z.agit()); let q = 0; while (question() && !question().hidden && q < 9) { envoie(question(), 'click', cible({ 'data-v': 'c' })); q++; } assert.equal(q, stm ? 4 : 2, 'questions d’items rouges posées par la ronde');
+  assert.ok(panneau().includes(`<em>${N}/${N}</em>`)); assert.ok(panneau().includes(stm ? 'Reste le graissage' : 'finis et signe la fiche')); assert.ok(P.bilan().bien.includes(`Ronde d'entretien : ${N} arrêts sur ${N} vus`)); assert.equal(liste()[0], stm ? 'graisse' : 'fiche');
+  if (stm) { zone.o.userData.fait = true; for (let i = 0; i < 40; i++) M.images.forEach((f) => { try { f(0.016); } catch (e) { /* écran absent */ } }); assert.equal(F.t.av16, 'c', 'graissage fait : item 16 coché'); assert.ok(panneau().includes('finis et signe la fiche')); assert.equal(liste()[0], 'fiche'); }
+  F.restants('av').forEach((x) => F.coche('av', x.n)); assert.deepEqual(liste(), stm ? ['carte', 'fiche'] : ['fiche', 'carte'], 'la suite de la fiche attend le groupe, donc la carte signée');
+  remplit({ 16: 'o' }); assert.deepEqual(manque(), []); });
+
 // le vrai formulaire SSE (jeu et situation fictive), avec ses éléments posés dans la scène ; le bilan le lit
 function sse(type) { const M = monde(type), pose = (nom) => { if (M.scene.getObjectByName(nom)) return; const o = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial()); o.name = nom; M.scene.add(o); }; ERREURS.forEach((e) => e.cache.forEach(pose));
   const d = HTML.indexOf('// ---- inter_inspection_sse_v252.js'), code = HTML.slice(d, HTML.indexOf('\n  // ---- inter_inspection_etapes_v255.js', d)); M.FOREUSE.type = type; const cree = M.document.createElement; M.document.createElement = () => { const e = cree(); e.querySelector = () => element(); return e; };
@@ -114,7 +195,7 @@ test('items impossibles à voir dans la scène : marqués dans les deux formulai
     F.ouvre(); const lignes = [...el.innerHTML.matchAll(/id="f199-av(\d+)">(.*?)<\/div>/g)]; assert.equal(lignes.length, 25); assert.deepEqual(lignes.filter((l) => /pas vérifiable ici/.test(l[2])).map((l) => +l[1]), sans, type);
     const arrets = R.ARRETS.flatMap((a) => a.items); for (const n of sans) assert.ok(!arrets.includes(n), `item ${n} : « pas vérifiable ici », mais la ronde a un arrêt`); for (let n = 2; n <= 25; n++) assert.ok(arrets.includes(n) || sans.includes(n), `item ${n} : ni arrêt, ni marque`);
     for (let n = 1; n <= 25; n++) if (!sans.includes(n)) { assert.equal(F.bloque(), 'avant'); F.coche('av', n); } assert.equal(F.bloque(), '', 'le groupe attend encore un item impossible à voir'); assert.equal(F.t['av' + sans[0]], undefined); }
-  const { S } = sse('stm'), absents = S.ITEMS.filter((x) => x.abs).map((x) => x.id); assert.deepEqual(absents.sort(), ['e2', 'e5', 'p5', 'q8', 'q9', 'u1', 'u2', 'u6', 'u7', 'u8']); assert.ok(!S.jeu.PARCOURS.some((id) => absents.includes(id)));
+  const { S } = sse('stm'), absents = S.ITEMS.filter((x) => x.abs).map((x) => x.id); assert.deepEqual(absents.sort(), ['e2', 'e5', 'p5', 'q8', 'q9', 'u1', 'u2', 'u4', 'u6', 'u7', 'u8']); assert.ok(!S.jeu.PARCOURS.some((id) => absents.includes(id)));
   S.demarreSit('vierge', ['pullcord']); S.ITEMS.forEach((x) => S.repond(x.id, x.abs ? (x.inv ? 'o' : 'n') : x.inv ? 'n' : 'o')); assert.equal(S.verifie().autres, 0); });
 
 test('écran « Angle » : avec la DR1500-U, aucun curseur demandé, ni bouton, ni invite sur la foreuse', () => {
@@ -154,7 +235,11 @@ test('ronde : « quoi regarder » reprend les mots de sa source', () => {
   const glb = Buffer.from(fs.readFileSync(path.join(RACINE, 'rack_installation.txt'), 'utf8'), 'base64'), support = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.find((n) => n.extras && n.extras.etapes).extras.etapes;
   const nu = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // le formulaire écrit « accéssibles »
   const source = (id) => (/^r\d/.test(id) ? support[+id.slice(1)].text : JSON.parse('"' + new RegExp('\\{ id: "' + id + '",[^\\n]*? q: "((?:[^"\\\\]|\\\\.)*)"').exec(HTML)[1] + '"'));
-  for (const [k, [phrase, ids]] of Object.entries(V)) { if (/STM-1500/.test(ids)) continue; const textes = nu(ids.split(' ').map(source).join(' ')); for (const mot of nu(phrase).split(/[^a-z0-9]+/).filter((m) => m.length > 3)) assert.ok(textes.includes(mot.slice(0, 5)), `item ${k} : « ${mot} » absent de « ${textes} »`); } });
+  // hors du dépôt : phrases recopiées de pieces-3d (dr1500-u P007 ; pompe-bean-420 P02, repère 19 ; figure 6 du manuel ; tube-eau P02)
+  const CITE = { 5: 'Réservoir hydraulique : jauge de niveau et thermomètre sur la face +Z (groupe)', 8: 'Petcock (robinet de niveau d’huile). Au bas du couvercle arrière (« PETCOCK OIL LEVEL », figure 7) de la pompe',
+    9: 'DISCHARGE LINE (sortie de la pompe) : PRESSURE GAUGE (manomètre), PRESSURE RELIEF VALVE (soupape de sûreté)', 10: 'Flotte : un cylindre fermé par deux joues, et un bras en tube carré qui le porte, dans le réservoir d’eau' };
+  for (const n of [21, 22]) assert.equal(V[n], undefined, `item ${n} : aucune source au dépôt`);
+  for (const [k, [phrase, ids]] of Object.entries(V)) { assert.ok(ids, 'item ' + k + ' : sans source'); assert.ok(phrase.split(/\s+/).length <= 20, 'item ' + k + ' : phrase trop longue'); if (!CITE[k] && /STM-1500/.test(ids)) continue; const textes = nu(CITE[k] || ids.split(' ').map(source).join(' ')); for (const mot of nu(phrase).split(/[^a-z0-9]+/).filter((m) => m.length > 3)) assert.ok(textes.includes(mot.slice(0, 5)), `item ${k} : « ${mot} » absent de « ${textes} »`); } });
 
 // pied d'un papier : ce qu'il dit de faire ensuite
 function pied(M) { const R = {}, cree = M.document.createElement; M.document.createElement = () => { const e = cree(); e.querySelector = (s) => (R[s] = R[s] || element()); return e; };

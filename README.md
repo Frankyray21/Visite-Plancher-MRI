@@ -212,6 +212,18 @@ fabrication, sinon elles disparaîtront (`git log` donne le scénario de chacune
   `inter_rack_installation.js`, `inter_video_v206.js`, `patch_accueil_v123.js`, `patch_prise_en_main_v176.js`, `patch_socle_v46.js` et le module
   hors ligne : textes et petites corrections.
 
+Ajouts de la ronde 4, contenu et règles (même jour) :
+
+- `patch_cage.js` (`CAGE_PANNEAU`, `separePanneau`) : le panneau à côté de la porte est une maille à part (`Cloture_panneau`), la seule que l'erreur
+  « clôture » du jeu enlève ; dans la zone `cloture`, ses soudures et ses ombres partent et reviennent avec lui ;
+- `inter_ruban_v151.js` (`K.FEUX`, `K.VIF`) : les deux feux de la barricade battent ; `inter_cable_600v_v172.js` : le câble 600 V ne touche plus au
+  garde-corps ; zone `cloture` (`stylo`) : les cartons d'inspection de l'extincteur sont remplis jusqu'à la dernière rangée ;
+- `inter_carte_remplir_v193.js` (`abs`, `ABSENT`, `vides`), `inter_fiche_inspection_v199.js` (`K.ICI`), `inter_inspection_sse_v252.js` (`abs` sur u4) :
+  refuge, plans de forage et deuxième extincteur ne sont pas montrés ici ; la page le dit et n'exige plus de réponse inventée ;
+- `inter_ronde_entretien_v218.js` (`K.VOIR`) : où regarder pour 5, 8, 9 et 10, avec la source de chaque phrase ; 21 et 22 attendent une source ;
+- `inter_pointage_v216.js` (`K.reste`) : « Tes tâches » dans l'ordre de travail, même nombre d'arrêts que la ronde et le bilan ;
+- `inter_video_v206.js` (`REGLES`) : à 7 min 02, « Mesurer la lisse : 1 à 1,2 m », quand la voix dit encore « sans mesurer ».
+
 Ajouts de la ronde 3, textes, formulaires et bilan (même jour) :
 
 - `inter_affiche_porte.js`, nouveau : l'affiche rouge de la porte de la cage s'ouvre en grand, avec ses deux règles en mots simples ;
