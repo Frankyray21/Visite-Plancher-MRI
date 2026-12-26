@@ -19174,7 +19174,7 @@
     function aVoir() { return ARRETS.filter(function (a) { return !a.auto; }); }
     function compte() { return aVoir().filter(fait).length; }
     K.compte = compte;
-    function finie() { var g = nGraisse(); return compte() < aVoir().length ? "" : g[0] < g[1] ? "Ronde complète. Reste le graissage, au pistolet." : "Ronde complète : finis et signe la fiche."; }
+    function finie() { var g = nGraisse(); return compte() < aVoir().length ? "" : g[0] < g[1] ? "Ronde complète. Reste le graissage, au pistolet." : g[1] ? "Ronde et graissage faits : finis la partie « avant démarrage » de la fiche." /* ronde 5 : la fiche se signe après la carte et le démarrage */ : "Ronde complète : finis et signe la fiche."; }
     // v221 (pointage de fin de partie, inter_pointage_v216.js) : items de la fiche cochés ✔ dont l'arret de la ronde n'a pas ete vu
     K.nonVus = function () { var l = []; ARRETS.forEach(function (a) { if (a.auto || fait(a)) return; a.items.forEach(function (k) { if (F.t["av" + k] === "c") l.push(k); }); }); return l.sort(function (x, y) { return x - y; }); };
     var dernier = "";
