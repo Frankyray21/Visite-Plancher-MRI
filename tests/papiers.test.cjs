@@ -332,7 +332,8 @@ test('fiche d’inspection : un item rouge non conforme est la raison du refus, 
 test('pistolet à graisse : la DR1500-U ne promet pas de graisseurs en ambre', () => {
   for (const type of ['stm', 'dr']) { const M = monde(type), cree = M.document.createElement, encre = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }); M.document.createElement = () => Object.assign(cree(), { getContext: () => encre });
     const K = (M.joue('inter_graissage_v189.js'), M.window.__graissage); M.FOREUSE.type = type; for (let k = 0; k < 4; k++) M.minuteries.splice(0).forEach((f) => f());
-    assert.equal(/marqués en ambre/.test(K.MSG), type === 'stm'); assert.match(K.MSG, /groupe arrêté \(avant démarrage\), porte de cage ouverte/); if (type === 'dr') { assert.match(K.MSG, /pas de graisseurs/); assert.match(K.MSG, /item 16/); } } });
+    assert.equal(/marqués en ambre/.test(K.MSG), type === 'stm'); assert.match(K.MSG, /groupe arrêté \(avant démarrage\), porte de cage ouverte/); if (type === 'dr') { assert.match(K.MSG, /pas de graisseurs/); assert.match(K.MSG, /item 16/); }
+    assert.equal(K.prend(), false); assert.match(M.messages.at(-1) || '', /pistolet à graisse arrive.*Réessaie/, '« Prendre le pistolet » pendant le chargement : rien ne se passe, rien ne le dit'); } });
 
 // le vrai pistolet, les vrais boutons du groupe et le vrai bilan ; image() = une image de la page
 function pistolet() { const M = monde('stm'), R = {}, prets = [], cree = M.document.createElement, encre = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }), bloc = (nom, pere = M.scene) => { const o = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshStandardMaterial()); o.name = nom; pere.add(o); return o; };
