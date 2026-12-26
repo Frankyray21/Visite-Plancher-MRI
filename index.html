@@ -17169,7 +17169,6 @@
       signalees().forEach(function (x) { var p = K.plan[x.n] || {}; if (!x.abs && (!bon(p.type) || !bon(p.ctrl))) m.push({ id: "p" + x.n, mot: "planification #R " + x.n }); });
       if (!bon(K.nom)) m.push({ id: "sig", mot: "signature" + (K.nom.trim() ? " : écris ton nom" : "") }); return m; }
     K.manque = manque; K.bloque = function () { return !K.remplie; };
-    try { K.nom = localStorage.getItem("visite-carte-nom") || ""; } catch (e) {}   // nom du travailleur retenu sur cet appareil (commodite)
 
     // ---- habillage : la page du formulaire en fond, rien d'autre ; reponses a l'encre bleue
     var st = document.createElement("style"); st.textContent = [
@@ -17374,7 +17373,7 @@
       if (m.length) { var c = document.getElementById("c192-" + m[0].id); if (c) { try { c.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash");
           var L1 = [], i = c; if (enListe()) L1 = [].slice.call(c.querySelectorAll("input,select")); else while ((i = i.nextElementSibling) && !(i.classList && i.classList.contains("c-rang"))) L1.push(i);
           i = L1.filter(function (x) { return x.tagName === "SELECT" ? !x.value : x.tagName === "INPUT" && x.getAttribute("data-k") !== "t" && !bon(x.value); })[0]; if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
-      K.heure = hhmm(); K.remplie = true; K.bilan.signee = K.heure; try { localStorage.setItem("visite-carte-nom", K.nom.trim()); } catch (e) {}
+      K.heure = hhmm(); K.remplie = true; K.bilan.signee = K.heure;
       var h = el.querySelector('[data-r="heure"]'); if (h) h.textContent = K.heure; majPied();
       setTimeout(function () { ferme(); I.message("Carte de travail signée à " + K.heure + "." + suite(), 5000); }, 900); }
     // le clavier, la souris et le toucher restent dans la carte (le visiteur ne marche pas pendant qu'il ecrit)
@@ -17400,7 +17399,7 @@
       (K.plan[n] = K.plan[n] || {})[k] = li ? t.value : ""; if (K.remplie && manque().length) resigner();
       var P = el.querySelector('[data-r="plan"]'); if (P) { P.innerHTML = enListe() ? planListe() : planif(); var s = P.querySelector((li && autre(k, t.value) ? "input" : "select") + '[data-p="' + n + '"][data-k="' + k + '"]'); if (s) try { s.focus({ preventScroll: true }); } catch (x) {} } majPied(); });
     document.body.appendChild(el);
-    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); K.face = "int"; chargeImage(); dessine(); el.hidden = false; document.documentElement.classList.add("carte192"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1; if (K.guideur && K.guideur.ouverte) K.guideur.ouverte();   /* v220 */
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); K.face = "int"; chargeImage(); if (!K.nom && I.ficheInspection) K.nom = I.ficheInspection.nom || "";   /* ronde 5 (VI-F03) : le nom suit la partie (inter_garde_partie.js), plus l'appareil */ dessine(); el.hidden = false; document.documentElement.classList.add("carte192"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1; if (K.guideur && K.guideur.ouverte) K.guideur.ouverte();   /* v220 */
       try { var f = el.querySelector(".c-feuille"); f.scrollTop = 0; f.scrollLeft = 0; f.focus({ preventScroll: true }); } catch (e) {} }
     function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("carte192"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {} }
     K.ouvre = ouvre; K.ferme = ferme;
@@ -17493,7 +17492,6 @@
       (K.avise && rougesX().length ? ["av"] : ["av", "ap"]).forEach(function (sid) { restants(sid).forEach(function (x) { m.push({ id: sid + x.n, mot: parId[sid].titre.toLowerCase().replace("vérifications ", "") + " " + x.n }); }); });
       return m; }
     K.manque = manque;
-    try { K.nom = localStorage.getItem("visite-carte-nom") || ""; } catch (e) {}
     function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + " h " + ("0" + d.getMinutes()).slice(-2); }
     function jour() { var d = new Date(); return d.getDate() + " " + ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juill.", "août", "sept.", "oct.", "nov.", "déc."][d.getMonth()] + " " + d.getFullYear(); }
 
@@ -17591,7 +17589,7 @@
       b.classList.toggle("ok", !m.length); }
     function signe() { if (K.signee) { ferme(); return; } if (rougesX().length && !K.avise) { var rg = el.querySelector('[data-r="regle"]'); if (rg) { rg.scrollIntoView({ block: "center" }); rg.classList.remove("flash"); void rg.offsetWidth; rg.classList.add("flash"); } return; }
       var m = manque(); if (m.length) { var c = document.getElementById("f199-" + m[0].id); if (c) { try { c.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { c.scrollIntoView(); } c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); var i = c.querySelector("input"); if (i) try { i.focus({ preventScroll: true }); } catch (e) {} } return; }
-      K.heure = hhmm(); K.signee = true; K.bilan.signee = K.heure; try { localStorage.setItem("visite-carte-nom", K.nom.trim()); } catch (e) {} dessine();
+      K.heure = hhmm(); K.signee = true; K.bilan.signee = K.heure; dessine();
       setTimeout(function () { ferme(); I.message("Fiche d'inspection signée à " + K.heure + "." + (rougesX().length ? " Les travaux restent arrêtés jusqu'à la réparation." : ""), 4500); }, 700); }
     function annuleSignature() { if (K.signee) { K.signee = false; K.heure = ""; } }
     // case T : vide -> ✔ -> X -> vide
@@ -17615,7 +17613,7 @@
       coche(sid, n); });
     el.addEventListener("input", function (e) { var t = e.target, c = t && t.getAttribute && t.getAttribute("data-c"); if (!c) return; K[c] = t.value; if (c === "nom" || c === "foreuse") annuleSignature(); majPied(); });
     document.body.appendChild(el);
-    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); dessine(); el.hidden = false; document.documentElement.classList.add("fiche199"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1;
+    function ouvre() { if (K.ouvert) return; K.ouvert = true; I.message("", 1); if (!K.nom && I.carteRemplir) K.nom = I.carteRemplir.nom || "";   /* ronde 5 (VI-F03) : le nom ecrit sur la carte de travail */ dessine(); el.hidden = false; document.documentElement.classList.add("fiche199"); K.bilan.ouvertures = (K.bilan.ouvertures || 0) + 1;
       try { var f = el.querySelector(".f-feuille"); f.scrollTop = 0; f.focus({ preventScroll: true }); } catch (e) {} }
     function ferme() { if (!K.ouvert) return; K.ouvert = false; el.hidden = true; document.documentElement.classList.remove("fiche199"); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {} }
     K.ouvre = ouvre; K.ferme = ferme;
@@ -30861,11 +30859,12 @@ REAL.zone("perf", function (Z) {
 // version : recharger », affichage 3D arrete, aller-retour entre les deux foreuses). Avant, carte, fiche, formulaire SSE, ronde, pointage et pratique repartaient
 // a zero sans avertir. Garde dans sessionStorage, une partie par foreuse : fermer l'onglet ou « Nouvelle partie » efface tout, et rien n'est repris
 // apres K.HEURES heures (tablette partagee : les papiers d'une personne ne s'ouvrent pas chez la suivante). Les points graisses sont gardes ; le groupe
-// repart arrete et le message le dit. En construction, la premiere page offre de reprendre a l'etape ou la personne etait. window.__garde = K. K.ACTIF = false : rien n'est garde.
+// repart arrete et le message le dit. Le nom de la personne suit la meme regle (ronde 5 ; il restait sur l'appareil, sans date). En construction, la premiere page offre de reprendre a l'etape ou la personne etait. window.__garde = K. K.ACTIF = false : rien n'est garde.
 (function () { "use strict";
   var K = { ACTIF: true, CLE: "visite-partie-", HEURES: 4, repris: false, fini: false, erreur: null };
   try { window.__garde = K; } catch (e) {}
   if (!K.ACTIF) return;
+  try { localStorage.removeItem("visite-carte-nom"); } catch (e) {}   // nom laisse sur l'appareil par une version d'avant la ronde 5 : la personne suivante signait sous celui d'avant
   var CARTE = ["remplie", "heure", "rep", "txt", "plan", "nom", "tache", "endroit", "initiales", "heureP", "ch", "cb"],
     FICHE = ["signee", "heure", "t", "conj", "quart", "nom", "foreuse", "debut", "fin", "com"], SSE = ["rep", "act", "resp", "ech", "cor", "ent", "com"], T0 = null, dernier = "", reprendRonde = false, marchait = false, ecran = null;
   // app Android : la page tuee faute de memoire perd son sessionStorage avec elle ; l'app garde la partie en memoire (MainActivity.java, Partie)
@@ -30911,9 +30910,11 @@ REAL.zone("perf", function (Z) {
     b.addEventListener("click", function () { A.vers = p.n; ecran = p.ecran; if (window.__ouvertureV19) window.__ouvertureV19.vu = true; /* carton d'ouverture : deja lu */ A.choisit("construire"); });
     var m = setInterval(function () { if (A.entrees) { clearInterval(m); d.remove(); } }, 300); })(); } catch (e) { K.erreur = String(e); }
   K.garde = function () { if (!T0 || K.fini) return; try { var e = etat(), s = JSON.stringify(e); if (s === dernier) return; stock().setItem(K.CLE + T0, JSON.stringify({ q: Date.now(), e: e })); dernier = s; } catch (x) { K.erreur = String(x && x.message || x); } };
-  K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { stock().removeItem(K.CLE + t); }); } catch (e) {} try { localStorage.removeItem("visite-carte-nom"); } catch (e) {} };   // le nom aussi : la personne suivante signait sous celui d'avant
+  K.efface = function () { K.fini = true; try { ["stm", "dr"].forEach(function (t) { stock().removeItem(K.CLE + t); }); } catch (e) {} };   // le nom aussi : il est dans la carte et la fiche
+  // l'autre foreuse, dans le meme onglet et les memes heures : la personne n'a pas a recrire son nom
+  function leNom(C) { var a = lit(T0 === "stm" ? "dr" : "stm"); if (C && C.ACTIF && !C.nom && a) C.nom = a.carte && a.carte.nom || a.fiche && a.fiche.nom || ""; }
   (function attend() { var F = window.__foreuse, I = window.__inter71; if (!F || !F.type || !I || !I.carteRemplir) { setTimeout(attend, 300); return; }   // la foreuse est fixee au choix de la premiere page
-    try { T0 = F.type; var T = phrases(reprend()); if (window.__pointage) window.__pointage.avis = T; annonce(T); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
+    try { T0 = F.type; var T = phrases(reprend()); leNom(I.carteRemplir); if (window.__pointage) window.__pointage.avis = T; annonce(T); } catch (e) { K.erreur = String(e && e.stack || e).slice(0, 400); }
     setInterval(K.garde, 3000); window.addEventListener("pagehide", K.garde); document.addEventListener("visibilitychange", function () { if (document.hidden) K.garde(); }); })();
 })();
 </script>

@@ -38,6 +38,14 @@ test('« Nouvelle partie » : deux touchers, et le nom de la personne d’avant 
   touche(1000); assert.equal(recharges, 0, 'un seul toucher efface tout'); assert.match(b.textContent, /Tout effacer/); touche(1200); assert.equal(recharges, 0, 'un double appui efface tout');
   minuteries.filter((m) => m[1] === 3000).forEach((m) => m[0]()); assert.equal(b.textContent, 'Nouvelle partie'); touche(9000); assert.equal(recharges, 0, 'le premier toucher compte encore après 3 s'); touche(9800); assert.deepEqual([recharges, effaces], [1, 1]); });
 
+test('le nom de la personne (VI-F03) : il suit la partie, pas l’appareil ; onglet neuf ou 4 heures passées, il ne revient pas ; de la carte à la fiche, et d’une foreuse à l’autre, si', () => {
+  const s = stock(), vieux = stock({ 'visite-carte-nom': 'Personne A' }), dr = { __foreuse: { type: 'dr' } }; remplit(page(s)); const p = page(s, null, vieux); assert.equal(p.I.carteRemplir.nom, 'Essai'); assert.deepEqual(vieux.m, {}, 'nom laissé par une version d’avant');
+  assert.equal(page(s, null, stock(), undefined, dr).I.carteRemplir.nom, 'Essai', 'même onglet, autre foreuse : nom à réécrire'); assert.equal(page(stock(), null, vieux).I.carteRemplir.nom, '', 'onglet neuf');
+  const g = JSON.parse(s.m['visite-partie-stm']); g.q -= 4 * 3600000 + 1; const tard = () => stock({ 'visite-partie-stm': JSON.stringify(g) }); assert.deepEqual([page(tard()), page(tard(), null, stock(), undefined, dr)].map((x) => x.I.carteRemplir.nom), ['', ''], '4 heures passées');
+  // les vrais modules : rien n'est lu ni écrit sur l'appareil, et un papier au nom vide prend celui de l'autre
+  assert.doesNotMatch(HTML, /localStorage\.(get|set)Item\("visite-carte-nom"/); const prend = (de, I, nom) => { const l = HTML.slice(HTML.indexOf('// ---- ' + de)).match(/\n    function ouvre\(\) \{[^\n]*?(if \(!K\.nom && [^;]*;)/)[1], K = { nom }; new Function('K', 'I', l)(K, I); return K.nom; };
+  for (const [de, autre] of [['inter_fiche_inspection_v199.js', 'carteRemplir'], ['inter_carte_remplir_v193.js', 'ficheInspection']]) assert.deepEqual([prend(de, { [autre]: { nom: 'Essai' } }, ''), prend(de, { [autre]: { nom: 'Essai' } }, 'Autre'), prend(de, {}, '')], ['Essai', 'Autre', ''], de); });
+
 test('construction : la page rechargée offre de reprendre à l’étape où la personne était', () => {
   const s = stock(), neuf = () => ({ ouvert: true, entrees: 0, choisit(m) { this.choix = m; } }); assert.equal(page(s, null, stock(), neuf()).crees.length, 0, 'offre sans partie');
   const p = page(s); p.window.__accueil.lieu = () => 18; p.window.__ecransV19 = { actif: 'demontage' }; p.G.garde();
