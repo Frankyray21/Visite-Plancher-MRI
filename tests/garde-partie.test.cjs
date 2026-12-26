@@ -66,7 +66,7 @@ function telephone(h = { L: [null], i: 0 }) {
   const ecoute = {}, tics = [], suite = [], sauts = [], T = { h, quittee: false, I: { carteRemplir: fenetre(), ficheInspection: fenetre(), message() {} }, elements: {} };
   const window = { __inter71: T.I, __accueil: { ouvert: false, entrees: 1 }, addEventListener(t, f) { (ecoute[t] = ecoute[t] || []).push(f); },
     history: { get state() { return h.L[h.i]; }, pushState(s) { h.L.splice(h.i + 1, h.L.length, s); h.i++; }, go(n) { sauts.push(n); } } };
-  const document = { hidden: false, body: { classList: { contains: () => false } }, getElementById: () => null, querySelector: (q) => T.elements[q] || null };
+  const document = { hidden: false, body: { classList: { contains: () => false } }, getElementById: (id) => T.elements['#' + id] || null, querySelector: (q) => T.elements[q] || null };
   new Function('window', 'document', 'setTimeout', 'setInterval', RETOUR)(window, document, (f) => { suite.push(f); }, (f) => { tics.push(f); }); T.R = window.__retour; T.window = window;
   const arrive = () => { while (sauts.length) { const n = sauts.shift(); if (h.i + n < 0) { T.quittee = true; continue; } h.i += n; ecoute.popstate.forEach((f) => f({})); } };
   T.touche = () => { T.R.touche({ isTrusted: true, type: 'click' }); suite.splice(0).forEach((f) => f()); }; T.retour = () => { sauts.push(-1); arrive(); }; T.passe = (s) => { for (let k = 0; k < s * 5; k++) { tics.forEach((f) => f()); arrive(); } };
@@ -91,6 +91,22 @@ test('bouton Retour avant que la prise en main s’ouvre : elle est passée, jam
 test('bouton Retour pendant « Trouve les erreurs » : le premier demande, le deuxième quitte la partie', () => {
   const T = telephone(), b = { textContent: 'Quitter', click() { if (this.textContent === 'Quitter') this.textContent = 'Quitter la partie?'; else T.I.inspectionSSE.jeu.on = false; } }; T.elements['#jeu253 [data-j="quitte"]'] = b;
   T.I.inspectionSSE = { jeu: { on: true, quitte() { this.on = false; } } }; T.touche(); T.retour(); assert.deepEqual([T.I.inspectionSSE.jeu.on, b.textContent, T.quittee], [true, 'Quitter la partie?', false]); T.retour(); assert.deepEqual([T.I.inspectionSSE.jeu.on, T.quittee], [false, false]); });
+
+test('bouton Retour pendant une situation fictive (VI-B11) : il ramène au formulaire, exercice intact ; Retour après Retour demande, puis la termine ; jamais la page d’un coup', () => {
+  const T = telephone(), dits = [], S = T.I.inspectionSSE = { ouvert: true, sit: { err: 3 }, vue: null, ouvre() { this.ouvert = true; }, ferme() { this.ouvert = false; }, finSit() { this.sit = null; } }, etat = () => [S.ouvert, !!S.sit, T.quittee]; T.I.message = (t) => dits.push(t);
+  T.touche(); S.ferme(); T.touche(); T.passe(5); T.retour(); assert.deepEqual(etat(), [true, true, false], 'on cherchait les erreurs : le formulaire ne revient pas');
+  T.touche(); T.retour(); assert.deepEqual(etat(), [false, true, false], 'formulaire rouvert et touché : Retour le ferme'); T.touche(); T.I.ficheInspection.ouvert = true; T.touche(); T.retour(); assert.deepEqual([T.I.ficheInspection.ouvert, ...etat()], [false, false, true, false], 'la dernière chose ouverte d’abord');
+  T.touche(); T.retour(); assert.deepEqual([etat(), dits], [[true, true, false], []]); T.retour(); assert.deepEqual(etat(), [true, true, false]); assert.match(dits.join(), /terminer la situation fictive : Retour encore une fois/);
+  T.retour(); assert.deepEqual(etat(), [false, false, false]); assert.match(dits[1], /Situation terminée/); T.passe(5); assert.equal(T.entrees(), 0, 'une entrée reste : Retour pour rien'); T.retour(); assert.equal(T.quittee, true); assert.equal(T.R.erreur, null); });
+
+test('bouton Retour pendant le guidage (repère de la carte, « Voir dans la place de travail », VI-B11) : il ramène au formulaire, sur l’item ; « Arrêter le guidage » ne laisse pas d’entrée', () => {
+  for (const [nom, id] of [['carteRemplir', '#guide220'], ['inspectionSSE', '#guide252']]) for (const vue of nom === 'inspectionSSE' ? [null, 'a1'] : [null]) {
+    const T = telephone(), fleche = T.elements[id] = { hidden: true }, F = T.I[nom] = { ouvert: false, vue, ouvre() { this.ouvert = true; fleche.hidden = true; }, ferme() { this.ouvert = false; } }, va = () => { F.ferme(); fleche.hidden = false; T.touche(); T.passe(5); }; F.guide = { revient: () => F.ouvre() }; T.elements['#insp252 .v-f'] = { click() { F.vue = null; } };
+    F.ouvre(); T.touche(); va(); T.retour(); assert.deepEqual([F.ouvert, F.vue, T.quittee], [true, vue, false], nom); if (vue) { T.retour(); assert.deepEqual([F.ouvert, F.vue], [true, null], 'le volet d’abord'); } T.retour(); assert.deepEqual([F.ouvert, T.quittee], [false, false]); T.passe(5); T.retour(); assert.equal(T.quittee, true, nom + ' : Retour pour rien');
+    T.quittee = false; F.ouvre(); T.touche(); va(); fleche.hidden = true; T.touche(); T.passe(8); assert.equal(T.entrees(), 0, nom + ' : guidage arrêté, une entrée reste'); assert.equal(T.R.erreur, null); }
+  // le vrai retour du formulaire SSE : l'item qu'on allait voir, ou le bilan de la situation
+  const [, corps] = /G\.revient = function \(\) \{(.*?)\};   \/\//.exec(HTML), essai = (vue, actif, retour) => { const G = { actif, retour, arrete() { G.actif = G.retour = null; } }; let ouvert = 0; new Function('K', 'G', 'ouvre', corps)({ vue }, G, () => { ouvert++; }); return [G.actif, G.retour, ouvert]; };
+  assert.deepEqual([essai('a1', 'a1', null), essai('a1', null, 'a1'), essai('bilan', 'q2', null)], [[null, 'a1', 1], [null, 'a1', 1], [null, null, 1]]); });
 
 test('bouton Retour : les gestes sont écoutés avant tout le reste, changer de foreuse n’ajoute pas d’entrée, l’application Android recule puis passe à l’arrière-plan', () => {
   assert.ok(HTML.indexOf('R.touche(e)') > 0 && HTML.indexOf('R.touche(e)') < HTML.indexOf('stopImmediatePropagation'), 'un module arrête le geste avant'); assert.doesNotMatch(HTML, /location\.hash = /, 'une adresse changée ainsi ajoute une entrée : Retour pour rien');

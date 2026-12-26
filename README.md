@@ -298,6 +298,12 @@ Ajouts de la ronde 4, écran et reprise (même jour) :
   sans geste, Chrome oui. `inter_ronde_entretien_v218.js` (`K.question`, `K.passe`) : Retour pendant la question, l'endroit reste à voir ;
 - `tests/essai-visite.cjs` : attend des états de la page (plaque, message, tours de boucle), plus des durées.
 
+Ajouts de la ronde 5, écran et reprise (26 décembre 2026) :
+
+- `inter_retour.js` (`carte-voir`, `sse-voir`, `finsit`, `cherche`) et `inter_inspection_sse_v252.js` (`G.revient`) : un formulaire fermé pour aller voir
+  (repère de la carte, « Voir dans la place de travail », situation fictive) reste ouvert dessous. Retour y ramène, réponses et exercice intacts. Pendant une
+  situation fictive, un Retour qui suit un Retour demande d'abord, puis la termine ; la page ne se quitte jamais d'un coup.
+
 ## Réalisme et détails (version 261, 22 décembre 2026)
 
 Un bloc de 33 modules ajouté juste avant `patch_version.js`, hors de la chaîne de construction : de la ligne `inter_realisme_v261.js` jusqu'à

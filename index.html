@@ -18151,6 +18151,7 @@
     function vu(i) { if (JEU.on) { JEU.arrive(); return; } G.vus[i] = true; if (G.vus.some(function (v) { return !v; })) { I.message("Encore un endroit à voir.", 3000); return; }
       G.retour = G.actif; G.actif = null; I.message("Vu. Retourne au formulaire SSE (dessus du power pack) pour répondre.", 4500); boucle(); }
     G.arrete = function () { G.actif = null; G.retour = null; maj(); };
+    G.revient = function () { if (K.vue === "bilan") G.arrete(); else { G.retour = G.retour || G.actif; G.actif = null; } ouvre(); };   // ronde 5 (VI-B11), bouton Retour du téléphone : le formulaire, sur l'item qu'on allait voir (ou le bilan)
     var ge = document.createElement("div"); ge.id = "guide252"; ge.hidden = true;
     ge.innerHTML = '<div class="g-f"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4 40 38 22 30 4 38z" fill="#2f74d0" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg></div><div class="g-t"></div><button type="button" class="g-x">Arrêter le guidage</button>';
     document.body.appendChild(ge); var F = ge.querySelector(".g-f"), T = ge.querySelector(".g-t");
@@ -30775,7 +30776,9 @@ REAL.zone("perf", function (Z) {
 //    et la prise en main s'ouvrent toutes seules après une autre fenêtre : leur entrée est prise d'avance, à l'entrée dans la visite (attendues) ;
 //  - après un rechargement, history.state dit encore où l'on était : les entrées de ce qui était ouvert sont remontées ;
 //  - l'app des procédures (cadre de la tablette) a ses propres entrées : Retour recule d'abord dans l'app, puis ferme la tablette ;
-//  - jeu « Trouve les erreurs » : deux Retours, comme les deux touchers de « Quitter » (un geste échappé ne perd pas la partie).
+//  - jeu « Trouve les erreurs » : deux Retours, comme les deux touchers de « Quitter » (un geste échappé ne perd pas la partie) ;
+//  - ronde 5 (VI-B11) : un formulaire fermé pour aller voir (repère de la carte, « Voir dans la place de travail », situation fictive) reste ouvert dessous : Retour
+//    y ramène, réponses et exercice intacts. Situation fictive, si Retour suit Retour : formulaire, puis on demande, puis elle se termine ; jamais la page d'un coup.
 // App Android : MainActivity.java appelle goBack() tant qu'il reste une entrée, puis passe l'app à l'arrière-plan : même effet. Diagnostic : window.__retour
 // (pile = ce qui est ouvert, dans l'ordre). K.ACTIF = false : comme avant.
 (function () { "use strict";
@@ -30791,6 +30794,10 @@ REAL.zone("perf", function (Z) {
   function pret() { return document.body.classList.contains("acc-mode-pret"); }
   function simple(nom, m) { return [nom, function () { return m().ouvert; }, function () { m().ferme(); }]; }
   var QUITTER = '#jeu253 [data-j="quitte"]';   // premier toucher : le bouton demande « Quitter la partie? » pendant 3 s
+  function dit(t, ms) { window.__inter71.message(t, ms); }
+  function fleche(id) { var g = $(id); return !!g && !g.hidden; }   // guidage en cours : la flèche bleue, ou son repère à l'écran
+  function guideSse() { var J = I("inspectionSSE").jeu; return fleche("guide252") && !(J && J.on); }
+  var bascule = false, tSit = -1e9;   // situation fictive : passage formulaire <-> place de travail déjà fait par Retour depuis le dernier toucher ; heure de la demande
   function aDemander() { var J = I("inspectionSSE").jeu, b = J && J.on && document.querySelector(QUITTER); return !!b && b.textContent === "Quitter"; }
   // [nom, est ouverte ?, ferme, ouverte dans] ; ouvertes au même instant : dans cet ordre, la dernière se ferme d'abord
   var CHOSES = [
@@ -30803,12 +30810,18 @@ REAL.zone("perf", function (Z) {
     ["graisse", function () { return W("graissage").branche; }, function () { W("graissage").debrancher(); }],
     ["question", function () { var R = I("ronde"); return R.question && R.question(); }, function () { I("ronde").passe(); }],   // item rouge de la ronde : l'endroit reste à voir
     ["jeu", function () { var J = I("inspectionSSE").jeu; return J && (J.on || J.fin); }, function () { var J = I("inspectionSSE").jeu; if (J.fin) { J.ferme(); return; } if (!aDemander()) clic(QUITTER); if (J.on) J.quitte(); }],
-    ["quitter", function () { return aDemander(); }, function () { clic(QUITTER); window.__inter71.message("Pour quitter la partie : Retour encore une fois.", 3000); }, "jeu"],
+    ["quitter", function () { return aDemander(); }, function () { clic(QUITTER); dit("Pour quitter la partie : Retour encore une fois.", 3000); }, "jeu"],
     ["coffre", function () { var V = I("coffreVue"); return V.ecran || V.quai; }, function () { I("coffreVue").quitte(); }],
     ["examen", function () { var E = I("examen"); return E.actif && E.sens !== -1; }, function () { window.__inter71.finExamen(); }],
     ["piece", function () { var E = I("examen"); return E.actif && E.sens !== -1 && E.panneau; }, function () { window.__inter71.fermeFiche(); }, "examen"],
-    simple("carte", function () { return I("carteRemplir"); }), simple("fiche", function () { return I("ficheInspection"); }), simple("sse", function () { return I("inspectionSSE"); }),
-    ["volet", function () { var S = I("inspectionSSE"); return S.ouvert && S.vue; }, function () { clic("#insp252 .v-f"); }, "sse"],
+    ["carte", function () { return I("carteRemplir").ouvert || fleche("guide220"); }, function () { I("carteRemplir").ferme(); }],
+    ["carte-voir", function () { return !I("carteRemplir").ouvert && fleche("guide220"); }, function () { I("carteRemplir").ouvre(); }, "carte"],
+    simple("fiche", function () { return I("ficheInspection"); }),
+    ["sse", function () { var S = I("inspectionSSE"); return S.ouvert || S.sit || guideSse(); }, function () { var S = I("inspectionSSE"), s = S.sit; if (s) S.finSit(); S.ferme(); if (s) dit("Situation terminée : la place de travail est remise en place.", 3500); }],
+    ["finsit", function () { return I("inspectionSSE").sit && Date.now() - tSit > 3000; }, function () { tSit = Date.now(); dit("Pour terminer la situation fictive : Retour encore une fois.", 3000); }, "sse"],
+    ["cherche", function () { return I("inspectionSSE").sit && !bascule; }, function () { var S = I("inspectionSSE"); bascule = true; if (S.ouvert) S.ferme(); else S.ouvre(); }, "sse"],
+    ["volet", function () { var S = I("inspectionSSE"); return S.vue && (S.ouvert || guideSse()); }, function () { clic("#insp252 .v-f"); }, "sse"],
+    ["sse-voir", function () { return !I("inspectionSSE").ouvert && guideSse(); }, function () { I("inspectionSSE").guide.revient(); }, "sse"],
     simple("affiche", function () { return I("affichePorte"); }), simple("tablette", function () { return I("tablette"); }),
     ["pratique", function () { return W("pratique").ouverte; }, function () { W("pratique").ferme(); }],
     ["bilan", function () { var P = W("pointage"); return P.ouvert || P.ACTIF && !P.tachesVues && dedans() && pret(); }, function () { var P = W("pointage"); if (P.ouvert) P.ferme(); else P.tachesVues = true; }],
@@ -30820,10 +30833,11 @@ REAL.zone("perf", function (Z) {
     simple("video", function () { return W("video203"); }),
     ["credits", function () { var C = W("credits"); return C.estOuvert && C.estOuvert(); }, function () { W("credits").cache(); }]];
   function ici() { var s = H.state; return s && s.visite > 0 ? s.visite | 0 : 0; }
-  // la pile suit l'ordre d'ouverture ; ce qui s'ouvre dans une autre chose se range juste après elle
+  // la pile suit l'ordre d'ouverture ; ce qui s'ouvre dans une autre chose se range juste après elle (à plusieurs : dans l'ordre de CHOSES)
   function releve() { var t = {}; CHOSES.forEach(function (c) { try { t[c[0]] = !!c[1](); } catch (e) { K.erreur = c[0] + " : " + String(e && e.message || e); } });
     K.pile = K.pile.filter(function (n) { return t[n]; });
-    CHOSES.forEach(function (c) { if (!t[c[0]] || K.pile.indexOf(c[0]) >= 0) return; var p = c[3] ? K.pile.indexOf(c[3]) : -1; if (p < 0) K.pile.push(c[0]); else K.pile.splice(p + 1, 0, c[0]); }); }
+    CHOSES.forEach(function (c) { if (!t[c[0]] || K.pile.indexOf(c[0]) >= 0) return; var p = c[3] ? K.pile.indexOf(c[3]) : -1; if (p < 0) { K.pile.push(c[0]); return; }
+      CHOSES.some(function (d) { if (d[3] === c[3]) p = Math.max(p, K.pile.indexOf(d[0])); return d === c; }); K.pile.splice(p + 1, 0, c[0]); }); }
   function fermeDerniere() { var n = K.pile.pop(); CHOSES.forEach(function (c) { if (c[0] === n) try { c[2](); } catch (e) { K.erreur = n + " : " + String(e && e.message || e); } }); }
   // geste : la personne a touché l'écran depuis le dernier Retour ; pos : entrée où l'on est ; vol : recul demandé, pas encore arrivé
   var geste = false, pos = ici(), vol = null, calme = 0, essais = 0;
@@ -30837,7 +30851,7 @@ REAL.zone("perf", function (Z) {
     if (m < de) { geste = false; if (!K.pile.length) H.go(-1 - m);   // rien d'ouvert : on quitte la page, même si une entrée restait
       for (n = Math.max(de, K.pile.length) - m; n > 0 && K.pile.length; n--) fermeDerniere(); }
     tour(); });
-  K.touche = function (e) { if (e.isTrusted !== false && e.key !== "Escape") geste = true; setTimeout(tour, 0); };   // appelé par le premier script de la page
+  K.touche = function (e) { if (e.isTrusted !== false && e.key !== "Escape") { geste = true; bascule = false; } setTimeout(tour, 0); };   // appelé par le premier script de la page
   window.addEventListener("pageshow", function () { pos = ici(); });
   setInterval(function () { if (!document.hidden) tour(true); }, K.PAS_MS);
 })();
