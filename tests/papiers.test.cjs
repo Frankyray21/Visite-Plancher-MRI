@@ -251,6 +251,13 @@ test('ronde : « Non conforme » à un item rouge propose « Superviseur appelé
   K.demarre(); M.zones.filter((z) => /^ronde /.test(z.marque) && z.actif()).forEach((z) => z.agit()); assert.match(q().innerHTML, /item rouge 4/); repond('x'); assert.equal(F.t.av4, 'x'); assert.match(q().innerHTML, /Superviseur appelé/); assert.equal(F.avise, '');
   repond('s'); assert.notEqual(F.avise, ''); assert.match(q().innerHTML, /item rouge 11/); repond('x'); assert.equal(F.avise, ''); repond('p'); assert.equal(F.avise, '', '« Plus tard » n’appelle personne'); assert.ok(q().hidden); });
 
+test('ronde : bouton Retour pendant la question, rien n’est coché et le repère revient ; pendant l’appel, comme « Plus tard »', () => {
+  const M = monde('stm'); ['Coupleur_600V', 'Poste_secours_15'].forEach((nom, k) => { const o = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial()); o.name = nom; o.position.x = k; M.scene.add(o); });
+  M.joue('inter_fiche_inspection_v199.js'); M.joue('inter_ronde_entretien_v218.js'); M.choisit(); const F = M.window.__ficheInspection, K = M.window.__ronde, q = () => M.crees.find((e) => e.id === 'ronde-q'), reperes = () => M.zones.filter((z) => /^ronde /.test(z.marque) && z.actif());
+  assert.equal(K.question(), false); K.demarre(); const n = reperes().length; reperes().forEach((z) => z.agit()); assert.equal(K.question(), true);
+  K.passe(); assert.equal(K.question(), false); assert.equal(q().hidden, true); assert.deepEqual([F.t.av4, F.t.av11], [undefined, undefined]); assert.equal(reperes().length, n, 'repères perdus : la ronde ne finirait plus'); assert.match(M.messages.at(-1), /reste à voir/);
+  reperes().forEach((z) => z.agit()); assert.match(q().innerHTML, /item rouge 4/); envoie(q(), 'click', cible({ 'data-v': 'x' })); assert.match(q().innerHTML, /Superviseur appelé/); K.passe(); assert.deepEqual([F.t.av4, F.avise, K.question()], ['x', '', false]); });
+
 test('ronde : « quoi regarder » reprend les mots de sa source', () => {
   const M = monde('stm'); M.I.ficheInspection = { ACTIF: true, t: {}, SECTIONS: [{ id: 'av', L: [] }] }; M.joue('inter_ronde_entretien_v218.js'); const V = M.window.__ronde.VOIR;
   const glb = Buffer.from(fs.readFileSync(path.join(RACINE, 'rack_installation.txt'), 'utf8'), 'base64'), support = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.find((n) => n.extras && n.extras.etapes).extras.etapes;

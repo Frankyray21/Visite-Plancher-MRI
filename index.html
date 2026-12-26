@@ -417,6 +417,10 @@
 <script src="vendor/three-0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script src="vendor/three-0.128.0/examples/js/libs/meshopt_decoder.js"></script>
 <script>
+  // ronde 4 (inter_retour.js, tout en bas) : gestes de la personne, ecoutes ici, avant les modules qui les arretent (examen d'une piece, vol d'oiseau, premiere page)
+  ["pointerup", "touchend", "click", "keydown"].forEach(function (t) { window.addEventListener(t, function (e) { var R = window.__retour; if (R && R.touche) R.touche(e); }, true); });
+</script>
+<script>
   // Version 187 (optimisation) : les gros modeles sont compresses SANS PERTE (EXT_meshopt_compression, sans quantification ni filtre :
   // memes sommets, memes indices, memes images, verifies octet par octet a la fabrication). Chaque chargeur glTF de la page recoit le decodeur.
   (function () { if (!window.THREE || !THREE.GLTFLoader || typeof MeshoptDecoder === "undefined") return;
@@ -624,7 +628,7 @@
     try { m = /foreuse=(stm|dr)(-pret)?/.exec(window.location.hash || ""); if (m) v = m[1] + (m[2] || ""); } catch (e) {}
     m = v ? /^(stm|dr)(-pret)?$/.exec(v) : null; if (m) { FOREUSE.memo = m[1]; FOREUSE.auto = m[2] ? "pret" : null; }
     // l'entree directe ne sert qu'une fois : on garde le type, on oublie l'entree
-    try { if (FOREUSE.auto) { window.sessionStorage.setItem("visite-foreuse", FOREUSE.memo); if (window.history && window.history.replaceState) window.history.replaceState(null, "", window.location.pathname + window.location.search); } } catch (e) {} })();
+    try { if (FOREUSE.auto) { window.sessionStorage.setItem("visite-foreuse", FOREUSE.memo); if (window.history && window.history.replaceState) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search); } } catch (e) {} })();   // history.state : inter_retour.js
   FOREUSE.quand = function (f) { if (FOREUSE.type) { try { f(); } catch (e) { FOREUSE.erreur = String(e && e.stack || e).slice(0, 400); } } else FOREUSE.attente.push(f); };
   FOREUSE.ajusteEq = function (E) { var t = FOREUSE.TYPES[FOREUSE.type || "stm"], q = t[E.nom]; if (q) { E.f = q[0]; E.n = q[1]; } };
   FOREUSE.fixe = function (t) { if (!FOREUSE.TYPES[t]) t = "stm"; if (FOREUSE.type) return FOREUSE.type === t; FOREUSE.type = t; FOREUSE.memo = t;
@@ -635,7 +639,7 @@
   // autre foreuse que celle deja chargee : la page se recharge avec le nouveau choix et entre directement dans la place de travail prete
   FOREUSE.change = function (t) { if (!FOREUSE.type || FOREUSE.type === t) return FOREUSE.fixe(t);
     try { window.sessionStorage.setItem("visite-foreuse", t + "-pret"); } catch (e) {}
-    try { window.location.hash = "foreuse=" + t + "-pret"; } catch (e) {}
+    try { window.history.replaceState(window.history.state, "", "#foreuse=" + t + "-pret"); } catch (e) {}   // sans entrée de plus dans l'historique : Retour ne faisait rien, une fois, après un changement de foreuse
     try { window.location.reload(); } catch (e) { FOREUSE.erreur = "rechargement : " + String(e && e.message || e); } return false; };
   var chargeEquipementsListe = chargeEquipements;   // la fonction d'origine (declaree plus bas), avant que d'autres patchs l'enveloppent
   var foreuseDemandee = false;
@@ -19167,6 +19171,9 @@
       el.hidden = false; dernier = ""; place(); dessine(); file = []; ARRETS.forEach(function (a) { if (!a.auto && fait(a) && rougeVide(a)) demande(a); });   // question laissee sans reponse (ronde arretee, page rechargee) : elle revient
       I.message("Ronde d'entretien : va voir chaque repère bleu, groupe arrêté. Les items vus se cochent sur la fiche.", 6000); return true; };
     K.arrete = function () { K.actif = false; el.hidden = true; file = []; if (qz) qz.hidden = true; };
+    // ronde 4, bouton Retour (inter_retour.js) pendant la question : sans reponse, l'endroit reste a voir et son repere revient ; pendant l'appel : comme « Plus tard »
+    K.question = function () { return K.actif && !!qz && !qz.hidden && qz.style.display !== "none"; };
+    K.passe = function () { var L = file; file = []; demande(); L.forEach(function (a) { if (!rougeVide(a)) { fini(a); return; } a.rep.forEach(function (r, i) { delete K.vus[a.id + i]; }); I.message(a.nom + " : reste à voir, son repère bleu est revenu.", 4000); }); dessine(); };
     var k = 0, avant = "";
     // v249 (revue complete) : la liste ne se montre que si l'equipement de la ronde est dans la scene (ronde lancee en visite libre, puis
     // « Construire le plancher » : elle restait affichee sur la galerie vide) ; elle revient telle quelle au retour a la place prete
@@ -30729,6 +30736,82 @@ REAL.zone("perf", function (Z) {
   K.html = function (ic) { var b = K.bilan(), h = ""; if (!b.repondues && !b.passees) return "";
     h = '<h3>Pratique : la prochaine action</h3><div class="bl-l"><i class="bl-ic">' + (b.repondues && !b.revoir.length ? ic.ok : "") + '</i><div class="bl-tx">' + b.bonnes + (b.bonnes > 1 ? " bonnes réponses" : " bonne réponse") + " sur " + b.repondues + (b.passees ? ", " + b.passees + (b.passees > 1 ? " passées" : " passée") : "") + "<small>Les points ne changent pas.</small></div></div>";
     b.revoir.forEach(function (q) { h += '<div class="bl-l"><i class="bl-ic"></i><div class="bl-tx"><b>À revoir : ' + esc(insec(q.choix[q.bon][0])) + "</b><small>" + esc(insec(q.dit + " " + q.regle)) + "</small><small>" + esc(q.src) + "</small></div></div>"; }); return h; };
+})();
+</script>
+<script>
+// ---- inter_retour.js (ronde 4, VI-B03, choix 16 de François) : « le bouton Retour du téléphone ferme d'abord la fenêtre ouverte ». Avant, Retour quittait la
+// visite, fiche ouverte ou non. Une chose ouverte = une entrée d'historique ({ visite: n }, même adresse). Retour (bouton, geste, Alt + flèche gauche) en enlève
+// une : la dernière chose ouverte se ferme, comme avec Échap ou son bouton. Rien d'ouvert : Retour quitte la page ; la partie est gardée (inter_garde_partie.js).
+// Fermée autrement (bouton, Échap, choix du menu), la chose retire son entrée : pas de Retour pour rien.
+//  - le navigateur saute les entrées ajoutées sans geste de la personne : on n'en ajoute qu'après un toucher ou une touche depuis le dernier Retour. « Tes tâches »
+//    et la prise en main s'ouvrent toutes seules après une autre fenêtre : leur entrée est prise d'avance, à l'entrée dans la visite (attendues) ;
+//  - après un rechargement, history.state dit encore où l'on était : les entrées de ce qui était ouvert sont remontées ;
+//  - l'app des procédures (cadre de la tablette) a ses propres entrées : Retour recule d'abord dans l'app, puis ferme la tablette ;
+//  - jeu « Trouve les erreurs » : deux Retours, comme les deux touchers de « Quitter » (un geste échappé ne perd pas la partie).
+// App Android : MainActivity.java appelle goBack() tant qu'il reste une entrée, puis passe l'app à l'arrière-plan : même effet. Diagnostic : window.__retour
+// (pile = ce qui est ouvert, dans l'ordre). K.ACTIF = false : comme avant.
+(function () { "use strict";
+  var K = { ACTIF: true, PAS_MS: 200, CALME: 6, pile: [], erreur: null };
+  try { window.__retour = K; } catch (e) {}
+  var H = window.history; if (!K.ACTIF || !H || !H.pushState) return;
+  function $(id) { return document.getElementById(id); }
+  function clic(s) { var b = document.querySelector(s); if (b) b.click(); }
+  function I(n) { var i = window.__inter71; return i && i[n] || {}; }
+  function W(n) { return window["__" + n] || {}; }
+  function A() { return W("accueil"); }
+  function dedans() { return A().entrees > 0 && !A().ouvert; }
+  function pret() { return document.body.classList.contains("acc-mode-pret"); }
+  function simple(nom, m) { return [nom, function () { return m().ouvert; }, function () { m().ferme(); }]; }
+  var QUITTER = '#jeu253 [data-j="quitte"]';   // premier toucher : le bouton demande « Quitter la partie? » pendant 3 s
+  function aDemander() { var J = I("inspectionSSE").jeu, b = J && J.on && document.querySelector(QUITTER); return !!b && b.textContent === "Quitter"; }
+  // [nom, est ouverte ?, ferme, ouverte dans] ; ouvertes au même instant : dans cet ordre, la dernière se ferme d'abord
+  var CHOSES = [
+    ["deplacer", function () { var b = $("btn-deplacer"); return b && b.getAttribute("aria-pressed") === "true"; }, function () { clic("#btn-deplacer"); }],
+    ["etape", function () { var f = $("fiche"); return pret() && f && !f.hidden; }, function () { clic("#btn-fiche-masquer"); }],   // place prête : la fiche de l'étape est fermée d'office
+    ["vol", function () { var v = W("vol201"); return v.actif && v.sens > 0; }, function () { W("vol201").ferme(false); }],
+    ["angle", function () { return I("angleStm").libre; }, function () { I("angleStm").quitteLibre(); }],
+    ["rack", function () { return I("rackInstallation").ouvert; }, function () { window.__inter71.rackFerme(); }],
+    ["tiges", function () { return I("rackTiges").ouvert; }, function () { clic('#rack-tiges [data-a="ferme"]'); }],
+    ["graisse", function () { return W("graissage").branche; }, function () { W("graissage").debrancher(); }],
+    ["question", function () { var R = I("ronde"); return R.question && R.question(); }, function () { I("ronde").passe(); }],   // item rouge de la ronde : l'endroit reste à voir
+    ["jeu", function () { var J = I("inspectionSSE").jeu; return J && (J.on || J.fin); }, function () { var J = I("inspectionSSE").jeu; if (J.fin) { J.ferme(); return; } if (!aDemander()) clic(QUITTER); if (J.on) J.quitte(); }],
+    ["quitter", function () { return aDemander(); }, function () { clic(QUITTER); window.__inter71.message("Pour quitter la partie : Retour encore une fois.", 3000); }, "jeu"],
+    ["coffre", function () { var V = I("coffreVue"); return V.ecran || V.quai; }, function () { I("coffreVue").quitte(); }],
+    ["examen", function () { var E = I("examen"); return E.actif && E.sens !== -1; }, function () { window.__inter71.finExamen(); }],
+    ["piece", function () { var E = I("examen"); return E.actif && E.sens !== -1 && E.panneau; }, function () { window.__inter71.fermeFiche(); }, "examen"],
+    simple("carte", function () { return I("carteRemplir"); }), simple("fiche", function () { return I("ficheInspection"); }), simple("sse", function () { return I("inspectionSSE"); }),
+    ["volet", function () { var S = I("inspectionSSE"); return S.ouvert && S.vue; }, function () { clic("#insp252 .v-f"); }, "sse"],
+    simple("affiche", function () { return I("affichePorte"); }), simple("tablette", function () { return I("tablette"); }),
+    ["pratique", function () { return W("pratique").ouverte; }, function () { W("pratique").ferme(); }],
+    ["bilan", function () { var P = W("pointage"); return P.ouvert || P.ACTIF && !P.tachesVues && dedans() && pret(); }, function () { var P = W("pointage"); if (P.ouvert) P.ferme(); else P.tachesVues = true; }],
+    ["pm", function () { var M = W("priseEnMain"); return M.ouvert || M.ACTIF && M.vu && !M.vu() && dedans(); }, function () { if (W("priseEnMain").ouvert) clic("#pm-passer"); }],
+    ["carton", function () { return W("ouvertureV19").ouvert; }, function () { W("ouvertureV19").ferme("retour"); }],
+    ["menu", function () { var m = $("menu212"); return m && !m.hidden; }, function () { W("cam212").ferme(); }],
+    ["accueil", function () { return A().ouvert && A().entrees > 0; }, function () { clic("#acc-retour"); }],
+    ["foreuse", function () { return A().ouvert && A().ecran === "foreuse"; }, function () { clic("#acc-retour"); }, "accueil"],
+    simple("video", function () { return W("video203"); }),
+    ["credits", function () { var C = W("credits"); return C.estOuvert && C.estOuvert(); }, function () { W("credits").cache(); }]];
+  function ici() { var s = H.state; return s && s.visite > 0 ? s.visite | 0 : 0; }
+  // la pile suit l'ordre d'ouverture ; ce qui s'ouvre dans une autre chose se range juste après elle
+  function releve() { var t = {}; CHOSES.forEach(function (c) { try { t[c[0]] = !!c[1](); } catch (e) { K.erreur = c[0] + " : " + String(e && e.message || e); } });
+    K.pile = K.pile.filter(function (n) { return t[n]; });
+    CHOSES.forEach(function (c) { if (!t[c[0]] || K.pile.indexOf(c[0]) >= 0) return; var p = c[3] ? K.pile.indexOf(c[3]) : -1; if (p < 0) K.pile.push(c[0]); else K.pile.splice(p + 1, 0, c[0]); }); }
+  function fermeDerniere() { var n = K.pile.pop(); CHOSES.forEach(function (c) { if (c[0] === n) try { c[2](); } catch (e) { K.erreur = n + " : " + String(e && e.message || e); } }); }
+  // geste : la personne a touché l'écran depuis le dernier Retour ; pos : entrée où l'on est ; vol : recul demandé, pas encore arrivé
+  var geste = false, pos = ici(), vol = null, calme = 0, essais = 0;
+  function accorde(tic) { var n = K.pile.length, m = ici();
+    if (vol) { if (!tic || ++vol.tours < (document.querySelector("#tab226 iframe") ? 3 : 10)) return; vol = null; }   // pas arrivé : c'est une entrée de l'app de la tablette qui est partie ; on recule encore
+    if (n >= m) { calme = essais = 0; pos = m; if (n > m && geste) try { while (m < n) H.pushState({ visite: ++m }, ""); pos = m; } catch (e) { K.erreur = String(e && e.message || e); } return; }
+    if (!tic || ++calme < K.CALME || essais > 60) return;   // une seconde environ : une fenêtre qui en suit une autre reprend son entrée
+    calme = 0; essais++; vol = { vers: n, tours: 0 }; try { H.go(n - m); } catch (e) { K.erreur = String(e && e.message || e); } }
+  function tour(tic) { releve(); accorde(tic === true); }
+  window.addEventListener("popstate", function () { var m = ici(), de = vol ? vol.vers : pos, n; vol = null; pos = m; releve();
+    if (m < de) { geste = false; if (!K.pile.length) H.go(-1 - m);   // rien d'ouvert : on quitte la page, même si une entrée restait
+      for (n = Math.max(de, K.pile.length) - m; n > 0 && K.pile.length; n--) fermeDerniere(); }
+    tour(); });
+  K.touche = function (e) { if (e.isTrusted !== false && e.key !== "Escape") geste = true; setTimeout(tour, 0); };   // appelé par le premier script de la page
+  window.addEventListener("pageshow", function () { pos = ici(); });
+  setInterval(function () { if (!document.hidden) tour(true); }, K.PAS_MS);
 })();
 </script>
 <script>

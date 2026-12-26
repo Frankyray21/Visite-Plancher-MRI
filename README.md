@@ -277,6 +277,11 @@ Ajouts de la ronde 4, écran et reprise (même jour) :
   construire, place prête, dans cet ordre et numérotées ; les deux cartes côte à côte au téléphone couché, dès 561 px ; « Reprendre la construction » au-dessus des cartes ; plaques hors ligne sous la rangée de la vidéo ;
 - zone `objets_photo` : les clés du râtelier attendent leur image de rugosité ; `inter_pointage_v216.js` : « Étapes vues » relevé toutes les 0,3 s, plus aux 30 images ;
 - `sw.js` (`ANCIENS`, `menage`) et module hors ligne (`PWA.depassee`) : un onglet resté ouvert pendant une mise à jour garde ses fichiers ;
+- `inter_retour.js` (juste avant `inter_garde_partie.js`) et tout premier script de la page : le bouton Retour du téléphone ferme d'abord la dernière chose
+  ouverte, une par geste ; rien d'ouvert, il quitte la page et la partie est gardée. **Une nouvelle fenêtre = une ligne dans `CHOSES`** (nom, est-elle
+  ouverte, comment la fermer). `window.__retour.pile` dit ce qui est ouvert. Jamais de `location.hash = ` : chaque changement ajoute une entrée, donc un
+  Retour pour rien. À essayer au vrai bouton (téléphone, ou bouton Retour de Chrome) : `page.goBack()` de Playwright ne saute pas les entrées ajoutées
+  sans geste, Chrome oui. `inter_ronde_entretien_v218.js` (`K.question`, `K.passe`) : Retour pendant la question, l'endroit reste à voir ;
 - `tests/essai-visite.cjs` : attend des états de la page (plaque, message, tours de boucle), plus des durées.
 
 ## Réalisme et détails (version 261, 22 décembre 2026)
