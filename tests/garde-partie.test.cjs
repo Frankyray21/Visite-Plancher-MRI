@@ -59,3 +59,39 @@ test('reprise dans la place prête : « Tes tâches », qui s’ouvre à l’ent
   for (const mode of ['pret', 'construire']) { const A = { ouvert: true, entrees: 0 }, q = page(s, null, stock(), A, { __pointage: W.__pointage }, mode === 'pret' ? 'acc-mode-pret' : ''); assert.match(W.__pointage.avis.join(' '), /groupe est arrêté/, 'pas prêt avant l’entrée'); A.ouvert = false; A.entrees = 1;
     if (mode === 'pret') { assert.match(texte(), /Repris où tu étais : carte de travail, ronde\..*Le groupe est arrêté : redémarre-le au bouton vert\..*Pour tout effacer : menu ☰, « Terminer la partie », « Nouvelle partie »\./); assert.doesNotMatch(texte(), /Repris/, 'redit à la deuxième ouverture'); relance(q); assert.deepEqual(q.dit, [], 'aussi dans la bulle, derrière la fenêtre'); }
     else { relance(q); assert.match(q.dit.join(' '), /groupe est arrêté.*Nouvelle partie/); assert.doesNotMatch(texte(), /Repris/); } assert.equal(q.G.erreur, null); } });
+
+// Bouton Retour du téléphone (inter_retour.js, choix 16 de François), avec un historique simulé.
+const iR = HTML.indexOf('// ---- inter_retour.js'), RETOUR = HTML.slice(iR, HTML.indexOf('\n</script>', iR)), fenetre = () => ({ ouvert: false, ferme() { this.ouvert = false; } });
+function telephone(h = { L: [null], i: 0 }) {
+  const ecoute = {}, tics = [], suite = [], sauts = [], T = { h, quittee: false, I: { carteRemplir: fenetre(), ficheInspection: fenetre(), message() {} }, elements: {} };
+  const window = { __inter71: T.I, __accueil: { ouvert: false, entrees: 1 }, addEventListener(t, f) { (ecoute[t] = ecoute[t] || []).push(f); },
+    history: { get state() { return h.L[h.i]; }, pushState(s) { h.L.splice(h.i + 1, h.L.length, s); h.i++; }, go(n) { sauts.push(n); } } };
+  const document = { hidden: false, body: { classList: { contains: () => false } }, getElementById: () => null, querySelector: (q) => T.elements[q] || null };
+  new Function('window', 'document', 'setTimeout', 'setInterval', RETOUR)(window, document, (f) => { suite.push(f); }, (f) => { tics.push(f); }); T.R = window.__retour; T.window = window;
+  const arrive = () => { while (sauts.length) { const n = sauts.shift(); if (h.i + n < 0) { T.quittee = true; continue; } h.i += n; ecoute.popstate.forEach((f) => f({})); } };
+  T.touche = () => { T.R.touche({ isTrusted: true, type: 'click' }); suite.splice(0).forEach((f) => f()); }; T.retour = () => { sauts.push(-1); arrive(); }; T.passe = (s) => { for (let k = 0; k < s * 5; k++) { tics.forEach((f) => f()); arrive(); } };
+  T.entrees = () => h.i; T.ouvre = (nom) => { T.I[nom].ouvert = true; T.touche(); }; return T; }
+
+test('bouton Retour : ferme une chose à la fois, la dernière ouverte d’abord, puis quitte la page', () => {
+  const T = telephone(); T.ouvre('carteRemplir'); T.ouvre('ficheInspection'); assert.equal(T.entrees(), 2); T.passe(5); assert.equal(T.entrees(), 2, 'une entrée de plus à chaque tour');
+  T.retour(); assert.deepEqual([T.I.ficheInspection.ouvert, T.I.carteRemplir.ouvert, T.quittee], [false, true, false]); T.retour(); assert.deepEqual([T.I.carteRemplir.ouvert, T.quittee], [false, false]); T.passe(5); T.retour(); assert.equal(T.quittee, true, 'un Retour pour rien'); assert.equal(T.R.erreur, null); });
+
+test('bouton Retour : une fenêtre fermée par son bouton ou par Échap retire son entrée, un rechargement aussi ; sans geste, rien n’est ajouté', () => {
+  let T = telephone(); T.ouvre('carteRemplir'); T.I.carteRemplir.ferme(); T.I.ficheInspection.ouvert = true; T.touche(); T.passe(3); assert.equal(T.entrees(), 1, 'la fenêtre qui suit reprend l’entrée'); T.I.ficheInspection.ferme(); T.passe(3); assert.equal(T.entrees(), 0); T.retour(); assert.equal(T.quittee, true);
+  T = telephone({ L: [null, { visite: 1 }, { visite: 2 }], i: 2 }); T.passe(3); assert.deepEqual([T.entrees(), T.quittee], [0, false], 'rechargée avec deux fenêtres ouvertes');
+  T = telephone(); T.I.carteRemplir.ouvert = true; T.passe(3); assert.equal(T.entrees(), 0, 'entrée ajoutée sans geste : le navigateur la sauterait, et un Retour ferait quitter');
+  T.touche(); assert.equal(T.entrees(), 1); T.R.touche({ isTrusted: true, type: 'keydown', key: 'Escape' }); T.retour(); assert.equal(T.quittee, false); });
+
+test('bouton Retour avant que la prise en main s’ouvre : elle est passée, jamais ouverte sans son entrée', () => {
+  const T = telephone(), P = { ACTIF: true, ouvert: false, vue: false, vu() { return this.vue; }, saute() { this.vue = true; } }; T.window.__priseEnMain = P; T.touche(); assert.deepEqual([T.R.pile.join(), T.entrees()], ['pm', 1]); T.retour(); assert.deepEqual([P.vue, T.R.pile.length, T.entrees(), T.quittee], [true, 0, 0, false]);
+  // le vrai module : sans stockage (témoins bloqués), « Passer » compte pour toute la séance
+  const [, lit, ecrit] = /\n  var vue = false;[^\n]*\n(  function lit\(\)[^\n]*)\n(  function ecrit\(v\)[^\n]*)\n/.exec(HTML), non = { getItem() { throw new Error('bloqué'); }, setItem() { throw new Error('bloqué'); }, removeItem() { throw new Error('bloqué'); } };
+  const M = new Function('localStorage', 'PM', 'var vue = false;' + lit + ecrit + 'return { lit, ecrit };')(non, { CLE: 'x' }); assert.equal(M.lit(), false); M.ecrit(true); assert.equal(M.lit(), true, 'la fenêtre reviendrait sans fin'); M.ecrit(false); assert.equal(M.lit(), false); });
+
+test('bouton Retour pendant « Trouve les erreurs » : le premier demande, le deuxième quitte la partie', () => {
+  const T = telephone(), b = { textContent: 'Quitter', click() { if (this.textContent === 'Quitter') this.textContent = 'Quitter la partie?'; else T.I.inspectionSSE.jeu.on = false; } }; T.elements['#jeu253 [data-j="quitte"]'] = b;
+  T.I.inspectionSSE = { jeu: { on: true, quitte() { this.on = false; } } }; T.touche(); T.retour(); assert.deepEqual([T.I.inspectionSSE.jeu.on, b.textContent, T.quittee], [true, 'Quitter la partie?', false]); T.retour(); assert.deepEqual([T.I.inspectionSSE.jeu.on, T.quittee], [false, false]); });
+
+test('bouton Retour : les gestes sont écoutés avant tout le reste, changer de foreuse n’ajoute pas d’entrée, l’application Android recule puis passe à l’arrière-plan', () => {
+  assert.ok(HTML.indexOf('R.touche(e)') > 0 && HTML.indexOf('R.touche(e)') < HTML.indexOf('stopImmediatePropagation'), 'un module arrête le geste avant'); assert.doesNotMatch(HTML, /location\.hash = /, 'une adresse changée ainsi ajoute une entrée : Retour pour rien');
+  const J = fs.readFileSync(path.join(RACINE, 'android/app/src/main/java/io/github/frankyray21/visiteplancher/MainActivity.java'), 'utf8'), f = J.slice(J.indexOf('onBackPressed()')); assert.match(f, /canGoBack\(\)\) \{\s*web\.goBack\(\);\s*return;[\s\S]{0,200}?moveTaskToBack\(true\)/); });

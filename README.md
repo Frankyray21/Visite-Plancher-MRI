@@ -285,12 +285,17 @@ Ajouts de la ronde 4, écran et reprise (même jour) :
   (`suite`) ; deux colonnes au téléphone couché ;
 - `inter_carte_remplir_v193.js` (`petit`, `serre`, `K.vueChoisie`) : la liste d'office au téléphone, debout ou couché ; la vue suit l'écran qu'on tourne ;
 - liste du coffre (`placeQuai`, `laisse`) et dernier `<style>` : les messages du jeu se posent au-dessus ou à côté d'elle ;
-- `inter_angle_stm_v147.js` (`suitLEcran`), `inter_plans_etapes_v156.js` (`poseCle`) et dernier `<style>` : à 640 × 360, le réglage de l'angle à gauche et
-  la fiche à droite ; le panneau se replace dès qu'on tourne l'écran ;
+- `inter_angle_stm_v147.js` (`suitLEcran`), `inter_plans_etapes_v156.js` (`poseCle`) et dernier `<style>` : au petit téléphone couché (640 × 360,
+  667 × 375), le réglage de l'angle à gauche et la fiche à droite ; le panneau se replace dès qu'on tourne l'écran ;
 - première page (balises, `patch_accueil_v123.js`, `inter_video_v206.js`, `inter_pointage_v216.js`, `inter_garde_partie.js`, module hors ligne) : vidéo,
-  construire, place prête, dans cet ordre et numérotées ; « Reprendre la construction » au-dessus des cartes ; plaques hors ligne sous la rangée de la vidéo ;
+  construire, place prête, dans cet ordre et numérotées ; les deux cartes côte à côte au téléphone couché, dès 561 px ; « Reprendre la construction » au-dessus des cartes ; plaques hors ligne sous la rangée de la vidéo ;
 - zone `objets_photo` : les clés du râtelier attendent leur image de rugosité ; `inter_pointage_v216.js` : « Étapes vues » relevé toutes les 0,3 s, plus aux 30 images ;
 - `sw.js` (`ANCIENS`, `menage`) et module hors ligne (`PWA.depassee`) : un onglet resté ouvert pendant une mise à jour garde ses fichiers ;
+- `inter_retour.js` (juste avant `inter_garde_partie.js`) et tout premier script de la page : le bouton Retour du téléphone ferme d'abord la dernière chose
+  ouverte, une par geste ; rien d'ouvert, il quitte la page et la partie est gardée. **Une nouvelle fenêtre = une ligne dans `CHOSES`** (nom, est-elle
+  ouverte, comment la fermer). `window.__retour.pile` dit ce qui est ouvert. Jamais de `location.hash = ` : chaque changement ajoute une entrée, donc un
+  Retour pour rien. À essayer au vrai bouton (téléphone, ou bouton Retour de Chrome) : `page.goBack()` de Playwright ne saute pas les entrées ajoutées
+  sans geste, Chrome oui. `inter_ronde_entretien_v218.js` (`K.question`, `K.passe`) : Retour pendant la question, l'endroit reste à voir ;
 - `tests/essai-visite.cjs` : attend des états de la page (plaque, message, tours de boucle), plus des durées.
 
 ## Réalisme et détails (version 261, 22 décembre 2026)
@@ -339,6 +344,15 @@ prévu, ou si l'image s'écarte de sa référence (`tests/references/`, caméra 
 graine fixe). Il note aussi le budget de rendu (appels de dessin, triangles, textures) et alerte au-delà de +25 %.
 Captures, différences en rouge et `rapport.json` dans `tests/resultats/` (non versionné). Idées reprises de
 [threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) (MIT).
+
+Images de la première page (place prête, construction, les deux foreuses), refaites depuis la scène du moment, dans `index.html`. À relancer quand la
+scène ou les matières des machines changent, l'une après l'autre (vrai rendu, environ 3 min et 3 Go de mémoire chacune), puis regarder les quatre
+images dans `tests/resultats/` et lancer `essai-visite.cjs --maj-references` (la première page fait partie des images de référence) :
+
+```sh
+node tests/images-accueil.cjs stm    # place prête, construction et STM-1500
+node tests/images-accueil.cjs dr     # DR1500-U
+```
 
 Sans navigateur, en quelques secondes : `node --test tests/sw-meme-version.test.cjs tests/hors-ligne.test.cjs
 tests/papiers.test.cjs tests/pratique.test.cjs tests/garde-partie.test.cjs` (cache, fichiers servis, fiche et ronde des deux foreuses, questions
