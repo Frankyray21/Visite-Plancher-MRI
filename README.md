@@ -233,7 +233,8 @@ Ajouts de la ronde 4, contenu et règles (même jour) :
 - acier neuf et un peu sale, jamais rouillé (choix de François) : zones `tiges`, `outils`, `table`, `groupe`, `foreuse_tete`, `secondaire`, `cloture`,
   `contenants` et `services` : chaque brun rouille devient un gris acier ; `inter_cle.js` (`acierPropre`) refait l'image des clés à tuyau (le brun devient gris,
   la peinture rouge reste). `tests/papiers.test.cjs` refuse toute teinte de rouille dans ces nuanceurs. Orange gardé où c'est de la peinture : cloche de la
-  pompe à eau, raccords des conduites, coins de la tablette. Le soutènement de la galerie (grillage, plaques) n'est pas touché.
+  pompe à eau, raccords des conduites, coins de la tablette. Le soutènement de la galerie (grillage, plaques) n'est pas touché ;
+- `inter_inspection_sse_v252.js` : l'item « gardes-corps » (e4) donne la règle du grillage de 24 po et dit qu'il n'est pas montré ici.
 
 Ajouts de la ronde 3, textes, formulaires et bilan (même jour) :
 
