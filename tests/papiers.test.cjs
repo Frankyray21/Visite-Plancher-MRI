@@ -56,6 +56,13 @@ for (const type of ['stm', 'dr']) {
 test('vue à vol d’oiseau, outil en main (VI-E11) : RANGER, ARROSER et JET ne se posent pas sur la commande de hauteur', () => {
   const [, boutons] = /\n  body\.vol201 :is\(([^)]*)\) \{ display: none !important; \}/.exec(HTML) || []; assert.deepEqual(boutons.split(', '), ['#btn-ranger229', '#btn-arroser', '#btn-jet254']); for (const b of boutons.split(', ')) assert.ok(HTML.includes(`"${b}{position:fixed;right:`), b + ' : le bouton a changé de nom'); });
 
+test('téléphone couché, « Trouve les erreurs » (VI-E10) : le panneau se range à droite sans toucher le milieu ; la flèche reste à sa gauche, au-dessus du message', () => {
+  const [, regle] = /\n  @media \(max-height: 500px\) and \(min-width: 561px\) \{\n    #jeu253:not\(\.fin\) \{([^}]*)\}/.exec(HTML) || []; assert.match(regle, /left: auto; right: max\(12px,/); const [, mini, part, maxi] = /; width: clamp\((\d+)px, (\d+)vw, (\d+)px\)/.exec(regle).map(Number);
+  for (const W of [568, 640, 667, 740, 844, 932]) assert.ok(W - 12 - Math.min(maxi, Math.max(mini, W * part / 100)) > W / 2 + 15, W + ' px : le panneau couvre le milieu de la vue');
+  assert.match(HTML, /body:has\(#jeu253:not\(\[hidden\], \.fin\)\) #vol201-haut \{ right: auto; left: /, 'vue à vol d’oiseau pendant la partie : « Monter » et « Descendre » passent sous le panneau');
+  const [code] = /\n    function jMesure\(\)[\s\S]*?(?=\n    function boucle\(\))/.exec(HTML), libre = (W, H, rect, haut, on = true) => { const JEU = { on }, message = { hidden: haut === null, getBoundingClientRect: () => ({ top: haut }) }; const F = new Function('JEU', 'je', 'innerWidth', 'document', code + '\nreturn { jMesure, bordUtile, basUtile };')(JEU, { hidden: false, getBoundingClientRect: () => rect }, W, { getElementById: () => message }); F.jMesure(); return [F.bordUtile(W), F.basUtile(H)]; };
+  assert.deepEqual([libre(740, 360, { left: 432, top: 80 }, 300), libre(740, 360, { left: 432, top: 80 }, null), libre(360, 740, { left: 10, top: 500 }, 270), libre(1280, 800, { left: 410, top: 600 }, 96), libre(740, 360, { left: 432, top: 80 }, 300, false)], [[432, 300], [432, 360], [360, 540], [1280, 640], [740, 360]]); });
+
 test('au clavier (VI-D11) : Tab fait le tour de « Tes tâches » et du bilan ; question rouge de la ronde : foyer sur « Conforme », Échap la ferme sans réponse', () => {
   const M = monde('stm'), boutons = ['carte', 'fiche', 'libre'].map((nom) => ({ getClientRects: () => [1], focus() { foyer = nom; } })), dehors = {}; let foyer = '', touche;
   const el = Object.assign(element(), { contains: (t) => boutons.includes(t), querySelectorAll: () => boutons, querySelector: () => boutons[2] }); M.document.getElementById = (id) => (id === 'bilan214' ? el : null);

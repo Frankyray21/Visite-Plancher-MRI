@@ -308,7 +308,10 @@ Ajouts de la ronde 5, écran et reprise (26 décembre 2026) :
   nom vide prend celui de l'autre ; l'autre foreuse aussi, dans le même onglet ;
 - dernier `<style>` : en vue à vol d'oiseau, les boutons de l'outil en main ne couvrent plus « Monter » et « Descendre » ;
 - `inter_clavier_formulaires_v255.js` (`tour`, `echapRonde`) et `inter_ronde_entretien_v218.js` (`foyer`) : au clavier, Tab fait le tour de « Tes tâches » et
-  du bilan ; la question rouge de la ronde prend le foyer (« Conforme »), Échap la ferme sans réponse, comme Retour.
+  du bilan ; la question rouge de la ronde prend le foyer (« Conforme »), Échap la ferme sans réponse, comme Retour ;
+- jeu « Trouve les erreurs », téléphone couché (dernier `<style>`, `jMesure`, `bordUtile`, `basUtile`) : le panneau de la question se range à droite et le
+  milieu de la vue reste libre. La flèche et son étiquette restent entières, à gauche du panneau et au-dessus du message. Glisser de côté sur le panneau
+  tourne la vue, comme sur le reste de la moitié droite. Debout et sur tablette, le panneau ne change pas de place.
 
 ## Réalisme et détails (version 261, 22 décembre 2026)
 

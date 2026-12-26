@@ -18155,22 +18155,27 @@
     document.body.appendChild(ge); var F = ge.querySelector(".g-f"), T = ge.querySelector(".g-t");
     ge.querySelector(".g-x").addEventListener("click", function (e) { e.stopPropagation(); G.arrete(); });
     ["pointerdown", "touchstart"].forEach(function (t) { ge.querySelector(".g-x").addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
-    var vP = new V3(), vC = new V3(), enCours = false;
+    var vP = new V3(), vC = new V3(), enCours = false, demi = 90;   // demi : demi-largeur de l'etiquette
     function but() { if (G.actif) { var best = null, bd = 1e9; G.pts.forEach(function (p, i) { if (G.vus[i] || !p) return; p.getWorldPosition(vC); var d = vC.distanceTo(cam.position); if (d < bd) { bd = d; best = p; } }); return best ? { o: best, mot: JEU.on ? "Inspection · étape " + (JEU.i + 1) : "Formulaire SSE" } : null; }
       if (G.retour) { var g = objet("Inspection_SSE_v252"); return g ? { o: g, mot: "Formulaire SSE" } : null; } return null; }
     function maj() { var B = (G.actif || G.retour) ? but() : null; if (!B || K.ouvert) { ge.hidden = true; return !!B; }
       ge.hidden = false; B.o.getWorldPosition(vP); var d = vP.distanceTo(cam.position); cam.updateMatrixWorld(); vC.copy(vP).project(cam);
-      var W = innerWidth, H = innerHeight, Hb = basUtile(H), x = (vC.x * 0.5 + 0.5) * W, y = (-vC.y * 0.5 + 0.5) * H, dedans = vC.z < 1 && x > 40 && x < W - 40 && y > 70 && y < Hb - 70;
-      var txt = esc(B.mot) + " · <em>" + (d < 10 ? d.toFixed(1) : Math.round(d)) + " m</em>"; if (T.innerHTML !== txt) T.innerHTML = txt;
-      if (dedans) { F.className = "g-f ici"; F.style.transform = "translate(" + x + "px," + y + "px) rotate(180deg)"; T.style.visibility = d > 3 ? "" : "hidden"; T.style.transform = "translate(" + x + "px," + (y - 78) + "px) translate(-50%,0)"; return true; }
+      var W = innerWidth, H = innerHeight, Hb = basUtile(H), Wb = bordUtile(W), x = (vC.x * 0.5 + 0.5) * W, y = (-vC.y * 0.5 + 0.5) * H, dedans = vC.z < 1 && x > 40 && x < Wb - 40 && y > 70 && y < Hb - 70;
+      var txt = esc(B.mot) + " · <em>" + (d < 10 ? d.toFixed(1) : Math.round(d)) + " m</em>"; if (T.innerHTML !== txt) { T.innerHTML = txt; demi = T.offsetWidth ? T.offsetWidth / 2 + 6 : 90; }
+      function entiere(v) { return Math.min(Wb - demi, Math.max(demi, v)); }   // jamais coupee par le bord de l'ecran ni par le panneau du jeu
+      if (dedans) { F.className = "g-f ici"; F.style.transform = "translate(" + x + "px," + y + "px) rotate(180deg)"; T.style.visibility = d > 3 ? "" : "hidden"; T.style.transform = "translate(" + entiere(x) + "px," + (Wb < W && y < 150 ? y + 30 : y - 78) + "px) translate(-50%,0)"; return true; }
       T.style.visibility = ""; vC.copy(vP); cam.worldToLocal(vC); var dx, dy;
       if (vC.z > -0.2) { dx = vC.x >= 0 ? 1 : -1; dy = Math.max(-0.3, Math.min(0.3, -vC.y / (Math.abs(vC.x) + Math.abs(vC.z) + 0.01))); } else { dx = vC.x / -vC.z; dy = -vC.y / -vC.z; }
-      var cx = W / 2, cy = Hb / 2, m = 46, s = Math.min((cx - m) / Math.max(Math.abs(dx * cx), 1e-6), (cy - m - 30) / Math.max(Math.abs(dy * cy), 1e-6));
+      var cx = Wb / 2, cy = Hb / 2, m = 46, s = Math.min((cx - m) / Math.max(Math.abs(dx * cx), 1e-6), (cy - m - 30) / Math.max(Math.abs(dy * cy), 1e-6));
       var ax = cx + dx * cx * s, ay = cy + dy * cy * s, ang = Math.atan2(dy * cy, dx * cx) * 180 / Math.PI + 90;
       F.className = "g-f"; F.style.transform = "translate(" + ax + "px," + ay + "px) rotate(" + ang + "deg)";
-      var tx = Math.min(W - 90, Math.max(90, ax)), ty = ay > cy ? ay - 62 : ay + 30; T.style.transform = "translate(" + tx + "px," + ty + "px) translate(-50%,0)"; return true; }
+      var tx = entiere(ax), ty = ay > cy ? ay - 62 : ay + 30; T.style.transform = "translate(" + tx + "px," + ty + "px) translate(-50%,0)"; return true; }
     // v253 : pendant le jeu, la fleche reste au-dessus du panneau du jeu (sinon, au telephone, elle passait dessous)
-    function basUtile(H) { return JEU.on && !je.hidden && JEU.haut > 150 ? Math.min(H, JEU.haut + 40) : H; }
+    // ronde 5 (VI-E10) : telephone couche, le panneau est range a droite (dernier <style>) : la fleche reste a sa gauche, au-dessus du message en bas
+    function jMesure() { var r = je.getBoundingClientRect(); JEU.haut = r.top; JEU.bord = JEU.on && r.left > innerWidth / 2 ? r.left : 0; }
+    function bordUtile(W) { return JEU.on && !je.hidden && JEU.bord || W; }
+    function basUtile(H) { if (!JEU.on || je.hidden) return H; if (!JEU.bord) return JEU.haut > 150 ? Math.min(H, JEU.haut + 40) : H;
+      var a = document.getElementById("inter-aide"), h = a && !a.hidden ? a.getBoundingClientRect().top : 0; return h > H / 2 ? h : H; }
     function boucle() { if (enCours) return; enCours = true; (function f() { var on = false; try { on = maj(); } catch (e) { K.erreurs.push(String(e && e.message || e)); } if (on || G.actif || G.retour) requestAnimationFrame(f); else { enCours = false; ge.hidden = true; } })(); }
 
     // ---- v253 : JEU « Inspection SSE : trouve les erreurs » (François, 15 dec., depuis la fiche ouverte sur son telephone : « Doit guider joueur a partir
@@ -18191,6 +18196,10 @@
     var je = document.createElement("div"); je.id = "jeu253"; je.hidden = true; je.setAttribute("role", "region"); je.setAttribute("aria-label", "Jeu : inspection SSE, trouve les erreurs");
     document.body.appendChild(je);
     ["pointerdown", "pointerup", "pointermove", "touchstart", "touchmove", "touchend", "wheel", "click", "dblclick", "contextmenu"].forEach(function (t) { je.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "click" && t !== "contextmenu" }); });
+    // ronde 5 (VI-E10) : range a droite, le panneau est la ou le doigt tourne la vue : glisser de cote dessus la tourne aussi (de haut en bas, il defile)
+    var glisse = null; je.addEventListener("pointerdown", function (e) { glisse = e.pointerType === "touch" && JEU.bord ? { id: e.pointerId, x: e.clientX, va: false } : null; });
+    je.addEventListener("pointermove", function (e) { if (!glisse || e.pointerId !== glisse.id) return; var dx = e.clientX - glisse.x; if (!glisse.va) { if (Math.abs(dx) < 8) return; glisse.va = true; libere(); } etat.lacet -= dx * 0.0052; glisse.x = e.clientX; });
+    ["pointerup", "pointercancel"].forEach(function (t) { je.addEventListener(t, function () { glisse = null; }); });
     var vJ = new V3();
     function jRestaure() { caches.forEach(function (o) { o.visible = true; }); caches = []; }
     function jTire(L, n) { L = L.slice(); var o = []; while (o.length < n && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; }
@@ -18208,7 +18217,7 @@
     function jDessine() { var fa = document.activeElement, foc = ""; try { if (fa && je.contains(fa) && fa.matches(":focus-visible")) foc = fa.tagName === "SUMMARY" ? "summary" : '[data-j="' + fa.getAttribute("data-j") + '"]'; } catch (e) {}
       jRefait(); if (!foc || je.hidden) return; var s = [foc, ".j-suiv", ".j-rep button", "summary", ".j-x"], b = null; for (var i = 0; i < s.length && !b; i++) b = je.querySelector(s[i]); if (b) b.focus({ preventScroll: true }); }
     function jRefait() { var garde = JEU.on && JEU.infoI === JEU.i && !!je.querySelector("details[open]"); JEU.infoI = JEU.i;
-      if (JEU.fin) { je.className = "fin"; je.innerHTML = jFinHtml(); je.hidden = false; return; }
+      if (JEU.fin) { je.className = "fin"; je.innerHTML = jFinHtml(); je.hidden = false; je.scrollTop = 0; return; }
       if (!JEU.on) { je.hidden = true; je.className = ""; je.innerHTML = ""; return; }
       var E = JEU.etapes[JEU.i], x = parId[E.id], n = JEU.etapes.length, h = "";
       h += '<div class="j-haut"><span>Inspection SSE · ' + (JEU.i + 1) + " / " + n + "</span><b>" + JEU.points + ' pts</b><button type="button" class="j-x" data-j="quitte">Quitter</button></div>';
@@ -18222,7 +18231,8 @@
         if (pret) h += '<div class="j-rep"><button type="button" class="o" data-j="o">Conforme (Oui)</button><button type="button" class="n" data-j="n">Non conforme (Non)</button></div>'; }
       if (x.ref.length || x.r) h += "<details" + (garde ? " open" : "") + "><summary>Complément d’information</summary><ul>" + (x.r ? "<li>Item rouge : non conforme = arrêt des travaux immédiat (formulaire).</li>" : "") +
         x.ref.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></details>";
-      je.className = ""; je.innerHTML = h; je.hidden = false; JEU.haut = je.getBoundingClientRect().top; }
+      je.className = ""; je.innerHTML = h; je.hidden = false; jMesure();
+      if (JEU.dit && JEU.bord) je.scrollTop = je.querySelector(".j-ret").offsetTop - 8; else if (!garde) je.scrollTop = 0; }   // telephone couche, le panneau defile : l'explication en vue des la reponse, la question suivante par le haut
     function jFinHtml() { var R = JEU.dernier, h = '<div class="j-fin"><div class="j-haut"><span>Inspection SSE · résultat</span><button type="button" class="j-x" data-j="ferme">Fermer</button></div>';
       h += '<div class="j-et" aria-label="' + R.etoiles + ' étoiles sur 3">' + new Array(R.etoiles + 1).join("★") + "<s>" + new Array(4 - R.etoiles).join("★") + "</s></div>";
       h += "<h3>" + R.points + " points sur " + R.max + "</h3><p style=\"margin:0 0 4px\">" + R.trouvees + " erreur" + (R.trouvees > 1 ? "s" : "") + " trouvée" + (R.trouvees > 1 ? "s" : "") + " sur " + R.sur +
@@ -18234,7 +18244,7 @@
       h += "</ul><p style=\"margin:0 0 10px;font-size:12px;color:#b8c2cc\">Pointage du jeu (pas une norme). Conforme juste : +5. Erreur trouvée : +20, item rouge +10 de plus. Erreur manquée : −10, item rouge −20. Fausse alerte : −5.</p>";
       return h + "</div>"; }
     function jGain(p) { var s = document.createElement("span"); s.className = "j-gain " + (p > 0 ? "ok" : "ko"); s.textContent = jSigne(p); s.setAttribute("aria-hidden", "true"); je.appendChild(s); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 1400); }
-    function jTic() { if (!JEU.on) return; if (!je.hidden) JEU.haut = je.getBoundingClientRect().top; if (JEU.dit || JEU.ici) return; var E = JEU.etapes[JEU.i]; if (!E) return; JEU.d = jDistance();
+    function jTic() { if (!JEU.on) return; if (!je.hidden) jMesure(); if (JEU.dit || JEU.ici) return; var E = JEU.etapes[JEU.i]; if (!E) return; JEU.d = jDistance();
       if (JEU.d < JEU.PROCHE) { JEU.arrive(); return; }
       if (!JEU.attente && Date.now() - JEU.tEtape > JEU.ATTENTE * 1000) { JEU.attente = true; jDessine(); return; }
       var s = je.querySelector(".j-etat"), t = jEtat(); if (s && s.textContent !== t) s.textContent = t; }
@@ -30940,6 +30950,20 @@ REAL.zone("perf", function (Z) {
   /* jeu « Trouve les erreurs » : son panneau (en bas) cachait les messages du jeu (a 62 % de l'ecran), dont la consigne du pistolet a graisse : messages en haut */
   @media (min-width: 700px) { body:not(.coffre88-ecran):has(#jeu253:not([hidden])) #inter-aide { top: calc(96px + env(safe-area-inset-top, 0px)) !important; } }
   @media (min-width: 700px) and (max-width: 959px) { body:not(.coffre88-ecran):has(#jeu253:not([hidden])) #inter-aide { left: 16px !important; transform: none !important; max-width: calc(100vw - 312px) !important; } }
+  /* ronde 5 (VI-E10) : telephone couche, partie en cours : le panneau, au milieu, couvrait l'endroit a juger, l'etiquette de la fleche et le message du depart. Il se
+     range a droite, sous les boutons du haut ; les reponses et « Étape suivante » restent en vue, le reste defile. Message en bas a gauche ; outil en main : ses boutons a gauche */
+  @media (max-height: 500px) and (min-width: 561px) {
+    #jeu253:not(.fin) { left: auto; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); transform: none; width: clamp(250px, 40vw, 360px); max-height: calc(100% - 84px); padding: 6px 12px 10px; touch-action: pan-y; }
+    #jeu253:not(.fin) .j-haut b { white-space: nowrap; } #jeu253:not(.fin) .j-x { min-width: min-content; line-height: 1.15; } #jeu253:not(.fin) .j-barre { margin: 4px 0 6px; } #jeu253:not(.fin) .j-sec { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #jeu253:not(.fin) .j-rep, #jeu253:not(.fin) .j-suiv { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 10px #0e1014, 0 -6px #0e1014; } #jeu253:not(.fin) .j-rep { background: #0e1014; } #jeu253:not(.fin) .j-rep button { min-height: 44px; padding: 6px 2px; font-size: 14px; }
+    body:not(.coffre88-ecran):has(#jeu253:not([hidden], .fin)) #inter-aide { left: max(16px, env(safe-area-inset-left, 0px)) !important; top: auto !important; bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important; transform: none !important; box-sizing: border-box;
+      max-width: calc(100vw - 8px - clamp(250px, 40vw, 360px) - max(12px, env(safe-area-inset-right, 0px)) - max(16px, env(safe-area-inset-left, 0px))) !important; }
+    body:has(#jeu253:not([hidden])) #bas { visibility: hidden !important; }
+    body:has(#jeu253:not([hidden], .fin)) :is(#btn-ranger229, #btn-arroser, #btn-jet254) { right: auto; left: max(16px, env(safe-area-inset-left, 0px)); }
+    body:has(#jeu253:not([hidden], .fin)) #btn-jet254 { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 88px); }
+    body:has(#jeu253:not([hidden], .fin)) #vol201-haut { right: auto; left: max(16px, env(safe-area-inset-left, 0px)); }   /* vue a vol d'oiseau pendant la partie : la hauteur et l'aide restent a gauche du panneau */
+    body:has(#jeu253:not([hidden], .fin)) #vol201-aide { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 88px); bottom: max(12px, env(safe-area-inset-bottom, 0px)); transform: none; max-width: calc(100vw - 96px - clamp(250px, 40vw, 360px) - max(12px, env(safe-area-inset-right, 0px)) - max(16px, env(safe-area-inset-left, 0px))); }
+  }
   /* ronde 4 (VI-E03) : coffre laisse ouvert, sa liste a quai : les messages du jeu passaient derriere elle (refus du bouton vert, depart de la ronde). placeQuai() dit ou se mettre.
      Formulaire ouvert, ou jeu au telephone : leurs propres regles */
   html:not(.carte192):not(.fiche199):not(.insp252):not(.jeu253) body.coffre88-quai.quai-bas #inter-aide { top: auto !important; bottom: var(--quai-b) !important; }
