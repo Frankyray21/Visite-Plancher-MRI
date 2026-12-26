@@ -271,8 +271,8 @@ Ajouts de la ronde 4, écran et reprise (même jour) :
   (`suite`) ; deux colonnes au téléphone couché ;
 - `inter_carte_remplir_v193.js` (`petit`, `serre`, `K.vueChoisie`) : la liste d'office au téléphone, debout ou couché ; la vue suit l'écran qu'on tourne ;
 - liste du coffre (`placeQuai`, `laisse`) et dernier `<style>` : les messages du jeu se posent au-dessus ou à côté d'elle ;
-- `inter_angle_stm_v147.js` (`suitLEcran`), `inter_plans_etapes_v156.js` (`poseCle`) et dernier `<style>` : à 640 × 360, le réglage de l'angle à gauche et
-  la fiche à droite ; le panneau se replace dès qu'on tourne l'écran ;
+- `inter_angle_stm_v147.js` (`suitLEcran`), `inter_plans_etapes_v156.js` (`poseCle`) et dernier `<style>` : au petit téléphone couché (640 × 360,
+  667 × 375), le réglage de l'angle à gauche et la fiche à droite ; le panneau se replace dès qu'on tourne l'écran ;
 - première page (balises, `patch_accueil_v123.js`, `inter_video_v206.js`, `inter_pointage_v216.js`, `inter_garde_partie.js`, module hors ligne) : vidéo,
   construire, place prête, dans cet ordre et numérotées ; « Reprendre la construction » au-dessus des cartes ; plaques hors ligne sous la rangée de la vidéo ;
 - zone `objets_photo` : les clés du râtelier attendent leur image de rugosité ; `inter_pointage_v216.js` : « Étapes vues » relevé toutes les 0,3 s, plus aux 30 images ;
