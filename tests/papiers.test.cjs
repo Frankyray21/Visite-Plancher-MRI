@@ -56,6 +56,19 @@ for (const type of ['stm', 'dr']) {
 test('vue à vol d’oiseau, outil en main (VI-E11) : RANGER, ARROSER et JET ne se posent pas sur la commande de hauteur', () => {
   const [, boutons] = /\n  body\.vol201 :is\(([^)]*)\) \{ display: none !important; \}/.exec(HTML) || []; assert.deepEqual(boutons.split(', '), ['#btn-ranger229', '#btn-arroser', '#btn-jet254']); for (const b of boutons.split(', ')) assert.ok(HTML.includes(`"${b}{position:fixed;right:`), b + ' : le bouton a changé de nom'); });
 
+test('au clavier (VI-D11) : Tab fait le tour de « Tes tâches » et du bilan ; question rouge de la ronde : foyer sur « Conforme », Échap la ferme sans réponse', () => {
+  const M = monde('stm'), boutons = ['carte', 'fiche', 'libre'].map((nom) => ({ getClientRects: () => [1], focus() { foyer = nom; } })), dehors = {}; let foyer = '', touche;
+  const el = Object.assign(element(), { contains: (t) => boutons.includes(t), querySelectorAll: () => boutons, querySelector: () => boutons[2] }); M.document.getElementById = (id) => (id === 'bilan214' ? el : null);
+  M.window.addEventListener = (t, f) => { touche = f; }; const P = M.I.pointage = { ouvert: true, ferme() { this.ouvert = false; } }; M.joue('inter_clavier_formulaires_v255.js');
+  const tape = (key, target, plus) => { let prise = false; foyer = ''; touche({ key, target, preventDefault() { prise = true; }, stopImmediatePropagation() {}, ...plus }); return foyer || prise; }, maj = { shiftKey: true };
+  assert.deepEqual([tape('Tab', boutons[2]), tape('Tab', boutons[0]), tape('Tab', dehors), tape('Tab', boutons[0], maj), tape('Tab', boutons[2], maj), tape('Tab', dehors, maj)], ['carte', 'fiche', 'carte', 'libre', 'fiche', 'libre'], 'le premier Tab, depuis « Explorer librement », mène à la première tâche');
+  assert.equal(tape('Escape', dehors), true); assert.equal(P.ouvert, false);
+  const R = M.I.ronde = { la: true, question: () => R.la, passe() { R.la = false; } }; M.window.__retour = { pile: ['question', 'menu'] }; assert.equal(tape('Escape', dehors), false); assert.ok(R.la, 'le menu, ouvert après, se ferme d’abord'); M.window.__retour.pile.pop(); assert.equal(tape('Escape', dehors), true); assert.equal(R.la, false); assert.equal(tape('Escape', dehors), false, 'sans question, Échap reste aux autres');
+  // le vrai module de la ronde : foyer sur le premier bouton, sauf si une fenêtre est par-dessus
+  const N = monde('stm'), cree = N.document.createElement, liste = (nb) => Array.from({ length: nb }, (_, k) => ({ n: k + 1, q: 'item', r: k === 3 ? 1 : 0 })), conforme = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 9, height: 9 }), contains: (h) => h === conforme, focus() { pris++; } }; let pris = 0, dessus = null; poseRonde(N, 'stm');
+  N.document.createElement = () => Object.assign(cree(), { querySelector: (q) => (q === 'button' ? conforme : null) }); N.document.elementFromPoint = () => dessus; N.I.ficheInspection = { ACTIF: true, ouvert: false, t: {}, SECTIONS: [{ id: 'av', L: liste(25) }, { id: 'ap', L: [] }], ouvre() {}, ferme() {}, coche() {} };
+  N.joue('inter_ronde_entretien_v218.js'); N.choisit(); const K = N.window.__ronde; K.demarre(); N.zones.filter((z) => /^ronde c600/.test(z.marque)).forEach((z) => z.agit()); assert.deepEqual([K.question(), pris], [true, 0], 'foyer pris derrière une fenêtre'); K.arrete(); dessus = conforme; K.demarre(); assert.deepEqual([K.question(), pris], [true, 1]); });
+
 // erreurs du jeu d'inspection, lues dans la page
 const ERREURS = new Function(/\n    (var ERREURS = \[[\s\S]*?\];)\n/.exec(HTML)[1] + ' return ERREURS;')();
 test('jeu d’inspection : l’affiche de la porte est expliquée par ses deux règles, et « item rouge » n’est dit que d’un item rouge du formulaire', () => {

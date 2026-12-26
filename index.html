@@ -18327,11 +18327,17 @@
   // ---- inter_clavier_formulaires_v255.js (version 255) : clavier dans les formulaires (carte, fiche, inspection SSE) et le bilan. Une case cochee ou la
   // touche Entree dans un champ faisait perdre le focus au formulaire : Echap ne le fermait plus et W A S D faisait marcher le visiteur derriere.
   // Tant qu'un formulaire est ouvert, une touche tapee hors de lui est arretee et lui rend le focus ; Echap le ferme.
+  // Ronde 5 (VI-D11) : « Tes tâches » et le bilan s'ouvrent sur leur bouton du bas, et le premier Tab sortait de la page : Tab en fait maintenant le tour.
+  // Question rouge de la ronde (elle prend le foyer en s'ouvrant) : Echap la ferme sans reponse, comme le bouton Retour (inter_retour.js : pile).
   (function () { var I = window.__inter71; if (!I || !I.ACTIF) return;
+    function echapRonde(e) { var R = I.ronde, P = window.__retour && window.__retour.pile || []; if (!R || !R.question || !R.question() || P.length && P[P.length - 1] !== "question") return; e.preventDefault(); e.stopImmediatePropagation(); R.passe(); }
+    function tour(e, el) { var L = [].filter.call(el.querySelectorAll('button,a[href],summary,input,select,textarea'), function (b) { return !b.disabled && b.getClientRects().length > 0; }), i = L.indexOf(e.target), n = L.length; if (!n) return;
+      e.preventDefault(); e.stopImmediatePropagation(); L[e.shiftKey ? (i > 0 ? i : n) - 1 : (i + 1) % n].focus(); }
     window.addEventListener("keydown", function (e) { var S = I.inspectionSSE, d = null;
       [[S, "insp252", ".s-feuille"], [I.carteRemplir, "carte192", ".c-feuille"], [I.ficheInspection, "fiche199", ".f-feuille"], [I.pointage, "bilan214", ".bl-cont"]].forEach(function (x) { if (x[0] && x[0].ouvert && x[0].ferme) d = x; });
-      if (!d) return; var el = document.getElementById(d[1]); if (!el || el.hidden || el.contains(e.target)) return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return; e.stopImmediatePropagation();
+      if (!d) { if (e.key === "Escape") echapRonde(e); return; } var el = document.getElementById(d[1]), combi = e.ctrlKey || e.metaKey || e.altKey; if (!el || el.hidden) return;
+      if (e.key === "Tab" && !combi && d[0] === I.pointage) { tour(e, el); return; } if (el.contains(e.target)) return;
+      if (combi) return; e.stopImmediatePropagation();
       if (e.key === "Escape") { e.preventDefault(); if (d[0] === S && S.vue) S.montre(null); else d[0].ferme(); return; }
       if (e.key !== "Tab") e.preventDefault(); var f = el.querySelector(d[2]); if (f) try { f.focus({ preventScroll: true }); } catch (x) {} }, true); })();
   // ---- inter_pieces_v185.js (version 185, 2026-11-26) : utilisateur, devant la liste des modeles du depot pieces-3d qui n'etaient pas encore dans la
@@ -19120,9 +19126,11 @@
         ["pointerdown", "pointerup", "touchstart", "touchend", "wheel", "click", "dblclick", "contextmenu"].forEach(function (t) { qz.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: t !== "click" && t !== "contextmenu" }); });
         qz.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-v]") : null; if (!t || !file.length || (e.isTrusted && performance.now() - tQ < 400)) return; var n = rougeVide(file[0]), v = t.getAttribute("data-v"); if (v === "s" || v === "p") { if (v === "s") F.appelle(); demande(); dessine(); return; }
           for (var g = 0; n && F.t["av" + n] !== v && g < 3; g++) F.coche("av", n); if (v === "x" && F.appelle && !F.avise) { appel(file[0]); return; } demande(); dessine(); }); }
-      qz.innerHTML = '<p class="q-n">' + esc(b.nom) + " · item rouge " + k + '</p><p class="q-t">' + esc(item(k).q) + "</p>" + (VOIR[k] ? '<p class="q-v">' + esc(VOIR[k][0]) + "</p>" : "") + (ici(k) ? '<p class="q-v">' + esc(ici(k)) + "</p>" : "") + '<div><button type="button" data-v="c">Conforme</button><button type="button" class="n" data-v="x">Non conforme</button></div>'; qz.hidden = false; tQ = performance.now(); }
+      qz.innerHTML = '<p class="q-n">' + esc(b.nom) + " · item rouge " + k + '</p><p class="q-t">' + esc(item(k).q) + "</p>" + (VOIR[k] ? '<p class="q-v">' + esc(VOIR[k][0]) + "</p>" : "") + (ici(k) ? '<p class="q-v">' + esc(ici(k)) + "</p>" : "") + '<div><button type="button" data-v="c">Conforme</button><button type="button" class="n" data-v="x">Non conforme</button></div>'; qz.hidden = false; tQ = performance.now(); foyer(); }
+    // ronde 5 (VI-D11), au clavier : le premier bouton a le foyer, sauf si autre chose est par-dessus (« Tes tâches », prise en main)
+    function foyer() { try { var b = qz.querySelector("button"), r = b.getBoundingClientRect(); if (b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) b.focus({ preventScroll: true }); } catch (e) {} }
     // (ronde 3, VI-C11) X rouge : le geste qui suit est l'appel au superviseur, ici ou plus tard au bas de la fiche
-    function appel(b) { qz.innerHTML = '<p class="q-n">' + esc(b.nom) + ' · item rouge non conforme</p><p class="q-t">Arrêt des travaux : appelle ton superviseur.</p><div><button type="button" data-v="s">Superviseur appelé</button><button type="button" class="p" data-v="p">Plus tard</button></div>'; tQ = performance.now(); dessine(); }
+    function appel(b) { qz.innerHTML = '<p class="q-n">' + esc(b.nom) + ' · item rouge non conforme</p><p class="q-t">Arrêt des travaux : appelle ton superviseur.</p><div><button type="button" data-v="s">Superviseur appelé</button><button type="button" class="p" data-v="p">Plus tard</button></div>'; tQ = performance.now(); foyer(); dessine(); }
     function fini(a) { var n = cocheFiche(a); if (a.items.some(function (k) { return item(k).r && F.t["av" + k] === "x"; })) return;   // le message d'arret des travaux reste
       I.message(a.nom + " vu : " + (a.items.length > 1 ? "items " : "item ") + a.items.join(", ") + (a.items.length > 1 ? (n ? " cochés ✔" : " déjà remplis") : (n ? " coché ✔" : " déjà rempli")) + " sur la fiche." + (finie() ? " " + finie() : ""), finie() ? 6500 : 4000); }
 
