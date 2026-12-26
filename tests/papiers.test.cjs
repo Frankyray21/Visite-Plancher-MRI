@@ -307,6 +307,7 @@ test('machines et outils : acier gris un peu sale, jamais rouillé (choix de Fra
   for (const nom of ['groupe', 'pompe', 'eau', 'foreuse_mat', 'foreuse_tete', 'dr1500', 'outils', 'table', 'tiges', 'cloture']) { assert.ok(zones[nom], 'zone ' + nom + ' introuvable');
     for (const q of zones[nom].matchAll(/vec3\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/g)) assert.ok(!rouille(...q.slice(1, 4).map((x) => ecran(+x))), 'zone ' + nom + ' : ' + q[0] + ' est une teinte de rouille'); }
   // image des clés à tuyau : le brun devient gris, la peinture rouge et le gris restent
-  const p = new Uint8ClampedArray([90, 55, 32, 255, 205, 48, 46, 255, 150, 158, 164, 255]), t = { image: { width: 3, height: 1 } }, toile = { getContext: () => ({ drawImage() {}, getImageData: () => ({ data: p }), putImageData() {} }) };
-  new Function('document', 'K', 'm', leModule('inter_cle.js').match(/function acierPropre\(m\) \{[\s\S]*?K\.acier = true; \}/)[0] + '; acierPropre(m);')({ createElement: () => toile }, {}, { map: t });
+  const p = new Uint8ClampedArray([90, 55, 32, 255, 205, 48, 46, 255, 150, 158, 164, 255]), t = { image: { width: 0 } }, plusTard = [], toile = { getContext: () => ({ drawImage() {}, getImageData: () => ({ data: p }), putImageData() {} }) };
+  new Function('document', 'K', 'm', 'setTimeout', leModule('inter_cle.js').match(/function acierPropre\(m, n\) \{[\s\S]*?K\.acier = true; \}/)[0] + '; acierPropre(m);')({ createElement: () => toile }, {}, { map: t }, (f) => plusTard.push(f));
+  assert.equal(p[0], 90); t.image = { width: 3, height: 1 }; plusTard.shift()();   // image lue en retard : refaite quand même
   assert.ok(Math.max(p[0], p[1], p[2]) - Math.min(p[0], p[1], p[2]) < 8 && p[0] > 80, 'brun resté brun : ' + p.slice(0, 3)); assert.deepEqual([...p.slice(4, 7), ...p.slice(8, 11)], [205, 48, 46, 150, 158, 164]); assert.equal(t.needsUpdate, true); });

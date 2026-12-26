@@ -12081,7 +12081,8 @@
     var AXE = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
     // Ronde 4, choix de François : acier neuf et un peu sale, jamais rouillé. L'image du modèle est brune : chaque brun (le vert dépasse le bleu) devient gris
     // acier, la peinture rouge reste. Les clés du râtelier (inter_cles_rack.js) prennent la même matière.
-    function acierPropre(m) { var t = m.map, im = t && t.image; if (!im || !im.width) return; var cv = document.createElement("canvas"), g, d, p, k; cv.width = im.width; cv.height = im.height; g = cv.getContext("2d"); g.drawImage(im, 0, 0); d = g.getImageData(0, 0, cv.width, cv.height); p = d.data;
+    function acierPropre(m, n) { var t = m.map, im = t && t.image; if (!t) return; if (!im || !im.width) { if ((n = n || 0) < 60) setTimeout(function () { acierPropre(m, n + 1); }, 500); return; }   // image pas encore lue : on y revient
+      var cv = document.createElement("canvas"), g, d, p, k; cv.width = im.width; cv.height = im.height; g = cv.getContext("2d"); g.drawImage(im, 0, 0); d = g.getImageData(0, 0, cv.width, cv.height); p = d.data;
       for (k = 0; k < p.length; k += 4) { var a = p[k], b = p[k + 1], c = p[k + 2], q = Math.max(0, Math.min(1, ((b - c) / Math.max(1, a - c) - 0.06) / 0.08)), y = Math.min(255, (0.3 * a + 0.59 * b + 0.11 * c) * (1 + Math.max(0, Math.min(0.5, (a - c) / Math.max(1, a))))); if (!q) continue; p[k] += (y - a) * q; p[k + 1] += (y * 0.985 - b) * q; p[k + 2] += (y * 0.96 - c) * q; }
       g.putImageData(d, 0, 0); t.image = cv; t.needsUpdate = true; K.acier = true; }
     I.prepare(function () { var m = mobiles.support; if (!m || !m.o) return false; var r = m.o, cle = null;
