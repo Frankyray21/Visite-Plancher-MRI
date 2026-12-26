@@ -264,6 +264,7 @@ test('étapes du plancher : 18 partout ; « Avant de commencer » (étape 0) ne 
   const etapes = JSON.parse(/\n  var ETAPES = (\[.*\]);/.exec(HTML)[1]), N = etapes.length - 1, P = pointage({ ACTIF: true, zones: [] }, null), toutes = Array.from({ length: N }, (_, k) => k + 1); assert.equal(etapes[0].titre, 'Avant de commencer');
   const ligne = (...n) => { P.vues = Object.fromEntries(n.map((k) => [k, 1])); const r = P.reste().find((x) => x[0] === 'etapes'); return r ? r[2] : 'faite'; };
   assert.deepEqual([ligne(), ligne(0), ligne(0, 1), ligne(0, 1, 2, 3, 4), ligne(0, ...toutes.slice(1))], ['Pas encore vues', 'Pas encore vues', `1 étape vue sur ${N}`, `4 étapes vues sur ${N}`, `${N - 1} étapes vues sur ${N}`]);
+  assert.equal(ligne(0, 1, 2, 3, 4, N), `4 étapes vues sur ${N}`, 'arrêté à l’étape 4, puis « Entrer dans la place » (elle affiche l’étape 18) : 5 étapes');
   assert.deepEqual([ligne(0, ...toutes), ligne(...toutes)], ['faite', 'faite'], 'toutes les étapes vues, mais la tâche reste à faire'); assert.equal(P.bilan().reste.length, 0);
   assert.ok(HTML.includes(`Les ${N} étapes, de la galerie vide`), 'première page'); assert.ok(HTML.includes(`id="etape-num">Étape 0 sur ${N}<`), 'fiche'); assert.doesNotMatch(HTML, /sur 19\b|19 étapes/); });
 
