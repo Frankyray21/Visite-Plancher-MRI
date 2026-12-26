@@ -17849,6 +17849,8 @@
         { id: "q15", p: 2, y: [1229, 1290], q: "Support à rod de forage présent, chaine en place et bon angle de 75-80 degrés", v: ["Rack_tiges001"], ref: [R56 + ", avant démarrage 24 : « Vérifier support à tige (ancrage, chaîne, angle 75-80 degrés, disposition) »"] },
         { id: "q16", p: 2, y: [1290, 1352], q: "Clôtures et porte minmum 6 pieds minimum", v: ["Cloture_cage001"], ref: [R56 + ", avant démarrage 14 : « État des clôtures et de la porte (aucune ouverture dans la clôture) »"] }] }];
     var ITEMS = [], parId = {}; SEC.forEach(function (s) { s.L.forEach(function (x) { x.sec = s.t; ITEMS.push(x); parId[x.id] = x; }); }); K.ITEMS = ITEMS;
+    // ronde 4 : l'arret d'urgence a cable (pull corde) n'est pose que sur la STM-1500 : avec la DR1500-U, « Non » a cet item rouge etait compte comme une fausse alerte
+    if (typeof FOREUSE !== "undefined" && FOREUSE.quand) FOREUSE.quand(function () { if (FOREUSE.type === "dr") parId.q3.abs = "L’arrêt d’urgence à câble n’est pas montré avec la DR1500-U dans cette place de travail virtuelle."; });
     // ---- erreurs qu'on peut montrer dans la scene sans rien inventer : un element reel est retire (rendu invisible), puis remis
     // pq = pourquoi, faire = quoi faire, dits apres la reponse. Tires du formulaire SSE, de la fiche MA4657056 (avant demarrage 2, 11 a 14 ; apres
     // demarrage 5 et 7) et de la carte MA4657078 (question 1) : aucun chiffre ni consigne ajoutes. « interverrou » : les deux regles ecrites sur l'affiche

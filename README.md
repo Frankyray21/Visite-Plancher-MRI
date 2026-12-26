@@ -235,7 +235,8 @@ Ajouts de la ronde 4, contenu et règles (même jour) :
   la peinture rouge reste) ; `acierTige` donne aux tiges du rack leur gris dès le chargement. `tests/papiers.test.cjs` refuse toute teinte de rouille dans
   ces nuanceurs. Orange gardé où c'est de la peinture : cloche de la pompe à eau, raccords des conduites, coins de la tablette. Le soutènement de la
   galerie (grillage, plaques) n'est pas touché ;
-- `inter_inspection_sse_v252.js` : l'item « gardes-corps » (e4) donne la règle du grillage de 24 po et dit qu'il n'est pas montré ici.
+- `inter_inspection_sse_v252.js` : l'item « gardes-corps » (e4) donne la règle du grillage de 24 po et dit qu'il n'est pas montré ici ; avec la DR1500-U,
+  l'arrêt d'urgence à câble (q3) n'est pas dans la scène : `abs`, « Non » n'y est plus une fausse alerte.
 
 Ajouts de la ronde 3, textes, formulaires et bilan (même jour) :
 

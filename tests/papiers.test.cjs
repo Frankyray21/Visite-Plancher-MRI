@@ -229,7 +229,10 @@ test('items impossibles à voir dans la scène : marqués dans les deux formulai
     const arrets = R.ARRETS.flatMap((a) => a.items); for (const n of sans) assert.ok(!arrets.includes(n), `item ${n} : « pas vérifiable ici », mais la ronde a un arrêt`); for (let n = 2; n <= 25; n++) assert.ok(arrets.includes(n) || sans.includes(n), `item ${n} : ni arrêt, ni marque`);
     for (let n = 1; n <= 25; n++) if (!sans.includes(n)) { assert.equal(F.bloque(), 'avant'); F.coche('av', n); } assert.equal(F.bloque(), '', 'le groupe attend encore un item impossible à voir'); assert.equal(F.t['av' + sans[0]], undefined); }
   const { S } = sse('stm'), absents = S.ITEMS.filter((x) => x.abs).map((x) => x.id); assert.deepEqual(absents.sort(), ['e2', 'e5', 'p5', 'q8', 'q9', 'u1', 'u2', 'u4', 'u6', 'u7', 'u8']); assert.ok(!S.jeu.PARCOURS.some((id) => absents.includes(id)));
-  S.demarreSit('vierge', ['pullcord']); S.ITEMS.forEach((x) => S.repond(x.id, x.abs ? (x.inv ? 'o' : 'n') : x.inv ? 'n' : 'o')); assert.equal(S.verifie().autres, 0); });
+  S.demarreSit('vierge', ['pullcord']); S.ITEMS.forEach((x) => S.repond(x.id, x.abs ? (x.inv ? 'o' : 'n') : x.inv ? 'n' : 'o')); assert.equal(S.verifie().autres, 0);
+  // l'arrêt d'urgence à câble n'est posé que sur la STM-1500 : le signaler avec la DR1500-U n'est pas une fausse alerte
+  assert.match(HTML, /if \(FOREUSE\.type !== "stm"\) return;\s+if \(!foreuse/); for (const type of ['stm', 'dr']) { const { M, S } = sse(type); M.choisit(); S.demarreSit('vierge', ['poubelle']); S.ITEMS.forEach((x) => S.repond(x.id, x.id === 'q3' || x.id === 'e7' ? 'n' : x.inv ? 'n' : 'o'));
+    assert.equal(S.verifie().autres, type === 'stm' ? 1 : 0, type); } });
 
 test('écran « Angle » : avec la DR1500-U, aucun curseur demandé, ni bouton, ni invite sur la foreuse', () => {
   for (const type of ['stm', 'dr']) { const M = monde(type), rond = element(); Object.assign(globalThis, { maillesPlancher: [], montre() {}, telecharge: () => new Promise(() => {}) }); M.window.__foreuse = { type }; M.document.body.classList.contains = (c) => c === 'acc-mode-pret';
