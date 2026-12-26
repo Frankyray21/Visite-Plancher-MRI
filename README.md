@@ -229,7 +229,11 @@ Ajouts de la ronde 4, contenu et règles (même jour) :
 - à 7 min 20, la voix et la légende jaune de la vidéo disent encore « on laisse comme ça » (bloc de voix 45) : la règle s'écrit par-dessus (`REGLES`, 4e case :
   légende juste, posée sur l'ancienne). La visite narrée écrit les mêmes phrases sur la carte des blocs 4, 43 et 45 (`__video203.VOIX`). Un nouvel
   enregistrement de ces trois blocs les rendrait inutiles ;
-- `sw.js` (`LISTE`), `inter_voix_v157.js` (`charge`, `invite`) : les 55 voix sortent du téléchargement hors ligne ; `#video` les lit en ligne ou le dit.
+- `sw.js` (`LISTE`), `inter_voix_v157.js` (`charge`, `invite`) : les 55 voix sortent du téléchargement hors ligne ; `#video` les lit en ligne ou le dit ;
+- acier neuf et un peu sale, jamais rouillé (choix de François) : zones `tiges`, `outils`, `table`, `groupe`, `foreuse_tete`, `secondaire`, `cloture`,
+  `contenants` et `services` : chaque brun rouille devient un gris acier ; `inter_cle.js` (`acierPropre`) refait l'image des clés à tuyau (le brun devient gris,
+  la peinture rouge reste). `tests/papiers.test.cjs` refuse toute teinte de rouille dans ces nuanceurs. Orange gardé où c'est de la peinture : cloche de la
+  pompe à eau, raccords des conduites, coins de la tablette. Le soutènement de la galerie (grillage, plaques) n'est pas touché.
 
 Ajouts de la ronde 3, textes, formulaires et bilan (même jour) :
 

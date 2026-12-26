@@ -297,3 +297,16 @@ test('pistolet à graisse : la DR1500-U ne promet pas de graisseurs en ambre', (
   for (const type of ['stm', 'dr']) { const M = monde(type), cree = M.document.createElement, encre = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }); M.document.createElement = () => Object.assign(cree(), { getContext: () => encre });
     const K = (M.joue('inter_graissage_v189.js'), M.window.__graissage); M.FOREUSE.type = type; for (let k = 0; k < 4; k++) M.minuteries.splice(0).forEach((f) => f());
     assert.equal(/marqués en ambre/.test(K.MSG), type === 'stm'); if (type === 'dr') { assert.match(K.MSG, /pas de graisseurs/); assert.match(K.MSG, /item 16/); } } });
+
+test('machines et outils : acier gris un peu sale, jamais rouillé (choix de François, ronde 4)', () => {
+  // teinte rouille : orange à brun (10 à 36°), franche et pas trop sombre à l'écran ; les vec3 des nuanceurs sont en lumière linéaire
+  const ecran = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+  const rouille = (r, v, b) => { const M = Math.max(r, v, b), d = M - Math.min(r, v, b), t = 60 * (v - b) / (d || 1); return M === r && v >= b && t >= 10 && t <= 36 && d / M > 0.42 && M > 0.2; };
+  assert.ok(rouille(...[0.112, 0.047, 0.020].map(ecran)) && !rouille(...[0.058, 0.053, 0.048].map(ecran)), 'la mesure ne sépare plus la rouille de l’acier');
+  const zones = {}; HTML.split(/(?=REAL\.zone\(")/).slice(1).forEach((t) => { zones[/^REAL\.zone\("(\w+)"/.exec(t)[1]] = t; });
+  for (const nom of ['groupe', 'pompe', 'eau', 'foreuse_mat', 'foreuse_tete', 'dr1500', 'outils', 'table', 'tiges', 'cloture']) { assert.ok(zones[nom], 'zone ' + nom + ' introuvable');
+    for (const q of zones[nom].matchAll(/vec3\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/g)) assert.ok(!rouille(...q.slice(1, 4).map((x) => ecran(+x))), 'zone ' + nom + ' : ' + q[0] + ' est une teinte de rouille'); }
+  // image des clés à tuyau : le brun devient gris, la peinture rouge et le gris restent
+  const p = new Uint8ClampedArray([90, 55, 32, 255, 205, 48, 46, 255, 150, 158, 164, 255]), t = { image: { width: 3, height: 1 } }, toile = { getContext: () => ({ drawImage() {}, getImageData: () => ({ data: p }), putImageData() {} }) };
+  new Function('document', 'K', 'm', leModule('inter_cle.js').match(/function acierPropre\(m\) \{[\s\S]*?K\.acier = true; \}/)[0] + '; acierPropre(m);')({ createElement: () => toile }, {}, { map: t });
+  assert.ok(Math.max(p[0], p[1], p[2]) - Math.min(p[0], p[1], p[2]) < 8 && p[0] > 80, 'brun resté brun : ' + p.slice(0, 3)); assert.deepEqual([...p.slice(4, 7), ...p.slice(8, 11)], [205, 48, 46, 150, 158, 164]); assert.equal(t.needsUpdate, true); });
