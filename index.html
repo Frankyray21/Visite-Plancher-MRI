@@ -19206,9 +19206,10 @@
     // v249 (revue complete) : la liste ne se montre que si l'equipement de la ronde est dans la scene (ronde lancee en visite libre, puis
     // « Construire le plancher » : elle restait affichee sur la galerie vide) ; elle revient telle quelle au retour a la place prete
     function enPlace() { for (var c in K.cible) if (chaineVue(K.cible[c])) return true; return false; }
-    I.anime(function () { if (!K.actif || (k++ % 20)) return; var la = enPlace() && !fictif(); if (el.hidden === la) el.hidden = !la; if (qz) qz.style.display = la ? "" : "none"; if (!la) return; place();
-      var g = graisseFait(), s = Object.keys(K.vus).length + "|" + nGraisse().join("/") + "|" + K.replie;
-      if (g && !K.graisse) { K.graisse = true; var a = ARRETS.filter(function (x) { return x.auto; })[0]; if (cocheFiche(a)) I.message("Graisseurs tous faits : item 16 coché ✔ sur la fiche.", 4000); }
+    // ronde 5 : aussi liste fermee, ronde commencee (finie a 9 sur 9 : « Reste le graissage », on la ferme et on va graisser ; l'item 16 restait vide)
+    function coche16() { if (K.graisse || !graisseFait()) return; K.graisse = true; var a = ARRETS.filter(function (x) { return x.auto; })[0]; if (cocheFiche(a)) I.message("Graisseurs tous faits : item 16 coché ✔ sur la fiche.", 4000); }
+    I.anime(function () { if (k++ % 20) return; if (!K.actif) { if (Object.keys(K.vus).length && !fictif()) coche16(); return; } var la = enPlace() && !fictif(); if (el.hidden === la) el.hidden = !la; if (qz) qz.style.display = la ? "" : "none"; if (!la) return; place();
+      var s = Object.keys(K.vus).length + "|" + nGraisse().join("/") + "|" + K.replie; coche16();
       if (s !== avant) { avant = s; dessine(); } });
     var essais = 0; I.prepare(function () { return poseReperes() || ++essais > 400; });
   })();
