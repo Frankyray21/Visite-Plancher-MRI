@@ -192,8 +192,8 @@ test('« Tes tâches » : le titre dit combien il y en a, et la liste dit quand 
   bas = 200 / n; P.taches(); assert.equal(suite.hidden, true, 'toute la liste est à l’écran'); });
 
 // bilan de fin de partie : le vrai script, sans sa fenêtre ; I = les modules simulés que la partie a remplis
-function pointage(I, sse) { const debut = HTML.indexOf('// ---- inter_pointage_v216.js'), crees = [], el = () => { const e = element(); e.querySelector = () => element(); crees.push(e); return e; };
-  const document = { createElement: el, head: element(), body: element(), documentElement: element(), getElementById: () => null, querySelector: () => null }, window = { __inter71: I, __inspection252: sse, __graissage: { ACTIF: false } };
+function pointage(I, sse, graissage = { ACTIF: false }) { const debut = HTML.indexOf('// ---- inter_pointage_v216.js'), crees = [], el = () => { const e = element(); e.querySelector = () => element(); crees.push(e); return e; };
+  const document = { createElement: el, head: element(), body: element(), documentElement: element(), getElementById: () => null, querySelector: () => null }, window = { __inter71: I, __inspection252: sse, __graissage: graissage };
   new Function('window', 'document', 'setTimeout', 'setInterval', HTML.slice(debut, HTML.indexOf('\n</script>', debut)))(window, document, () => 0, () => 0); return Object.assign(window.__pointage, { fenetre: () => crees.find((e) => e.id === 'bilan214') }); }
 
 test('première page : dit ce qu’on va apprendre et l’ordre conseillé ; « Tes tâches » les nomme dès l’entrée', () => {
@@ -306,7 +306,27 @@ test('fiche d’inspection : un item rouge non conforme est la raison du refus, 
 test('pistolet à graisse : la DR1500-U ne promet pas de graisseurs en ambre', () => {
   for (const type of ['stm', 'dr']) { const M = monde(type), cree = M.document.createElement, encre = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }); M.document.createElement = () => Object.assign(cree(), { getContext: () => encre });
     const K = (M.joue('inter_graissage_v189.js'), M.window.__graissage); M.FOREUSE.type = type; for (let k = 0; k < 4; k++) M.minuteries.splice(0).forEach((f) => f());
-    assert.equal(/marqués en ambre/.test(K.MSG), type === 'stm'); if (type === 'dr') { assert.match(K.MSG, /pas de graisseurs/); assert.match(K.MSG, /item 16/); } } });
+    assert.equal(/marqués en ambre/.test(K.MSG), type === 'stm'); assert.match(K.MSG, /groupe arrêté \(avant démarrage\), porte de cage ouverte/); if (type === 'dr') { assert.match(K.MSG, /pas de graisseurs/); assert.match(K.MSG, /item 16/); } } });
+
+// le vrai pistolet, les vrais boutons du groupe et le vrai bilan ; image() = une image de la page
+function pistolet() { const M = monde('stm'), R = {}, prets = [], cree = M.document.createElement, encre = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }), bloc = (nom, pere = M.scene) => { const o = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshStandardMaterial()); o.name = nom; pere.add(o); return o; };
+  M.document.createElement = () => Object.assign(cree(), { dataset: {}, getContext: () => encre, querySelector: (s) => (R[s] = R[s] || element()) }); M.document.addEventListener = () => {}; M.FOREUSE.type = 'stm'; const bulle = { hidden: false, get textContent() { return M.messages.at(-1) || ''; } }; M.document.getElementById = (id) => (id === 'inter-aide' ? bulle : null);
+  Object.assign(M.I, { prepare: (f) => prets.push(f), cage: { veut: true }, viseEcran: () => null, actionne() {}, angleStm: { matOs: () => new THREE.Matrix4() } }); bloc('Piece185_pistolet_graisse', bloc('Rack')); const autre = M.I.zone({ o: bloc('Console'), actif: () => true, texte: () => ['console', 'console'], agit() {} });
+  M.window.__g63 = { groupe: { details: bloc('details'), racine: M.scene }, COMMANDES: [{ n: 'vert', y: 1 }, { n: 'rouge', y: 0.9 }] }; M.joue('inter_groupe.js'); prets.forEach((f) => f());
+  M.joue('inter_graissage_v189.js', { canvas: element(), foreuse: bloc('foreuse') }); const K = M.window.__graissage, P = pointage(M.I, null, K); for (let k = 0; k < 4; k++) M.minuteries.splice(0).forEach((f) => f()); assert.deepEqual([K.etat, K.erreurs.join()], ['pret', '']);
+  const zone = (re) => M.zones.find((z) => !/^graissage/.test(z.marque) && re.test(z.texte()[0])), image = (ms = 16) => { M.maintenant += ms; M.window.__avantRendu.forEach((f) => f()); M.images.forEach((f) => f(0.016)); }; image();
+  return { M, K, P, image, autre, prise: zone(/prendre le pistolet/), rouge: zone(/bouton rouge/), vert: zone(/bouton vert/), F: M.zones.find((z) => z.marque === 'graissage F fixe'), dit: () => M.messages.at(-1), panneau: () => R['.etat'].innerHTML.replace(/<[^>]+>/g, ' ') }; }
+
+test('graissage : groupe arrêté ET porte ouverte ; groupe en marche, le pistolet ne se branche pas et le dit, et le bouton rouge répond (VI-A17)', () => {
+  const AVANT = /groupe arrêté \(avant démarrage\), porte de cage ouverte/i, { M, K, P, image, autre, prise, rouge, vert, F, dit, panneau } = pistolet(), pompe = () => { image(500); assert.equal(K.pomper(), true); image(800); };
+  prise.agit(); assert.match(dit(), AVANT); image(); F.agit(); assert.ok(K.branche, 'groupe arrêté, porte ouverte : le pistolet se branche'); assert.match(panneau(), AVANT); assert.doesNotMatch(dit() + panneau(), /rotation/, 'la porte ouverte présentée comme suffisante');
+  K.branche.propre = 3; pompe(); assert.equal(K.branche.n, 1); M.I.groupeMarche(true); image(); assert.equal(K.branche, null, 'le groupe démarre : le pistolet reste branché'); assert.match(dit(), /groupe a démarré.*débranché/i); assert.deepEqual(P.liste, [], '« trop peu de graisse » compté à la personne : c’est le groupe qui a démarré'); assert.equal(F.o.userData.fait, undefined);
+  image(); F.agit(); assert.equal(K.branche, null, 'groupe en marche : branché quand même'); assert.match(dit(), /arrête-le avant de graisser/); assert.match(dit(), /porte de la cage ne suffit pas/); assert.deepEqual([P.liste.length, P.bilan().bien.filter((t) => /graiss/.test(t)).length], [0, 0]);
+  assert.deepEqual([rouge.actif(), vert.actif(), autre.actif()], [true, false, false], 'pistolet en main : le bouton rouge demandé doit répondre, lui seul'); rouge.agit(); image(); assert.equal(M.I.partage.groupeMarche, false); assert.equal(dit(), '', '« groupe en marche » reste à l’écran, groupe arrêté'); assert.equal(rouge.actif(), false);
+  F.agit(); assert.ok(K.branche); K.branche.propre = 2; pompe(); pompe(); K.debrancher(); assert.equal(F.o.userData.fait, 'ok'); assert.ok(P.bilan().bien.includes('1 graisseur graissé juste à la graisse propre'));
+  // la même règle partout où la page parle de la porte pour graisser ; aucun cadenassage demandé (règle de François)
+  assert.match(P.TYPES.porte.src, /porte ouverte, groupe arrêté/); assert.doesNotMatch(P.TYPES.porte.src, /rotation/); assert.doesNotMatch(HTML, /Porte de cage ouverte : la rotation|Ouvre la porte de la cage avant de graisser|<small>Avant<\/small>Porte de cage/); assert.doesNotMatch(leModule('inter_graissage_v189.js').replace(/\/\/.*/g, ''), /cadenas/i);
+  const mots = [...HTML.matchAll(/interverrouillage ; porte ouverte, la rotation est coupée([^"]*)"/g)].map((m) => m[1]); assert.equal(mots.length, 2, 'la fiche et le formulaire SSE expliquent « interlock »'); for (const t of mots) assert.match(t, /ne remplace pas l’arrêt du groupe$/); });
 
 test('machines et outils : acier gris un peu sale, jamais rouillé (choix de François, ronde 4)', () => {
   // teinte rouille : orange à brun (10 à 36°), franche et pas trop sombre à l'écran ; les vec3 des nuanceurs sont en lumière linéaire
